@@ -469,3 +469,6 @@ details.acc > div p:last-child { margin: 0; }
 .kid-remove { justify-self: start; background: none; border: 0; padding: 0; color: var(--gold-text); text-decoration: underline; font: inherit; font-size: 13.5px; cursor: pointer; }
 .add-kid { justify-self: start; }
 .trial-total { margin: 0; }
+
+/* Book on the event page: space between the note and the WhatsApp button */
+.booking .note + .btn { margin-top: 12px; }
