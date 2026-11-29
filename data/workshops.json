@@ -1,5 +1,5 @@
 {
- "generated": "2026-11-27T16:04:21",
+ "generated": "2026-11-29T09:50:38",
  "currency": "MYR",
  "formats": [
   {
@@ -458,7 +458,7 @@
   "note": "Spec 03-PROMPTS step 7: RM100, RM200 and any-workshop. Validity period TODO."
  },
  "window": {
-  "from": "2026-11-27",
+  "from": "2026-11-29",
   "days": 42
  },
  "sessions": [
@@ -474,8 +474,8 @@
    "end": "17:30",
    "label": "Sun 29 Nov · 3pm",
    "room": "Savor Level 1, Sri Hartamas",
-   "price": 130,
-   "pair_price": 260,
+   "price": 160,
+   "pair_price": 310,
    "price_set": "launch",
    "price_unit": null,
    "cap": 20,
@@ -493,7 +493,7 @@
    "summary": "Bake your own gingerbread man. Decorate your own gingerbread house.",
    "pair_word": "2 pax",
    "seo_title": "Gingerbread Baking Workshop · Sun 29 Nov 3pm",
-   "seo_description": "Gingerbread baking workshop, Sun 29 Nov, 3–5:30pm, Savor Level 1, Sri Hartamas. Bake a gingerbread man, decorate a house. RM130 per person.",
+   "seo_description": "Gingerbread baking workshop, Sun 29 Nov, 3–5:30pm, Savor Level 1, Sri Hartamas. Bake a gingerbread man, decorate a house. RM160 per person.",
    "public": true,
    "next_session": "bake-lab-2026-12-16-1500"
   },
