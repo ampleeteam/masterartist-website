@@ -219,6 +219,25 @@ import {
     };
   }
 
+  /* ---------- Book on the event page: carry the visitor's ad source across ---------- */
+  /* The link already says utm_source=masterartist.co; a visitor who came from an ad keeps that ad's
+     utm_* and click id instead, so the booking on event.masterartist.co is credited to it. */
+  [].forEach.call(document.querySelectorAll('a[data-event-book]'), function (a) {
+    a.addEventListener('click', function () {
+      try {
+        var u = new URL(a.href);
+        if (utm.utm_source || utm.fbclid || utm.gclid) {
+          ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content'].forEach(function (k) { u.searchParams.delete(k); });
+          ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'fbclid', 'gclid'].forEach(function (k) {
+            if (utm[k]) u.searchParams.set(k, String(utm[k]).slice(0, 200));
+          });
+          if (!utm.utm_source) u.searchParams.set('utm_source', utm.fbclid ? 'facebook' : 'google');
+        }
+        a.href = u.toString();
+      } catch (e) { /* keep the plain link */ }
+    });
+  });
+
   /* ---------- booking embed (WhatsApp fallback until a payment tool is chosen) ---------- */
   /* formats that run twice in a day: one slot visible at a time, chosen by #tHHMM */
   document.documentElement.classList.add('js');

@@ -430,6 +430,23 @@ def CountryCodeSelect():
 NEWS_OPTIN = ('<label class="check news"><input type="checkbox" name="news" value="yes"> Send me news of new workshops and classes. '
               'Unsubscribe any time.</label>')
 PAY = bool(SITE.get('payments', {}).get('stripe'))   # online payment through Stripe; WhatsApp booking until it is switched on
+EVENT_BOOKING = SITE.get('booking', {})   # event.masterartist.co: seats, a Savor meal per guest, Stripe
+
+
+def books_on_event_page(s):
+    """Adult workshops with one per-person price book on the event page when the switch is on.
+
+    Baking (kitchen tick), kids (parent consent, child details) and pair-priced sessions keep the
+    WhatsApp form: the event page does not collect those yet.
+    """
+    return (bool(EVENT_BOOKING.get('event_page')) and not s.get('confirm') and bool(s.get('price'))
+            and not s.get('pair_price') and not s.get('bundle') and s.get('type', 'workshop') == 'workshop'
+            and consent_kind(s) == 'adult')
+
+
+def event_page_url(s):
+    base = (EVENT_BOOKING.get('event_url') or 'https://event.masterartist.co/').rstrip('/')
+    return f"{base}/{s['id']}?utm_source=masterartist.co&utm_medium=website&utm_campaign={s['format']}"
 
 
 def BookingEmbed(s):
@@ -441,6 +458,17 @@ def BookingEmbed(s):
   <p class="book-for">{e(who)} · {e(when)}</p>
   {WhatsAppButton(wa_studio(s), 'studio', 'Ask us on WhatsApp', cls='btn wa block', fmt=s['format'], session=s['id'])}
   <p class="note">The price for this date is not on the page yet. Message us and we will confirm it with your seat.</p></div>'''
+    if books_on_event_page(s):
+        who = f"{s['name']} · " if s.get('theme') else ''
+        when = f"{day_date(s['date'])} at {fmt_time(s['time'])}"
+        meal = ' Add a meal from Savor\'s menu for each guest if you like.' if s.get('dine') else ''
+        return f'''<div class="booking v-studio" data-session="{e(s['id'])}" data-format="{e(s['format'])}">
+  <h2 class="h3">Book {e(s.get('theme') or s['name'])}</h2>
+  <p class="book-for">{e(who)}{e(when)}</p>
+  <a class="btn block" href="{e(event_page_url(s))}" data-event-book data-session="{e(s['id'])}" data-format="{e(s['format'])}">Book your seats</a>
+  <p class="note">Choose your seats and pay by card or FPX online banking.{meal} Your seat is booked as soon as you pay; see the policies below.</p>
+  {WhatsAppButton(wa_studio(s), 'studio', 'Ask us on WhatsApp first', cls='btn ghost block', fmt=s['format'], session=s['id'])}
+</div>'''
     dine = WS['addons']['dine']
     if s.get('pair_price') and s.get('pair_word'):
         save = 2 * s['price'] - s['pair_price']
