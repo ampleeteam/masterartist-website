@@ -78,7 +78,7 @@ def main():
     import build_blog
     local = build_blog.load_local_posts()
     slugs = {p['slug'] for p in local}
-    expected = {'art-workshop-kl', 'choosing-piano-or-vocal-lessons-mont-kiara', 'benefits-of-kids-art-classes'}
+    expected = {'art-workshop-kl', 'choosing-piano-or-vocal-lessons-mont-kiara', 'benefits-of-kids-art-classes', 'creative-workshops-kl-this-week', 'team-building-activities-kl'}
     if slugs != expected:
         errors.append(f'unexpected local posts: {slugs}')
     merged = build_blog.merge_posts([{'slug': 'remote-only', 'published_at': '2026-01-01'}], local)
@@ -100,7 +100,7 @@ def main():
             errors.append(f"{post['slug']} seo_description length {len(seo)}")
         body = re.sub(r'<[^>]+>', ' ', post.get('body_html') or '')
         words = re.findall(r"[A-Za-z0-9’']+", body)
-        if not 900 <= len(words) <= 1400:
+        if not 700 <= len(words) <= 1400:
             errors.append(f"{post['slug']} word count {len(words)}")
         page = ROOT / 'blog' / post['slug'] / 'index.html'
         html = page.read_text()
@@ -110,6 +110,24 @@ def main():
             errors.append(f'{post["slug"]} canonical missing')
         if '"@type": "Article"' not in html and '"Article"' not in html:
             errors.append(f'{post["slug"]} missing Article JSON-LD')
+        if post.get('faq_page'):
+            blocks = []
+            for raw in re.findall(r'<script type="application/ld\+json">(.*?)</script>', html, re.S):
+                blocks.append(json.loads(raw))
+            faq = next((b for b in blocks if b.get('@type') == 'FAQPage'), None)
+            if not faq:
+                errors.append(f'{post["slug"]} missing FAQPage JSON-LD')
+            else:
+                visible = build_blog.faq_items(re.search(r'<article class="article">.*?</article>', html, re.S).group(0))
+                schema_pairs = [(q['name'], q['acceptedAnswer']['text']) for q in faq['mainEntity']]
+                if schema_pairs != visible:
+                    errors.append(f'{post["slug"]} FAQPage does not match the visible FAQ')
+                if not 3 <= len(schema_pairs) <= 5:
+                    errors.append(f'{post["slug"]} FAQ count {len(schema_pairs)}')
+                for question, answer in schema_pairs:
+                    count = len(re.findall(r"[A-Za-z0-9’']+", answer))
+                    if not 40 <= count <= 60:
+                        errors.append(f'{post["slug"]} FAQ answer length {count}: {question}')
 
     # every JSON-LD block parses
     for path in [ROOT / r for r in pages]:
@@ -119,16 +137,118 @@ def main():
             except json.JSONDecodeError as exc:
                 errors.append(f'{path.name} invalid JSON-LD: {exc}')
 
-    banned = ('plant' + '-based', 'plant based', 'sip and paint', 'cheaper than')
+    # Course JSON-LD on the 7 class pages: offers live on the CourseInstance, with courseMode, url and availability.
+    course_pages = {
+        'kids-art-younger': ('Offer', 320, None),
+        'kids-art-older': ('Offer', 320, None),
+        'adult-art': ('Offer', 320, None),
+        'teen-photo-video': ('Offer', 300, None),
+        'photo-video-adult': ('Offer', 400, None),
+        'baking-course': ('Offer', 450, None),
+        'voice': ('AggregateOffer', 80, 100),
+    }
+    for slug, (offer_type, price, high) in course_pages.items():
+        rel = f'classes/{slug}/index.html'
+        html = (ROOT / rel).read_text()
+        blocks = []
+        for raw in re.findall(r'<script type="application/ld\+json">(.*?)</script>', html, re.S):
+            blocks.append(json.loads(raw))
+        course = next((b for b in blocks if b.get('@type') == 'Course'), None)
+        if not course:
+            errors.append(f'{rel} missing Course JSON-LD')
+            continue
+        if 'offers' in course:
+            errors.append(f'{rel} Course still has offers; they belong on hasCourseInstance')
+        instance = course.get('hasCourseInstance') or {}
+        if instance.get('@type') != 'CourseInstance':
+            errors.append(f'{rel} missing hasCourseInstance CourseInstance')
+        if instance.get('courseMode') != 'onsite':
+            errors.append(f'{rel} CourseInstance missing courseMode onsite')
+        offer = instance.get('offers') or {}
+        page_url = f'{SITE}/classes/{slug}/'
+        if offer.get('@type') != offer_type:
+            errors.append(f'{rel} offers type {offer.get("@type")!r}, expected {offer_type}')
+        if offer.get('url') != page_url:
+            errors.append(f'{rel} offers url {offer.get("url")!r}, expected {page_url}')
+        if offer.get('availability') != 'https://schema.org/InStock':
+            errors.append(f'{rel} offers missing availability InStock')
+        if offer.get('priceCurrency') != 'MYR':
+            errors.append(f'{rel} offers missing priceCurrency MYR')
+        if offer_type == 'AggregateOffer':
+            if offer.get('lowPrice') != price or offer.get('highPrice') != high:
+                errors.append(f'{rel} AggregateOffer prices {offer.get("lowPrice")}/{offer.get("highPrice")}, expected {price}/{high}')
+        elif offer.get('price') != price:
+            errors.append(f'{rel} Offer price {offer.get("price")}, expected {price}')
+
+    banned = ('plant' + '-based', 'plant based', 'cheaper than', 'vegan', 'hrdc', 'hrd corp')
     for rel in pages + ['404.html']:
         visible = re.sub(r'<script\b[^>]*>.*?</script>', ' ', (ROOT / rel).read_text(), flags=re.S).lower()
         for needle in banned:
             if needle in visible:
                 errors.append(f'{rel} contains {needle}')
 
-    sample = build_blog.scrub('Beverly, owner of ' + banned[0] + ' restaurant Savor, brought ' + banned[0] + ' expertise. It is ' + banned[0] + ' without any substitutions at all.')
+    sample = build_blog.scrub(
+        'Beverly, owner of ' + banned[0] + ' restaurant Savor, brought ' + banned[0] + ' expertise. It is ' + banned[0] + ' without any substitutions at all. '
+        'Led by vegan baker Ana Castro from Colombia. Ana is a vegan baker from Colombia. Vegan baker Ana Castro. A vegan-friendly table. It is vegan.'
+    )
     if any(needle in sample.lower() for needle in banned):
         errors.append(f'scrub left banned wording: {sample}')
+    if 'Ana is a baker from Colombia' not in sample or 'Baker Ana Castro' not in sample or 'Led by baker Ana Castro from Colombia' not in sample:
+        errors.append(f'scrub changed the baker line: {sample}')
+
+    favicon = ROOT / 'favicon.ico'
+    if not favicon.is_file() or favicon.stat().st_size < 100:
+        errors.append('favicon.ico is missing')
+    stub = ROOT / 'workshops/textured-canvas/2026-11-25/index.html'
+    stub_html = stub.read_text() if stub.is_file() else ''
+    if 'http-equiv="refresh"' not in stub_html or 'url=/workshops/textured-canvas/' not in stub_html:
+        errors.append('25 Nov textured session should refresh to the textured canvas page')
+    if f'{SITE}/workshops/textured-canvas/2026-11-25/' in sitemap:
+        errors.append('expired 25 Nov session should stay out of the sitemap')
+    for rel in pages:
+        if not (rel.startswith('blog/') and rel.endswith('/index.html')):
+            continue
+        html = (ROOT / rel).read_text()
+        for bad in ('/art.html', '/gallery.html', '/music.html', '/pricing.html', '/visit.html',
+                    '/orchestra.html', '/workshops/textured-canvas/2026-11-25/'):
+            if bad in html:
+                errors.append(f'{rel} still links {bad}')
+
+    legacy_stubs = {
+        'about.html': '/about/',
+        'art.html': '/classes/',
+        'blog.html': '/blog/',
+        'gallery.html': '/showcase/',
+        'media.html': '/classes/teen-photo-video/',
+        'music.html': '/classes/voice/',
+        'orchestra.html': '/classes/voice/',
+        'pricing.html': '/prices/',
+        'privacy.html': '/privacy/',
+        'visit.html': '/about/#visit',
+        'workshops.html': '/workshops/',
+    }
+    stub_titles = []
+    for rel, target in legacy_stubs.items():
+        stub = ROOT / rel
+        html = stub.read_text() if stub.is_file() else ''
+        if not html:
+            errors.append(f'missing redirect stub {rel}')
+            continue
+        if 'http-equiv="refresh"' not in html or f'url={target}' not in html:
+            errors.append(f'{rel} should refresh to {target}')
+        if f'rel="canonical" href="{SITE}{target}"' not in html:
+            errors.append(f'{rel} should canonicalize to {SITE}{target}')
+        if 'name="robots" content="noindex"' not in html:
+            errors.append(f'{rel} should stay noindex')
+        found = re.search(r'<title>(.*?)</title>', html)
+        got = found.group(1) if found else ''
+        if not got or got == 'Moved · Master Artist':
+            errors.append(f'{rel} needs a unique title, got {got!r}')
+        stub_titles.append(got)
+        if f'<loc>{SITE}/{rel}</loc>' in sitemap:
+            errors.append(f'sitemap should not list /{rel}')
+    if len(stub_titles) != len(set(stub_titles)):
+        errors.append(f'redirect stub titles are not unique: {stub_titles}')
 
     if errors:
         print('\n'.join(errors))

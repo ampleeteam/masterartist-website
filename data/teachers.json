@@ -20,6 +20,7 @@
         "kids-art-older",
         "adult-art",
         "textured-canvas",
+        "kids",
         "acrylic-canvas",
         "watercolour-botanicals",
         "adult-art-class",
@@ -43,7 +44,7 @@
     {
       "id": "ana",
       "name": "Ana Castro",
-      "role": "Baking instructor · vegan baker from Colombia",
+      "role": "Baking instructor · baker from Colombia",
       "teaches": [
         "bake-lab",
         "baking-course-6wk",

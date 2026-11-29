@@ -9,6 +9,15 @@
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="robots" content="noindex, nofollow">
 <title>Master Artist — Content Admin</title>
+<script>
+/* Bookmarks and #inbox open the CRM inbox. Runs before the admin paints. */
+(function () {
+  var h = location.hash || '';
+  if (h === '#inbox' || h.indexOf('#inbox/') === 0 || h.indexOf('#inbox?') === 0) {
+    location.replace('https://crm.masterartist.co/#inbox');
+  }
+})();
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Fraunces:ital,opsz,wght@1,9..144,500&display=swap" rel="stylesheet">
@@ -232,6 +241,7 @@ a{color:var(--purple)}
   .snav{width:auto;border-left:0;border-bottom:2px solid transparent;padding:9px 14px}
   .snav.on{border-left:0;border-bottom-color:var(--gold)}
   .bodyw{padding:20px}
+  .inbox-moved{flex:1 1 100%;margin:8px}
 }
 /* bookings */
 .bk-sum{display:flex;gap:10px;flex-wrap:wrap;margin:2px 0 10px;font-size:13px}
@@ -421,6 +431,12 @@ table.bk tr.click:hover td{background:var(--cream)}
   .pipe-col{flex-basis:78vw;min-height:calc(100vh - 340px)}
   .pipe-move{display:inline-flex;margin-left:auto}
 }
+.inbox-moved{margin:2px 12px 2px;padding:7px 10px;background:rgba(230,180,76,.14);border:1px solid rgba(230,180,76,.55);color:#fff}
+.inbox-moved p{font-size:12px;line-height:1.35;margin:0 0 6px;color:#fff}
+.inbox-moved a.btn{display:block;width:100%;text-align:center;text-decoration:none;padding:6px 4px;font-size:10px;line-height:1.2;letter-spacing:.08em}
+.inbox-moved.inline{margin:12px 0 0;background:var(--lav-pale);border:0;border-left:2px solid var(--gold);color:var(--ink)}
+.inbox-moved.inline p{color:var(--purple);font-weight:600}
+.inbox-moved.inline a.btn{width:auto;display:inline-block;padding:9px 16px;font-size:11px}
 .deal select{width:100%;margin-top:6px}
 
 /* ---------- HubSpot-style index, record, Mailchimp-style email ---------- */
@@ -627,7 +643,6 @@ table.bk tr.click:hover td{background:var(--cream)}
 
 <script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js" crossorigin="anonymous"></script>
 <script src="assets/wa-export.js"></script>
-<script src="assets/inbox.js"></script>
 <script src="assets/crm-growth.js"></script>
 <script src="assets/crm-case.js"></script>
 <script src="assets/crm-events.js"></script>
@@ -682,7 +697,6 @@ const SECTIONS = [
   { id:'programmes',   key:'programmes',   label:'Programmes',          ready:true },
   { id:'classes',      key:'classes',      label:'Class Schedule',      ready:true },
   { id:'bookings',     key:'bookings',     label:'Bookings',            ready:true },
-  { id:'inbox',        key:'bookings',     label:'Inbox',               ready:true },
   { id:'customers',    key:'customers',    label:'Customers',           ready:true },
   { id:'tasks',        key:'customers',    label:'My tasks',            ready:true },
   { id:'groups',       key:'customers',    label:'Group Bookings',      ready:true },
@@ -715,6 +729,24 @@ function busy(on,label){ $('dot').className='dot'+(on?' busy':''); $('statusTxt'
 function authMsg(kind,text){ $('authMsg').innerHTML = text ? `<div class="msg ${kind}">${esc(text)}</div>` : ''; }
 function canRead(s){ return !!perms[s]?.read }
 function canWrite(s){ return !!perms[s]?.write }
+
+/* The shared WhatsApp inbox now lives in the CRM. #inbox and any open of that
+   section go there. The notice below is what used to be the Inbox nav entry. */
+const CRM_INBOX_URL = 'https://crm.masterartist.co/#inbox';
+function hashIsInbox(){
+  const h = location.hash || '';
+  return h === '#inbox' || h.startsWith('#inbox/') || h.startsWith('#inbox?');
+}
+function redirectInboxToCrm(){
+  location.replace(CRM_INBOX_URL);
+}
+function inboxMovedHtml(inline){
+  return `<div class="inbox-moved${inline ? ' inline' : ''}">
+    <p>The inbox has moved to the Master Artist CRM</p>
+    <a class="btn" href="${CRM_INBOX_URL}">Open the CRM inbox</a>
+  </div>`;
+}
+window.addEventListener('hashchange', () => { if (hashIsInbox()) redirectInboxToCrm(); });
 
 /* ---------- sign in ----------
    Every call is wrapped and time-limited. Without this, a request that hangs
@@ -839,14 +871,13 @@ async function boot(){
 
   const first = SECTIONS.find(s => s.ready && canRead(s.key)) || SECTIONS.find(s => canRead(s.key));
   current = first ? first.id : 'banner';
-  if (canRead('bookings') && profile.role !== 'marketing') current = 'inbox';
-  else if (canRead('customers') || canRead('bookings')) current = 'customers';
+  if (canRead('customers') || canRead('bookings')) current = 'customers';
   // Links from the blog agent's review email: admin.html#blog/<slug>
   const hm = location.hash.match(/^#blog(?:\/([a-z0-9-]+))?$/);
   if (hm && canRead('blog')) { current = 'blog'; blogOpenSlug = hm[1] || null; }
   if (location.hash === '#bookings' && canRead('bookings')) current = 'bookings';
   if (location.hash === '#customers' && canRead('customers')) current = 'customers';
-  if (location.hash === '#inbox' && canRead('bookings') && profile.role !== 'marketing') current = 'inbox';
+  if (hashIsInbox() || current === 'inbox') { redirectInboxToCrm(); return; }
 
   $('authScreen').style.display='none';
   $('appScreen').classList.add('on');
@@ -856,7 +887,6 @@ async function boot(){
 /* ---------- shell ---------- */
 function sectionAllowed(s){
   if (!s || !me) return false;
-  if (s.id === 'inbox' && me.role === 'marketing') return false;
   if (s.id === 'email') return me.role === 'admin' || me.role === 'marketing' || canRead('email') || canRead('customers');
   if (s.id === 'tasks' || s.id === 'groups') return canRead('customers') || canRead('bookings');
   return canRead(s.key);
@@ -947,8 +977,7 @@ window.switchApp = area => {
     const site = ['banner','hero','programmes','classes','bookings','events','fees','gallery','teachers','testimonials','blog'];
     const first = SECTIONS.find(s => site.includes(s.id) && sectionAllowed(s));
     if (first) current = first.id;
-  } else if (me.role !== 'marketing' && canRead('bookings')) current = 'inbox';
-  else current = 'customers';
+  } else current = 'customers';
   render();
 };
 window.goNav = async id => {
@@ -986,6 +1015,7 @@ async function render(){
 
   if (current === 'reports') { await views.reports(); return; }
   if (current === 'sessions') { await views.sessions(); return; }
+  if (current === 'inbox' || hashIsInbox()) { redirectInboxToCrm(); return; }
   if (!sec || !sectionAllowed(sec)) {
     $('view').innerHTML = `<div class="locked"><b>You don't have access to this section.</b><br>
       Your role is ${esc(ROLE_LABEL[me.role]||me.role)}. Ask an administrator if you need it.</div>`;
@@ -994,7 +1024,10 @@ async function render(){
   if (!sec.ready) { $('view').innerHTML = `<div class="empty">This section is still being built.</div>`; return; }
   await views[current]();
 }
-window.goTo = async id => { current = id; await render(); window.scrollTo(0,0) };
+window.goTo = async id => {
+  if (id === 'inbox') { redirectInboxToCrm(); return; }
+  current = id; await render(); window.scrollTo(0,0);
+};
 
 /* ---------- shared field / image helpers ---------- */
 const views = {};
@@ -1878,7 +1911,7 @@ function timelineCard(rows, error, queueCount){
     ${hiddenWa ? '<p class="help">WhatsApp messages are visible to admin and bookings staff, not the marketing role. Notes and booking events are still listed.</p>' : ''}
     <div class="blog-tabs">${tabs.map(([k, label]) => `<button type="button" data-tl="${k}" class="${crmTlFilter===k?'on':''}" onclick="crmTlTab('${k}')">${label}</button>`).join('')}</div>
     <div id="tlList">${window.MaCrm.timelineHtml(window.MaCrm.filterTimeline(crmTlItems, crmTlFilter))}</div>
-    ${canRead('bookings') && me.role !== 'marketing' ? `<p><button class="btn sm" type="button" onclick="crmOpenInbox()">Open in the shared inbox</button></p>` : ''}
+    ${canRead('bookings') && me.role !== 'marketing' ? inboxMovedHtml(true) : ''}
     ${canNote ? `<div class="tl-compose"><label class="help">Staff note</label><textarea id="crmNote" rows="3" placeholder="Something the team should remember. This stays on the timeline."></textarea><p><button class="btn sm" type="button" onclick="crmAddNote()">Add note</button></p></div>` : ''}
     ${canImport ? `<div class="tl-import"><label class="help">Import a WhatsApp “Export chat” .txt (without media). Say which name in the file is the studio, so those lines are marked outgoing.</label>
       <input id="crmExportName" type="text" value="Master Artist">
@@ -2442,7 +2475,7 @@ views.blog = async function(){
   const shown = blogPosts.filter(p => blogFilter === 'all' ? true : blogFilter === 'draft' ? !p.published : p.published);
 
   let html = `<div class="hint"><b>Blog drafts from the blog agent appear here.</b> Preview a draft, edit anything that needs changing,
-    then press <b>Publish</b>. It shows on the website straight away, and as its own page at masterartist.co/blog/&lt;slug&gt;.html within the hour.</div>
+    then press <b>Publish</b>. It shows on the website straight away, and as its own page at masterartist.co/blog/&lt;slug&gt;/ within the hour.</div>
     <div class="blog-tabs">
       <button class="${blogFilter==='draft'?'on':''}" onclick="blogTab('draft')">Drafts (${drafts})</button>
       <button class="${blogFilter==='live'?'on':''}" onclick="blogTab('live')">Published (${blogPosts.length - drafts})</button>
@@ -2466,7 +2499,7 @@ views.blog = async function(){
         <div class="post-sum">
           ${p.cover_image ? `<img src="${esc(p.cover_image)}" alt="">` : ''}
           <div><h3>${esc(p.title)}</h3>
-            <div class="meta">/blog/${esc(p.slug)}.html · ${(p.tags||[]).map(esc).join(', ') || 'no tags'} · ${Math.round((p.body_html||'').replace(/<[^>]+>/g,' ').split(/\s+/).filter(Boolean).length)} words
+            <div class="meta">/blog/${esc(p.slug)}/ · ${(p.tags||[]).map(esc).join(', ') || 'no tags'} · ${Math.round((p.body_html||'').replace(/<[^>]+>/g,' ').split(/\s+/).filter(Boolean).length)} words
               ${p.published ? ` · <a href="${liveUrl(p)}" target="_blank" rel="noopener">View on site</a>` : ''}</div>
             <p>${esc(p.excerpt || '')}</p></div>
         </div>
