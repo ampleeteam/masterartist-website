@@ -466,7 +466,7 @@
     "note": "Spec 03-PROMPTS step 7: RM100, RM200 and any-workshop. Validity period TODO."
   },
   "schedule": {
-    "_note": "Dated sessions. From 1 Dec 2026 these match Sabrina's private schedule as read 27 Nov 2026, 1:27am KL. confirm means the sheet has no price yet. Rooms: art in L2 front, candles in L1 front, baking and kids baking in the L1 kitchen. Gingerbread keeps its own price and 2 pax total.",
+    "_note": "Dated sessions. From 1 Dec 2026 these match Sabrina's private schedule as read 27 Nov 2026, 1:27am KL. confirm means the sheet has no price yet. Rooms: art in L2 front, candles in L1 front, baking and kids baking in the L1 kitchen. Gingerbread keeps its own price and 2 pax total. Optional display_price / display_pair_price on a dated session are what the website shows; price / pair_price are what checkout and the booking form charge.",
     "sessions": [
       {
         "date": "2026-11-04",

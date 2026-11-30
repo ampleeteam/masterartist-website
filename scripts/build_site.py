@@ -235,6 +235,18 @@ def wa_studio(s):
     return f"Hi, I'd like to book {who} on {when}. Source: {{source}}."
 
 
+def listed(s):
+    """The session as the website shows it.
+
+    display_price / display_pair_price (set per dated session in the seed) replace the price on
+    cards, session pages, titles, descriptions and Event schema. The booking form, its total, the
+    WhatsApp booking message and assets/sessions.json (checkout) keep the real price.
+    """
+    if not s.get('display_price'):
+        return s
+    return dict(s, price=s['display_price'], pair_price=s.get('display_pair_price') or s.get('pair_price'))
+
+
 def two_pax_price(s):
     """'RM160 <small>per person · 2 pax RM310 (save RM10)</small>' for a session that says so."""
     save = 2 * s['price'] - s['pair_price']
@@ -260,6 +272,7 @@ def theme_short(s):
 
 def session_offers(s, url):
     """One Offer at the session price. No price yet means no Offer (checkout must not see RM0)."""
+    s = listed(s)
     if not s.get('price'):
         return None
     avail = 'https://schema.org/SoldOut' if s['seats_left'] == 0 else 'https://schema.org/InStock'
@@ -287,6 +300,7 @@ def seats_html(s):
 
 def SessionCard(s, link=True):
     """Studio Sessions card: photo · name · day/date/time · room · one price · seats · Book."""
+    s = listed(s)
     f = FORMATS[s['format']]
     if s.get('confirm') or not s.get('price'):
         price = '<div class="price">Ask us on WhatsApp</div>'
@@ -1172,6 +1186,7 @@ def FormatCard(f):
         pair = f'<small>{e(f["bundle"]["name"])}: adult + child · extra child {rm(f["bundle"]["extra_child"])}</small>'
     when = f'<b>Next: {day_date(nxt["date"])} · {fmt_time(nxt["time"])}</b>' if nxt else '<b>New dates soon</b>'
     # A dated session can cost something else than the format (Gingerbread is RM130, not Bake Lab's RM95).
+    nxt = listed(nxt) if nxt else nxt
     if nxt and not f.get('bundle') and nxt.get('price') not in (None, f.get('price')):
         short = theme_short(nxt)
         span = fmt_range(f"{nxt['time']}-{nxt['end']}")
@@ -1342,6 +1357,7 @@ def build_workshops_index():
 
 def one_price_html(s):
     """The sheet price only. Gingerbread keeps its 2 pax line. No price yet asks on WhatsApp."""
+    s = listed(s)
     if s.get('confirm') or not s.get('price'):
         return 'Ask us on WhatsApp'
     if s.get('bundle'):
@@ -1513,14 +1529,15 @@ def build_session_day(slots):
             for i, s in enumerate(slots)) + '</div>'
     blocks = []
     for s in slots:
+        v = listed(s)
         if s.get('confirm') or not s.get('price'):
             price_line = 'Ask us on WhatsApp'
         elif s.get('pair_word') and s.get('pair_price'):
-            price_line = two_pax_price(s)
+            price_line = two_pax_price(v)
         else:
-            price_line = rm(s['price']) + (f" <small>{e(s['price_unit'])}</small>" if s.get('price_unit') else '')
+            price_line = rm(v['price']) + (f" <small>{e(s['price_unit'])}</small>" if s.get('price_unit') else '')
         if s.get('bundle') and s.get('price') and not s.get('confirm') and not s.get('early_price'):
-            price_line = f"{rm(s['price'])} <small>{e(s['bundle']['name'])}, adult + child · extra child {rm(s['bundle']['extra_child'])}</small>"
+            price_line = f"{rm(v['price'])} <small>{e(s['bundle']['name'])}, adult + child · extra child {rm(s['bundle']['extra_child'])}</small>"
         items = [('Date', long_date(s['date'])), ('Time', f"{fmt_time(s['time'])}–{fmt_time(s['end'])}"), ('Length', e(session_length(s))),
                  ('Room', e(s['room'])), ('Seats', seats_html(s))]
         if s.get('public_holiday'):
@@ -1557,7 +1574,7 @@ def build_session_day(slots):
     else:
         keyword = theme or f['name']
         when = f"{day_date(s0['date'])} {t0}"
-        price = rm(s0['price'])
+        price = rm(listed(s0)['price'])
         options = []
         if price and theme and theme != f['name']:
             options.append(f"{keyword} · {f['name']} · {when} · {price} · Master Artist")
@@ -1578,7 +1595,7 @@ def build_session_day(slots):
         if len(desc) > 155:
             raise SystemExit(f'seo description is {len(desc)} characters: {desc}')
     else:
-        desc = f"{f['name']} on {long_date(s0['date'])} at {t0}, {s0['room']}, Desa Sri Hartamas. {rm(s0['price'])}. {blurb}"
+        desc = f"{f['name']} on {long_date(s0['date'])} at {t0}, {s0['room']}, Desa Sri Hartamas. {rm(listed(s0)['price'])}. {blurb}"
     past = past_session(d)
     page(url, title, desc,
          body, voice='studio', active='/workshops/', extra_head=head_ld + ('\n' if past else ''), noindex=past,

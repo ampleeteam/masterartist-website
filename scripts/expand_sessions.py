@@ -223,7 +223,7 @@ def expand(seed, themes, bookings, holidays, today, days):
         if entry.get('room_label'):
             s['room'] = entry['room_label']
             s['location_name'] = entry['room_label']
-        for key in ('summary', 'pair_word', 'seo_title', 'seo_description', 'early_price'):
+        for key in ('summary', 'pair_word', 'seo_title', 'seo_description', 'early_price', 'display_price', 'display_pair_price'):
             if entry.get(key):
                 s[key] = entry[key]
         if fmt.get('bundle'):
