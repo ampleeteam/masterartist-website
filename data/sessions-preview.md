@@ -1,10 +1,7 @@
 # Sessions preview
 
-Generated 2026-11-29 — public sessions to 2027-01-10.
+Generated 2026-11-30 — public sessions to 2027-01-11.
 
-
-## Sunday 29 November 2026
-- **15:00–17:30** Bake Lab · Gingerbread Baking Workshop · Savor Level 1, Sri Hartamas · RM160 · 2 pax RM310 · Dine add-on (after) · 20 of 20 seats left
 
 ## Tuesday 1 December 2026
 - **15:00–17:00** Watercolour · Watercolour Christmas Tree · L2 front room · RM80 · Dine add-on (after) · 16 of 16 seats left
@@ -56,3 +53,6 @@ Generated 2026-11-29 — public sessions to 2027-01-10.
 ## Wednesday 23 December 2026
 - **15:00–17:00** Acrylic Canvas · Aurora Christmas Night · L2 front room · RM89 · Dine add-on (after) · 18 of 18 seats left
 - **19:00–21:00** Candle Making · Scented Candle · L1 front room (Savor) · TODO price · Dine add-on (before) · 16 of 16 seats left
+
+## Monday 11 January 2027
+- **15:00–17:30** Baking Course (6 weeks) · L1 kitchen (Savor) · RM450 · 20 of 20 seats left
