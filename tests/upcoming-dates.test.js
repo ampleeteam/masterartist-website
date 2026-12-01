@@ -37,16 +37,39 @@ test('sessions feed keeps checkout prices in ringgit', () => {
   assert.equal(byId['textured-canvas-2026-11-26-1930'], undefined);
   assert.equal(byId['bake-lab-2026-12-02-1500'], undefined);
   assert.equal(byId['kids-2026-12-06-1500'], undefined);
-  assert.equal(byId['bake-lab-2026-11-29-1500'].price, 130);
-  assert.equal(byId['bake-lab-2026-11-29-1500'].pair_price, 260);
   assert.equal(byId['textured-canvas-2026-12-06-1000'].theme, 'Floral Impasto');
   assert.equal(byId['textured-canvas-2026-12-06-1000'].price, 89);
   assert.equal(byId['textured-canvas-2026-12-06-1000'].pair_price, null);
   assert.equal(byId['textured-canvas-2026-12-06-1500'].price, 89);
   assert.equal(byId['watercolour-botanicals-2026-12-01-1500'].price, 80);
-  assert.equal(byId['glow-canvas-2026-12-01-1900'].price, 85);
   assert.equal(byId['bake-lab-2026-12-16-1500'].price, 85);
-  assert.equal(byId['acrylic-canvas-2026-12-03-1500'], undefined);
+  // December posters (Sabrina and Alysha) and the Book & Dine links: ids are the event page slugs.
+  const posters = {
+    'glow-canvas-2026-12-01-1900': ['Galaxy Night Glow', 89],
+    'acrylic-canvas-2026-12-02-1500': ['Silhouette Reindeer', 80],
+    'acrylic-canvas-2026-12-02-1900': ['Silhouette Reindeer', 80],
+    'acrylic-canvas-2026-12-03-1500': ['Aurora Christmas Night', 89],
+    'acrylic-canvas-2026-12-04-1400': ['Glowing Christmas Baubles', 85],
+    'acrylic-canvas-2026-12-07-1900': ['Aurora Christmas Night', 89],
+    'bake-lab-2026-12-08-1000': ['Gift Box & Royal Icing Cookies', 120],
+    'bake-lab-2026-12-09-1500': ['Gift Box & Royal Icing Cookies', 120],
+    'acrylic-canvas-2026-12-10-1000': ['Winter Berry Cardinal', 85],
+    'bake-lab-2026-12-13-1500': ['Cranberry Rolls', 150],
+    'wood-slices-2026-12-14-1500': ['Winter Wood Slices', 89],
+    'acrylic-canvas-2026-12-16-1500': ['Beary Christmas Tree', 97],
+    'acrylic-canvas-2026-12-16-1900': ['Winter Berry Cardinal', 85],
+    'kids-slime-2026-12-17-1000': ['Kids Christmas Slime', 85],
+  };
+  for (const [id, [theme, price]] of Object.entries(posters)) {
+    assert.ok(byId[id], id);
+    assert.equal(byId[id].theme, theme, id);
+    assert.equal(byId[id].price, price, id);
+  }
+  assert.equal(byId['kids-slime-2026-12-17-1000'].end, '11:30');
+  assert.equal(byId['acrylic-canvas-2026-12-04-1400'].end, '16:00');
+  assert.equal(byId['kids-2026-12-08-1000'], undefined);
+  assert.equal(byId['kids-2026-12-09-1500'], undefined);
+  assert.equal(byId['candle-making-2026-12-13-1500'], undefined);
   for (const s of feed.sessions) {
     assert.equal(Number.isInteger(s.price), true);
     assert.ok(s.price > 0);
@@ -69,10 +92,11 @@ test('type pages list the next dates with one price and WhatsApp', () => {
   assert.match(textured, /Public holiday sessions are 10% more\./);
 
   const bake = read('workshops/bake-lab/index.html');
-  assert.match(bake, /Gingerbread Baking Workshop/);
-  assert.match(bake, /RM130 <small>per person · 2 pax RM260<\/small>/);
+  assert.match(bake, /Gift Box &amp; Royal Icing Cookies/);
+  assert.match(bake, /Cranberry Rolls/);
+  assert.match(bake, /<span class="amt">RM120<\/span>/);
+  assert.match(bake, /<span class="amt">RM150<\/span>/);
   assert.match(bake, /Brownies/);
-  assert.match(bake, /<span class="amt">RM85<\/span>/);
   assert.match(bake, /Cakepop/);
   assert.match(bake, /Ask us on WhatsApp/);
   assert.doesNotMatch(bake, />Bread</);
@@ -86,9 +110,9 @@ test('type pages list the next dates with one price and WhatsApp', () => {
   assert.doesNotMatch(floral, /for two/i);
 
   const aurora = read('workshops/acrylic-canvas/2026-12-03/index.html');
-  assert.match(aurora, /Ask us on WhatsApp/);
   assert.match(aurora, /data-session="acrylic-canvas-2026-12-03-1500"/);
-  assert.doesNotMatch(aurora, /data-price="89"/);
+  assert.match(aurora, /data-price="89"/);
+  assert.doesNotMatch(aurora, /Ask us on WhatsApp/);
 
   const crochet = read('workshops/crochet-bag/index.html');
   assert.match(crochet, /Nothing is open on the calendar right now/);
@@ -103,15 +127,15 @@ test('painting and kids pages, and the classes link both ways', () => {
   assert.match(painting, /href="\/workshops\/textured-canvas\/"/);
   assert.match(painting, /Watercolour Christmas Tree/);
   assert.match(painting, /RM80/);
-  assert.match(painting, /Glow-in-the-Dark Galaxy/);
+  assert.match(painting, /Galaxy Night Glow/);
   assert.match(painting, /href="\/workshops\/acrylic-canvas\/"/);
   assert.match(painting, /href="\/workshops\/watercolour-botanicals\/"/);
   assert.match(painting, /href="\/workshops\/glow-canvas\/"/);
 
   const kids = read('workshops/kids/index.html');
   assert.match(kids, /rel="canonical" href="https:\/\/masterartist\.co\/workshops\/kids\/"/);
-  assert.match(kids, /Kids Baking: Christmas Cookies/);
-  assert.match(kids, /Ask us on WhatsApp/);
+  assert.match(kids, /Nothing is open on the calendar right now/);
+  assert.match(kids, /Ask on WhatsApp/);
   assert.doesNotMatch(kids, /Family Sunday/);
   assert.doesNotMatch(kids, /RM109/);
   assert.match(kids, /href="\/classes\/"/);
