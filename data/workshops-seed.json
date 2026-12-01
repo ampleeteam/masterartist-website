@@ -699,7 +699,9 @@
         "format": "acrylic-canvas",
         "theme": "Ornament",
         "room": "l2-front",
-        "price": 89
+        "price": 85,
+        "pair_price": 160,
+        "pair_word": "2 pax"
       },
       {
         "date": "2026-12-15",
