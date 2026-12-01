@@ -13,7 +13,7 @@ Generated 2026-12-01 — public sessions to 2027-01-12.
 
 ## Thursday 3 December 2026
 - **15:00–17:00** Acrylic Canvas · Aurora Christmas Night · L2 front room · RM89 · Dine add-on (after) · 18 of 18 seats left
-- **19:00–21:00** Watercolour · Watercolour Christmas Tree · L2 front room · RM109 · Dine add-on (before) · 16 of 16 seats left
+- **19:00–21:00** Watercolour · Watercolour Christmas Tree · L2 front room · RM80 · Dine add-on (before) · 16 of 16 seats left
 
 ## Friday 4 December 2026
 - **14:00–16:00** Acrylic Canvas · Glowing Christmas Baubles · L2 front room · RM85 · Dine add-on (after) · 18 of 18 seats left
@@ -51,7 +51,7 @@ Generated 2026-12-01 — public sessions to 2027-01-12.
 - **19:00–21:00** Acrylic Canvas · Winter Berry Cardinal · L2 front room · RM85 · Dine add-on (before) · 18 of 18 seats left
 
 ## Thursday 17 December 2026
-- **10:00–11:30** Kids Slime · Kids Christmas Slime · L2 front room · RM85 · 18 of 18 seats left
+- **10:00–11:30** Bake Lab · Vanilla Cupcake Decorating Workshop · Savor Restaurant Level 1 · RM120 early bird · RM140 regular · Dine add-on (after) · 20 of 20 seats left
 - **15:00–17:00** Bake Lab · Cakepop · L1 kitchen (Savor) · TODO price · Dine add-on (after) · 24 of 24 seats left
 
 ## Sunday 20 December 2026

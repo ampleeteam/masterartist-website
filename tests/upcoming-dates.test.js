@@ -58,14 +58,20 @@ test('sessions feed keeps checkout prices in ringgit', () => {
     'wood-slices-2026-12-14-1500': ['Winter Wood Slices', 89],
     'acrylic-canvas-2026-12-16-1500': ['Beary Christmas Tree', 97],
     'acrylic-canvas-2026-12-16-1900': ['Winter Berry Cardinal', 85],
-    'kids-slime-2026-12-17-1000': ['Kids Christmas Slime', 85],
+    'watercolour-botanicals-2026-12-03-1900': ['Watercolour Christmas Tree', 80],
+    'bake-lab-2026-12-17-1000': ['Vanilla Cupcake Decorating Workshop', 140],
   };
   for (const [id, [theme, price]] of Object.entries(posters)) {
     assert.ok(byId[id], id);
     assert.equal(byId[id].theme, theme, id);
     assert.equal(byId[id].price, price, id);
   }
-  assert.equal(byId['kids-slime-2026-12-17-1000'].end, '11:30');
+  assert.equal(byId['kids-slime-2026-12-17-1000'], undefined);
+  assert.equal(byId['bake-lab-2026-12-17-1000'].end, '11:30');
+  assert.equal(byId['bake-lab-2026-12-17-1000'].time, '10:00');
+  assert.equal(byId['bake-lab-2026-12-17-1000'].cap, 20);
+  assert.equal(byId['bake-lab-2026-12-17-1000'].early_price, 120);
+  assert.equal(byId['bake-lab-2026-12-17-1000'].early_until, '2026-12-11');
   assert.equal(byId['acrylic-canvas-2026-12-04-1400'].end, '16:00');
   assert.equal(byId['kids-2026-12-08-1000'], undefined);
   assert.equal(byId['kids-2026-12-09-1500'], undefined);
@@ -101,6 +107,23 @@ test('type pages list the next dates with one price and WhatsApp', () => {
   assert.match(bake, /Ask us on WhatsApp/);
   assert.doesNotMatch(bake, />Bread</);
   assert.doesNotMatch(bake, /Specialty bakes/);
+
+  const cupcake = read('workshops/bake-lab/2026-12-17/index.html');
+  assert.match(cupcake, /data-session="bake-lab-2026-12-17-1000"/);
+  assert.match(cupcake, /10am–11:30am/);
+  assert.match(cupcake, /Savor Restaurant Level 1/);
+  assert.match(cupcake, /RM120 early bird before 11 Dec · RM140 regular/);
+  assert.match(cupcake, /Book &amp; Dine/);
+  assert.match(cupcake, /https:\/\/event\.masterartist\.co\/bake-lab-2026-12-17-1000\?utm_source=masterartist\.co&amp;utm_medium=website&amp;utm_campaign=bake-lab/);
+  assert.match(cupcake, /"price": 120/);
+  const tree = read('workshops/watercolour-botanicals/2026-12-03/index.html');
+  assert.match(tree, /data-session="watercolour-botanicals-2026-12-03-1900"/);
+  assert.match(tree, /data-price="80"/);
+  assert.match(tree, /RM80/);
+  assert.doesNotMatch(tree, /RM109/);
+  const movedSlime = read('workshops/kids-slime/2026-12-17/index.html');
+  assert.match(movedSlime, /url=\/workshops\/bake-lab\/2026-12-17\/#t1000/);
+  assert.match(movedSlime, /noindex/);
 
   const floral = read('workshops/textured-canvas/2026-12-06/index.html');
   assert.match(floral, /10am/);
@@ -156,5 +179,6 @@ test('painting and kids pages, and the classes link both ways', () => {
   assert.match(sitemap, /https:\/\/masterartist\.co\/workshops\/painting\//);
   assert.match(sitemap, /https:\/\/masterartist\.co\/workshops\/kids\//);
   assert.doesNotMatch(sitemap, /textured-canvas\/2026-11-26\//);
+  assert.doesNotMatch(sitemap, /workshops\/kids-slime\/2026-12-17\//);
   assert.equal(fs.existsSync(path.join(root, '.github/workflows/schedule.yml')), false);
 });
