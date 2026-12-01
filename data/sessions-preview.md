@@ -32,7 +32,7 @@ Generated 2026-12-01 — public sessions to 2027-01-12.
 - **15:00–17:00** Candle Making · Christmas Ornaments · L1 front room (Savor) · TODO price · Dine add-on (after) · 16 of 16 seats left
 
 ## Tuesday 15 December 2026
-- **15:00–17:00** Acrylic Canvas · Ornament · L2 front room · RM89 · Dine add-on (after) · 18 of 18 seats left
+- **15:00–17:00** Acrylic Canvas · Ornament · L2 front room · RM85 · 2 pax RM160 · Dine add-on (after) · 18 of 18 seats left
 - **19:00–21:00** Textured & Impasto Canvas · Christmas Tree · L2 front room · RM89 · Dine add-on (before) · 18 of 18 seats left
 
 ## Wednesday 16 December 2026

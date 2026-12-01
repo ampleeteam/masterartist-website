@@ -897,8 +897,8 @@
    "end": "17:00",
    "label": "Tue 15 Dec · 3pm",
    "room": "L2 front room",
-   "price": 89,
-   "pair_price": null,
+   "price": 85,
+   "pair_price": 160,
    "price_set": "launch",
    "price_unit": null,
    "cap": 18,
@@ -912,6 +912,7 @@
    "surcharge_waived": false,
    "type": "workshop",
    "confirm": false,
+   "pair_word": "2 pax",
    "public": true,
    "next_session": "acrylic-canvas-2026-12-16-1000"
   },
