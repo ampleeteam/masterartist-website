@@ -637,6 +637,15 @@
         "price": 109
       },
       {
+        "date": "2026-12-04",
+        "time": "14:00",
+        "end": "16:00",
+        "format": "acrylic-canvas",
+        "theme": "Ornament",
+        "room": "l2-front",
+        "confirm": true
+      },
+      {
         "date": "2026-12-06",
         "time": "10:00",
         "end": "12:00",
@@ -684,13 +693,28 @@
         "confirm": true
       },
       {
+        "date": "2026-12-10",
+        "time": "10:00",
+        "end": "12:00",
+        "format": "acrylic-canvas",
+        "theme": "Winter Berry Cardinal",
+        "room": "l2-front",
+        "price": 85,
+        "pair_price": 160,
+        "pair_word": "2 pax"
+      },
+      {
         "date": "2026-12-13",
         "time": "15:00",
         "end": "17:00",
-        "format": "candle-making",
-        "theme": "Christmas Ornaments",
-        "room": "l1-front",
-        "confirm": true
+        "format": "bake-lab",
+        "variant": "specialty",
+        "theme": "Cranberry Rolls",
+        "room": "l1-kitchen",
+        "room_label": "Savor Restaurant, Level 1",
+        "price": 150,
+        "pair_price": 290,
+        "pair_word": "2 pax"
       },
       {
         "date": "2026-12-15",

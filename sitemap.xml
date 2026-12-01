@@ -97,6 +97,12 @@
     <priority>0.5</priority>
   </url>
   <url>
+    <loc>https://masterartist.co/workshops/acrylic-canvas/2026-12-04/</loc>
+    <lastmod>2026-12-01</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
     <loc>https://masterartist.co/workshops/textured-canvas/2026-12-06/</loc>
     <lastmod>2026-12-01</lastmod>
     <changefreq>daily</changefreq>
@@ -121,7 +127,13 @@
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://masterartist.co/workshops/candle-making/2026-12-13/</loc>
+    <loc>https://masterartist.co/workshops/acrylic-canvas/2026-12-10/</loc>
+    <lastmod>2026-12-01</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://masterartist.co/workshops/bake-lab/2026-12-13/</loc>
     <lastmod>2026-12-01</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.5</priority>
