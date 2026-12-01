@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-01T18:37:03",
+ "generated": "2026-12-01T19:11:38",
  "currency": "MYR",
  "formats": [
   {
@@ -650,7 +650,7 @@
    "end": "21:00",
    "label": "Thu 3 Dec · 7pm",
    "room": "L2 front room",
-   "price": 109,
+   "price": 80,
    "pair_price": null,
    "price_set": "launch",
    "price_unit": null,
@@ -1157,7 +1157,7 @@
    "type": "workshop",
    "confirm": false,
    "public": true,
-   "next_session": "bake-lab-2026-12-17-1500"
+   "next_session": "bake-lab-2026-12-17-1000"
   },
   {
    "id": "acrylic-canvas-2026-12-16-1900",
@@ -1190,34 +1190,38 @@
    "next_session": "acrylic-canvas-2026-12-20-1000"
   },
   {
-   "id": "kids-slime-2026-12-17-1000",
-   "format": "kids-slime",
-   "name": "Kids Slime",
+   "id": "bake-lab-2026-12-17-1000",
+   "format": "bake-lab",
+   "name": "Bake Lab",
    "variant": null,
-   "discipline": "craft",
+   "discipline": "baking",
    "date": "2026-12-17",
    "day": "Thu",
    "time": "10:00",
    "end": "11:30",
    "label": "Thu 17 Dec · 10am",
-   "room": "L2 front room",
-   "price": 85,
+   "room": "Savor Restaurant Level 1",
+   "price": 140,
    "pair_price": null,
    "price_set": "launch",
    "price_unit": null,
-   "cap": 18,
+   "cap": 20,
    "cap_unit": null,
    "booked": 0,
-   "seats_left": 18,
-   "dine": false,
+   "seats_left": 20,
+   "dine": true,
    "dine_timing": "after",
-   "theme": "Kids Christmas Slime",
+   "theme": "Vanilla Cupcake Decorating Workshop",
    "public_holiday": null,
    "surcharge_waived": false,
    "type": "workshop",
    "confirm": false,
+   "location_name": "Savor Restaurant Level 1",
+   "early_price": 120,
+   "early_until": "2026-12-11",
+   "event_page": true,
    "public": true,
-   "next_session": null
+   "next_session": "bake-lab-2026-12-17-1500"
   },
   {
    "id": "bake-lab-2026-12-17-1500",
