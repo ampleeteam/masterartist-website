@@ -1,5 +1,5 @@
 {
- "generated": "2026-11-30T12:02:07",
+ "generated": "2026-12-01T09:22:11",
  "currency": "MYR",
  "formats": [
   {
@@ -458,41 +458,10 @@
   "note": "Spec 03-PROMPTS step 7: RM100, RM200 and any-workshop. Validity period TODO."
  },
  "window": {
-  "from": "2026-11-30",
+  "from": "2026-12-01",
   "days": 42
  },
  "sessions": [
-  {
-   "id": "baking-course-6wk-2026-11-30-1500",
-   "format": "baking-course-6wk",
-   "name": "Baking Course (6 weeks)",
-   "variant": null,
-   "discipline": "baking",
-   "date": "2026-11-30",
-   "day": "Mon",
-   "time": "15:00",
-   "end": "17:30",
-   "label": "Mon 30 Nov · 3pm",
-   "room": "L1 kitchen (Savor)",
-   "price": 450,
-   "pair_price": null,
-   "price_set": "launch",
-   "price_unit": null,
-   "cap": 20,
-   "cap_unit": null,
-   "booked": 0,
-   "seats_left": 20,
-   "dine": false,
-   "dine_timing": "after",
-   "theme": null,
-   "public_holiday": null,
-   "surcharge_waived": false,
-   "type": "course",
-   "confirm": false,
-   "public": false,
-   "note": "Private / corporate hold",
-   "next_session": "baking-course-6wk-2027-01-11-1500"
-  },
   {
    "id": "watercolour-botanicals-2026-12-01-1500",
    "format": "watercolour-botanicals",
