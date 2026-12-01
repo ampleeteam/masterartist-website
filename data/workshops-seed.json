@@ -634,7 +634,7 @@
         "format": "watercolour-botanicals",
         "theme": "Watercolour Christmas Tree",
         "room": "l2-front",
-        "price": 80
+        "price": 109
       },
       {
         "date": "2026-12-06",
@@ -661,7 +661,9 @@
         "format": "acrylic-canvas",
         "theme": "Aurora Christmas Night",
         "room": "l2-front",
-        "confirm": true
+        "price": 89,
+        "pair_price": 168,
+        "pair_word": "2 pax"
       },
       {
         "date": "2026-12-08",

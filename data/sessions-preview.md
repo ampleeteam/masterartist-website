@@ -13,14 +13,14 @@ Generated 2026-11-30 — public sessions to 2027-01-11.
 
 ## Thursday 3 December 2026
 - **15:00–17:00** Acrylic Canvas · Aurora Christmas Night · L2 front room · TODO price · Dine add-on (after) · 18 of 18 seats left
-- **19:00–21:00** Watercolour · Watercolour Christmas Tree · L2 front room · RM80 · Dine add-on (before) · 16 of 16 seats left
+- **19:00–21:00** Watercolour · Watercolour Christmas Tree · L2 front room · RM109 · Dine add-on (before) · 16 of 16 seats left
 
 ## Sunday 6 December 2026
 - **10:00–12:00** Textured & Impasto Canvas · Floral Impasto · L2 front room · RM89 · Dine add-on (after) · 18 of 18 seats left
 - **15:00–17:00** Textured & Impasto Canvas · Floral Impasto · L2 front room · RM89 · Dine add-on (after) · 18 of 18 seats left
 
 ## Monday 7 December 2026
-- **19:00–21:00** Acrylic Canvas · Aurora Christmas Night · L2 front room · TODO price · Dine add-on (before) · 18 of 18 seats left
+- **19:00–21:00** Acrylic Canvas · Aurora Christmas Night · L2 front room · RM89 · 2 pax RM168 · Dine add-on (before) · 18 of 18 seats left
 
 ## Tuesday 8 December 2026
 - **10:00–12:00** Kids workshops · Kids Baking: Christmas Cookies · L1 kitchen (Savor) · TODO price · 12 of 12 seats left
