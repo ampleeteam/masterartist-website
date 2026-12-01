@@ -219,6 +219,25 @@ import {
     };
   }
 
+  /* ---------- Book on the event page: carry the visitor's ad source across ---------- */
+  /* The link already says utm_source=masterartist.co; a visitor who came from an ad keeps that ad's
+     utm_* and click id instead, so the booking on event.masterartist.co is credited to it. */
+  [].forEach.call(document.querySelectorAll('a[data-event-book]'), function (a) {
+    a.addEventListener('click', function () {
+      try {
+        var u = new URL(a.href);
+        if (utm.utm_source || utm.fbclid || utm.gclid) {
+          ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content'].forEach(function (k) { u.searchParams.delete(k); });
+          ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'fbclid', 'gclid'].forEach(function (k) {
+            if (utm[k]) u.searchParams.set(k, String(utm[k]).slice(0, 200));
+          });
+          if (!utm.utm_source) u.searchParams.set('utm_source', utm.fbclid ? 'facebook' : 'google');
+        }
+        a.href = u.toString();
+      } catch (e) { /* keep the plain link */ }
+    });
+  });
+
   /* ---------- booking embed (WhatsApp fallback until a payment tool is chosen) ---------- */
   /* formats that run twice in a day: one slot visible at a time, chosen by #tHHMM */
   document.documentElement.classList.add('js');
@@ -526,4 +545,34 @@ import {
       });
     });
   });
+
+  /* Past workshop dates drop off in Kuala Lumpur (UTC+8) without waiting for the next build.
+     data-start is an ISO time with a +08:00 offset. */
+  (function hidePastSessions() {
+    var now = Date.now();
+    function stillOn(nodes) {
+      var left = 0;
+      [].forEach.call(nodes, function (el) { if (!el.hidden) left++; });
+      return left;
+    }
+    document.querySelectorAll('[data-start]').forEach(function (el) {
+      var t = Date.parse(el.getAttribute('data-start'));
+      if (!isNaN(t) && t <= now) el.hidden = true;
+    });
+    document.querySelectorAll('[data-next-dates]').forEach(function (box) {
+      var left = stillOn(box.querySelectorAll('[data-start]'));
+      var list = box.querySelector('.next-list');
+      var none = box.querySelector('.next-none');
+      if (list) list.hidden = left === 0;
+      if (none) none.hidden = left > 0;
+    });
+    document.querySelectorAll('[data-schedule]').forEach(function (sched) {
+      sched.querySelectorAll('.wk').forEach(function (wk) {
+        var cards = wk.querySelectorAll('[data-start]');
+        if (cards.length && stillOn(cards) === 0) wk.hidden = true;
+      });
+      var none = sched.querySelector('.next-none');
+      if (none) none.hidden = stillOn(sched.querySelectorAll('.wk')) > 0;
+    });
+  })();
 })();
