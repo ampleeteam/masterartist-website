@@ -7,7 +7,8 @@ page template, writes the index at blog/index.html, and adds both to sitemap.xml
 Search engines and AI crawlers can then read each post without running
 JavaScript. Run from the repository root:  python3 tools/build_blog.py
 """
-import html, json, pathlib, re, subprocess, sys, urllib.request
+import datetime as dt, html, json, pathlib, re, subprocess, sys, urllib.request
+from zoneinfo import ZoneInfo
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SITE = 'https://masterartist.co'
@@ -328,9 +329,36 @@ def build(template, p, others):
     return doc
 
 
+def kl_today():
+    """Calendar date in the studio's timezone."""
+    return dt.datetime.now(ZoneInfo('Asia/Kuala_Lumpur')).date()
+
+
+def drop_past_dated_sessions(xml, today=None):
+    """Drop /workshops/<format>/<yyyy-mm-dd>/ sitemap entries whose date is before today in KL time.
+
+    Matches build_site.past_session(): compare the URL date, not the session end time.
+    The hourly blog job rewrites sitemap.xml and would otherwise keep yesterday's URLs
+    when the nightly session roll has not run.
+    """
+    if today is None:
+        today = kl_today()
+    pat = re.compile(
+        r'\s*<url>\s*<loc>https://masterartist\.co/workshops/[^/]+/(\d{4}-\d{2}-\d{2})/</loc>.*?</url>',
+        re.S,
+    )
+    def keep(m):
+        try:
+            day = dt.date.fromisoformat(m.group(1))
+        except ValueError:
+            return m.group(0)
+        return '' if day < today else m.group(0)
+    return pat.sub(keep, xml)
+
+
 def update_sitemap(posts):
     path = ROOT / 'sitemap.xml'
-    xml = path.read_text()
+    xml = drop_past_dated_sessions(path.read_text())
     xml = re.sub(r'\s*<url>\s*<loc>https://masterartist\.co/blog(?:\.html|/[^<]*)</loc>.*?</url>', '', xml, flags=re.S)
     today = posts[0].get('updated_at') or posts[0].get('published_at') or '' if posts else ''
     entries = (f'\n  <url>\n    <loc>{SITE}/blog/</loc>\n    <lastmod>{today[:10]}</lastmod>\n'
