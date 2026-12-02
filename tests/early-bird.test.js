@@ -19,7 +19,8 @@ b.kl_today = lambda: real(now)
 s = next(x for x in b.WS['sessions'] if x['id'] == sys.argv[2])
 print(json.dumps({'today': b.kl_today().isoformat(), 'open': b.early_bird_open(s),
                   'charge': b.charge_price(s), 'line': b.shown_price_html(s),
-                  'offer': b.session_offers(s, '/x/')['price']}))
+                  'offer': b.session_offers(s, '/x/')['price'],
+                  'pair': s.get('pair_price'), 'form': b.BookingEmbed(s)}))
 `;
   return JSON.parse(execFileSync('python3', ['-c', py, utcIso, id], {
     cwd: root, encoding: 'utf8', env: { ...process.env, PYTHONDONTWRITEBYTECODE: '1' },
@@ -58,5 +59,45 @@ test('regular price from 00:00 KL the day after early_until', () => {
     assert.equal(r.offer, 140, when);
     assert.equal(r.line, 'RM140', when);
     assert.doesNotMatch(r.line, /early bird/i, when);
+  }
+});
+
+// 15 Dec Ornament (acrylic) and Christmas Tree (textured): RM89 early bird through
+// 8 Dec in Kuala Lumpur, RM109 from 00:00 KL on 9 Dec. Both book on the WhatsApp form.
+// The listed 2 pax price stays RM160 in both periods; it does not switch to RM196 by itself.
+const DEC15 = ['acrylic-canvas-2026-12-15-1500', 'textured-canvas-2026-12-15-1900'];
+
+test('15 Dec sessions: early bird RM89 up to and including 8 Dec KL', () => {
+  for (const id of DEC15) {
+    for (const when of ['2026-12-02T02:00:00Z', '2026-12-07T16:00:00Z', '2026-12-08T15:59:59Z']) {
+      const r = priceAt(when, id);
+      assert.equal(r.open, true, `${id} ${when}`);
+      assert.equal(r.charge, 89, `${id} ${when}`);
+      assert.equal(r.offer, 89, `${id} ${when}`);
+      assert.equal(r.line, 'RM89 early bird until 8 Dec · RM109 regular', `${id} ${when}`);
+      assert.doesNotMatch(r.line, /before/i, `${id} ${when}`);
+      assert.equal(r.pair, 160, `${id} ${when}`);
+      assert.match(r.form, /data-price="89" data-pair="160"/, `${id} ${when}`);
+      assert.match(r.form, /1 person · RM89<\/option><option value="pair">2 pax · RM160 \(save RM18\)/, `${id} ${when}`);
+    }
+    assert.equal(priceAt('2026-12-08T15:59:59Z', id).today, '2026-12-08', id);
+  }
+});
+
+test('15 Dec sessions: regular RM109 from 00:00 KL on 9 Dec', () => {
+  for (const id of DEC15) {
+    for (const when of ['2026-12-08T16:00:00Z', '2026-12-09T08:00:00Z', '2026-12-14T15:00:00Z']) {
+      const r = priceAt(when, id);
+      assert.equal(r.open, false, `${id} ${when}`);
+      assert.equal(r.charge, 109, `${id} ${when}`);
+      assert.equal(r.offer, 109, `${id} ${when}`);
+      assert.doesNotMatch(r.line, /early bird/i, `${id} ${when}`);
+      assert.match(r.line, /^RM109 /, `${id} ${when}`);
+      assert.equal(r.pair, 160, `${id} ${when}`);
+      assert.match(r.form, /data-price="109" data-pair="160"/, `${id} ${when}`);
+      assert.match(r.form, /1 person · RM109<\/option>/, `${id} ${when}`);
+      assert.doesNotMatch(r.form, /RM196/, `${id} ${when}`);
+    }
+    assert.equal(priceAt('2026-12-08T16:00:00Z', id).today, '2026-12-09', id);
   }
 });

@@ -522,13 +522,15 @@ def BookingEmbed(s):
   {WhatsAppButton(wa_studio(s), 'studio', 'Ask us on WhatsApp first', cls='btn ghost block', fmt=s['format'], session=s['id'])}
 </div>'''
     dine = WS['addons']['dine']
+    # One seat at today's price: the early price through early_until, then the regular price.
+    seat = charge_price(s)
     if s.get('pair_price') and s.get('pair_word'):
-        save = 2 * s['price'] - s['pair_price']
+        save = 2 * seat - s['pair_price']
         pair_label = f"{s['pair_word']} · {rm(s['pair_price'])}" + (f" (save {rm(save)})" if save else '')
-        pair_opt = (f'<div><label for="tk">Ticket</label><select id="tk" name="ticket"><option value="single">1 person · {rm(s["price"])}</option>'
+        pair_opt = (f'<div><label for="tk">Ticket</label><select id="tk" name="ticket"><option value="single">1 person · {rm(seat)}</option>'
                     f'<option value="pair">{e(pair_label)}</option></select></div>')
     elif s.get('pair_price'):
-        pair_opt = (f'<div><label for="tk">Ticket</label><select id="tk" name="ticket"><option value="single">Single · {rm(s["price"])}</option>'
+        pair_opt = (f'<div><label for="tk">Ticket</label><select id="tk" name="ticket"><option value="single">Single · {rm(seat)}</option>'
                     f'<option value="pair">Pair · {rm(s["pair_price"])}</option></select></div>')
     else:
         pair_opt = '<input type="hidden" name="ticket" value="single">'
@@ -548,7 +550,7 @@ def BookingEmbed(s):
     full_name = f"{s['theme']} ({s['name']})" if s.get('theme') else s['name']
     pair_attr = f' data-pair-label="{e(s["pair_word"])}"' if s.get('pair_word') else ''
     return f'''<form class="booking v-studio" data-session="{e(s['id'])}" data-format="{e(s['format'])}" data-name="{e(full_name)}" data-when="{e(when)}"
-  data-price="{s['price'] or 0}" data-pair="{s.get('pair_price') or 0}"{pair_attr} data-booking="whatsapp" data-unit="{msg_unit}" data-dine-url="{e(dine.get('order_url') or '')}"
+  data-price="{seat or 0}" data-pair="{s.get('pair_price') or 0}"{pair_attr} data-booking="whatsapp" data-unit="{msg_unit}" data-dine-url="{e(dine.get('order_url') or '')}"
   data-date="{s['date']}" data-cap="{s.get('cap') or ''}">
   <h2 class="h3">Book {e(s.get('theme') or s['name'])}</h2>
   <p class="book-for">{e(s['name']) + ' · ' if s.get('theme') else ''}{e(when)}</p>
@@ -567,9 +569,9 @@ def BookingEmbed(s):
   </div>
   {ConsentFields(consent_kind(s))}
   {NEWS_OPTIN}
-  <div class="total"><span>Total</span><b data-total>{rm(s['price'])}</b></div>
+  <div class="total"><span>Total</span><b data-total>{rm(seat)}</b></div>
   <p class="err" role="alert" hidden></p>
-  {f'<button class="btn block" type="submit">Pay <span data-total>{rm(s["price"])}</span> and book</button>'
+  {f'<button class="btn block" type="submit">Pay <span data-total>{rm(seat)}</span> and book</button>'
    f'<p class="note">Secure payment by card, FPX online banking or e-wallet. Your seat is booked as soon as you pay; see the policies below.</p>'
    if PAY else
    f'<button class="btn wa block" type="submit">{WA_ICON}<span>Book on WhatsApp</span></button>'
