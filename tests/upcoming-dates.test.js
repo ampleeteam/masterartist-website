@@ -72,6 +72,30 @@ test('sessions feed keeps checkout prices in ringgit', () => {
   assert.equal(byId['bake-lab-2026-12-17-1000'].cap, 20);
   assert.equal(byId['bake-lab-2026-12-17-1000'].early_price, 120);
   assert.equal(byId['bake-lab-2026-12-17-1000'].early_until, '2026-12-11');
+  // 15 Dec Ornament and Christmas Tree: early bird RM89 through 8 Dec (KL), RM109 regular,
+  // listed 2 pax RM160 (the early-bird pair price; not switched to RM196 yet).
+  const dec15 = {
+    'acrylic-canvas-2026-12-15-1500': ['Ornament', '15:00', '17:00'],
+    'textured-canvas-2026-12-15-1900': ['Christmas Tree', '19:00', '21:00'],
+  };
+  for (const [id, [theme, time, end]] of Object.entries(dec15)) {
+    const s = byId[id];
+    assert.ok(s, id);
+    assert.equal(s.theme, theme, id);
+    assert.equal(s.date, '2026-12-15', id);
+    assert.equal(s.time, time, id);
+    assert.equal(s.end, end, id);
+    assert.equal(s.cap, 18, id);
+    assert.equal(s.price, 109, id);
+    assert.equal(s.early_price, 89, id);
+    assert.equal(s.early_until, '2026-12-08', id);
+    assert.equal(s.pair_price, 160, id);
+  }
+  // Beary Christmas Tree stays exactly as it was: RM97, no pair, no early bird.
+  assert.equal(byId['acrylic-canvas-2026-12-16-1500'].price, 97);
+  assert.equal(byId['acrylic-canvas-2026-12-16-1500'].pair_price, null);
+  assert.equal(byId['acrylic-canvas-2026-12-16-1500'].early_price, undefined);
+  assert.equal(byId['acrylic-canvas-2026-12-16-1500'].early_until, undefined);
   assert.equal(byId['acrylic-canvas-2026-12-04-1400'].end, '16:00');
   assert.equal(byId['kids-2026-12-08-1000'], undefined);
   assert.equal(byId['kids-2026-12-09-1500'], undefined);
@@ -92,7 +116,16 @@ test('type pages list the next dates with one price and WhatsApp', () => {
   assert.match(textured, /60102779426/);
   assert.match(textured, /\{source\}/);
   assert.doesNotMatch(textured, /Golden Impasto/);
-  assert.doesNotMatch(textured, /early bird/i);
+  // Floral Impasto has no early bird; the only early-bird text is the 15 Dec Christmas Tree row.
+  const floralRows = textured.match(/<li class="next-date" data-start="2026-12-06T[^"]*">.*?<\/li>/g) || [];
+  assert.equal(floralRows.length, 2);
+  for (const row of floralRows) {
+    assert.match(row, /<span class="amt">RM89<\/span>/);
+    assert.doesNotMatch(row, /early bird/i);
+  }
+  const texturedEarly = textured.match(/[^<>]*early bird[^<>]*/gi) || [];
+  assert.ok(texturedEarly.length > 0);
+  for (const line of texturedEarly) assert.equal(line, 'RM89 early bird until 8 Dec · RM109 regular');
   assert.doesNotMatch(textured, /Pair RM/);
   assert.doesNotMatch(textured, /8 November/);
   assert.match(textured, /Public holiday sessions are 10% more\./);
@@ -121,6 +154,29 @@ test('type pages list the next dates with one price and WhatsApp', () => {
   assert.match(tree, /data-price="80"/);
   assert.match(tree, /RM80/);
   assert.doesNotMatch(tree, /RM109/);
+  // 15 Dec pages: inclusive early-bird wording, same session ids, and the seat price in the
+  // WhatsApp form is today's (early) price. Pair-priced sessions keep the WhatsApp form.
+  const dec15Pages = {
+    'workshops/acrylic-canvas/2026-12-15/index.html': 'acrylic-canvas-2026-12-15-1500',
+    'workshops/textured-canvas/2026-12-15/index.html': 'textured-canvas-2026-12-15-1900',
+  };
+  for (const [rel, id] of Object.entries(dec15Pages)) {
+    const html = read(rel);
+    assert.match(html, new RegExp(`data-session="${id}"`), rel);
+    assert.match(html, /<p class="price-line">RM89 early bird until 8 Dec · RM109 regular<\/p>/, rel);
+    assert.doesNotMatch(html, /before 8 Dec/i, rel);
+    assert.match(html, /data-price="89" data-pair="160" data-pair-label="2 pax" data-booking="whatsapp"/, rel);
+    assert.match(html, /<option value="single">1 person · RM89<\/option><option value="pair">2 pax · RM160 \(save RM18\)<\/option>/, rel);
+    assert.match(html, /<b data-total>RM89<\/b>/, rel);
+    assert.match(html, /"price": 89, "priceCurrency": "MYR"/, rel);
+  }
+  for (const rel of ['index.html', 'workshops/index.html', 'workshops/acrylic-canvas/index.html']) {
+    assert.match(read(rel), /RM89 early bird until 8 Dec · RM109 regular/, rel);
+  }
+  const beary = read('workshops/acrylic-canvas/2026-12-16/index.html');
+  assert.match(beary, /data-session="acrylic-canvas-2026-12-16-1500"/);
+  assert.match(beary, /data-price="97"/);
+
   const movedSlime = read('workshops/kids-slime/2026-12-17/index.html');
   assert.match(movedSlime, /url=\/workshops\/bake-lab\/2026-12-17\/#t1000/);
   assert.match(movedSlime, /noindex/);
