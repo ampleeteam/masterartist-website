@@ -17,6 +17,10 @@ Rules (handoff 02-SITE-SPEC §2):
   up by that id; seats_left = cap - booked;
 - prices: Launch Season prices until policies.pricing_window.until, then the
   post_launch_prices set, so the site switches on the date without page edits;
+- early bird: early_price through early_until (that day included), then price;
+  with price_step "after_early_minus_10" the price after the early bird is
+  standard_price (price - RM10, pair price - RM20 unless the row sets them),
+  and with no early_until the early price has no end date;
 - public holidays (data/public-holidays.json) carry the surcharge unless the
   date is in policies.public_holiday_surcharge_waived_dates.
 
@@ -32,6 +36,10 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 DATA = ROOT / 'data'
 DAY_NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 KL = ZoneInfo('Asia/Kuala_Lumpur')
+
+
+PRICE_STEP = 'after_early_minus_10'   # seed/sessions.json value of price_step
+STEP_OFF = 10                         # RM off the full price per person after the early bird
 
 
 def kl_today():
@@ -223,9 +231,30 @@ def expand(seed, themes, bookings, holidays, today, days):
         if entry.get('room_label'):
             s['room'] = entry['room_label']
             s['location_name'] = entry['room_label']
-        for key in ('summary', 'pair_word', 'seo_title', 'seo_description', 'early_price', 'early_until', 'early_pair_price', 'display_price', 'display_pair_price'):
+        for key in ('summary', 'pair_word', 'seo_title', 'seo_description', 'early_price', 'early_until', 'early_pair_price', 'price_step', 'standard_price', 'standard_pair_price', 'display_price', 'display_pair_price'):
             if entry.get(key):
                 s[key] = entry[key]
+        # price_step "after_early_minus_10" (new sessions, David Ng, 2 Dec 2026): early_price (shown as
+        # "limited seats", no seat cutoff) while the early bird is open, then standard_price, the full
+        # price minus RM10, instead of the full price. With no early_until the early price has no end
+        # date and the nightly roll never switches it. Sessions without the flag are unchanged.
+        if s.get('price_step') is not None:
+            if s['price_step'] != PRICE_STEP:
+                raise SystemExit(f"{sid}: price_step must be {PRICE_STEP!r} (got {s['price_step']!r})")
+            if not s.get('price'):
+                raise SystemExit(f"{sid}: price_step needs a price")
+            if not s.get('early_price'):
+                raise SystemExit(f"{sid}: price_step needs an early_price")
+            # A pair price without an early pair price would charge two different amounts: this page
+            # would fall back to the standard pair price, and the CRM (create-checkout) would charge
+            # 2 × early_price. Fail here so they stay in step (masterartist-crm#56).
+            if s.get('pair_price') and not s.get('early_pair_price'):
+                raise SystemExit(f"{sid}: price_step with a pair_price needs an early_pair_price")
+            s.setdefault('standard_price', s['price'] - STEP_OFF)
+            if s.get('pair_price'):
+                s.setdefault('standard_pair_price', s['pair_price'] - 2 * STEP_OFF)
+            if not (s['early_price'] <= s['standard_price'] < s['price']):
+                raise SystemExit(f"{sid}: standard_price {s['standard_price']} must be from early_price up to below price")
         if entry.get('event_page'):
             s['event_page'] = True
         if fmt.get('bundle'):
@@ -261,6 +290,10 @@ def preview(sessions, until):
         price = f"RM{s['price']}" + (f" ({s['price_unit']})" if s['price_unit'] else '') if s['price'] else 'TODO price'
         if s.get('early_price'):
             price = f"RM{s['early_price']} early bird · RM{s['price']} regular"
+            if s.get('price_step'):
+                price = (f"RM{s['early_price']} early bird (limited seats)"
+                         + (f" to {s['early_until']}, then RM{s['standard_price']}" if s.get('early_until') else ', no end date')
+                         + f" · RM{s['price']} regular")
         if s.get('bundle'):
             price = f"Family Sunday RM{s['price']} (+RM{s['bundle']['extra_child']} per extra child)"
         pair = f" · {s.get('pair_word') or 'pair'} RM{s['pair_price']}" if s['pair_price'] and not s.get('early_price') else ''

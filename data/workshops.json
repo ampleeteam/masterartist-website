@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-02T11:20:47",
+ "generated": "2026-12-02T12:32:11",
  "currency": "MYR",
  "formats": [
   {
@@ -1201,6 +1201,9 @@
    "early_price": 150,
    "early_until": "2026-12-11",
    "early_pair_price": 290,
+   "price_step": "after_early_minus_10",
+   "standard_price": 170,
+   "standard_pair_price": 330,
    "public": true,
    "next_session": null
   },

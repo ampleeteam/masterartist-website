@@ -52,7 +52,7 @@ test('sessions feed keeps checkout prices in ringgit', () => {
   expectSession('watercolour-botanicals-2026-12-01-1500', { price: 80 });
   // Brownies moved from Wed 16 Dec to Thu 17 Dec 3-5pm (sheet prices, David 2 Dec).
   assert.equal(byId['bake-lab-2026-12-16-1500'], undefined);
-  expectSession('bake-lab-2026-12-17-1500', { theme: 'Brownies', time: '15:00', end: '17:00' });
+  expectSession('bake-lab-2026-12-17-1500', { theme: 'Brownies', time: '15:00', end: '17:00', price_step: 'after_early_minus_10', standard_price: 170, standard_pair_price: 330 });
   // December posters (Sabrina and Alysha) and the Book & Dine links: ids are the event page slugs.
   const posters = {
     'glow-canvas-2026-12-01-1900': ['Galaxy Night Glow', 89],
@@ -143,19 +143,21 @@ test('type pages list the next dates with one price and WhatsApp', () => {
   assert.match(cupcake, /Book &amp; Dine/);
   assert.match(cupcake, /https:\/\/event\.masterartist\.co\/bake-lab-2026-12-17-1000\?utm_source=masterartist\.co&amp;utm_medium=website&amp;utm_campaign=bake-lab/);
   assert.match(cupcake, /"price": 120/);
-  // Brownies, same day 3-5pm: WhatsApp form and schema use today's early bird (until 11 Dec).
+  // Brownies, same day 3-5pm: price_step "after_early_minus_10". Today's early bird (limited seats)
+  // until 11 Dec, regular price shown RM180, one Offer at RM150 (the charged price). After 11 Dec, RM170.
   assert.doesNotMatch(cupcake, /Cakepop/);
   assert.match(cupcake, /data-session="bake-lab-2026-12-17-1500"/);
   assert.match(cupcake, /data-price="150" data-pair="290" data-pair-label="2 pax" data-booking="whatsapp"/);
+  assert.match(cupcake, /data-seats-few="bake-lab-2026-12-17-1500"/);
   assert.match(cupcake, /<option value="single">1 person · RM150<\/option><option value="pair">2 pax · RM290 \(save RM10\)<\/option>/);
   assert.match(cupcake, /<b data-total>RM150<\/b>/);
-  assert.match(cupcake, /RM150 early bird until 11 Dec · RM180 regular/);
+  assert.match(cupcake, /RM150 early bird \(limited seats\) until 11 Dec · RM180 regular/);
   assert.match(cupcake, /2 pax RM290 early bird · RM350 regular/);
   assert.match(cupcake, /"name": "Bake Lab · Brownies"/);
   assert.match(cupcake, /"startDate": "2026-12-17T15:00:00\+08:00"/);
   assert.match(cupcake, /"endDate": "2026-12-17T17:00:00\+08:00"/);
   assert.match(cupcake, /"price": 150/);
-  assert.match(cupcake, /"price": 180/);
+  assert.doesNotMatch(cupcake.split('Bake Lab · Brownies')[1].slice(0, 800), /"price": 180/);
   const tree = read('workshops/watercolour-botanicals/2026-12-03/index.html');
   assert.match(tree, /data-session="watercolour-botanicals-2026-12-03-1900"/);
   assert.match(tree, /data-price="80"/);

@@ -877,7 +877,8 @@
         "early_until": "2026-12-11",
         "pair_price": 350,
         "pair_word": "2 pax",
-        "early_pair_price": 290
+        "early_pair_price": 290,
+        "price_step": "after_early_minus_10"
       },
       {
         "date": "2026-12-20",
