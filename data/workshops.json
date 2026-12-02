@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-02T12:16:00",
+ "generated": "2026-12-02T13:51:46",
  "currency": "MYR",
  "formats": [
   {
@@ -998,7 +998,7 @@
    "early_price": 85,
    "early_until": "2026-12-15",
    "early_pair_price": 160,
-   "early_note": "First 10 people",
+   "early_seats": 10,
    "public": true,
    "next_session": "acrylic-canvas-2026-12-16-1000"
   },
@@ -1033,7 +1033,7 @@
    "early_price": 89,
    "early_until": "2026-12-15",
    "early_pair_price": 168,
-   "early_note": "First 15 people",
+   "early_seats": 15,
    "public": true,
    "next_session": null
   },
