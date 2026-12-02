@@ -2112,7 +2112,11 @@ def build_groups():
     g = WS['groups']
     cards = []
     for pk in g['packages']:
-        if pk.get('price'):
+        if pk['name'] == 'Team dinner + evening workshop':
+            # David Ng approved this exact copy at 10:39am KL on 2 Dec 2026.
+            price = ('<div class="price">from RM150 a person, minimum 10 people (from RM1,500). '
+                     'The price depends on the workshop chosen.</div>')
+        elif pk.get('price'):
             price = f'<div class="price">{rm(pk["price"])} <small>up to {pk["pax"]} people · extra person {rm(g["extra_pax"])}</small></div>'
         else:
             price = f'<div class="price">{rm(pk["per_person"])} <small>a person · from {pk["min_pax"]} people</small></div>'
@@ -2178,7 +2182,7 @@ def build_groups():
         ('How much does a team day cost?',
          'An art team day is RM1,200 for up to 10 people. A baking team day is RM1,700 for up to 15. A mixed day, art and baking side by side, is RM2,400 for up to 20. Each extra person is RM100. Prices include materials and a teacher for each stream.'),
         ('How many people do we need?',
-         'Team days run from 6 people. Art covers up to 10, baking up to 15, and a mixed day up to 20. Each extra person is RM100. A dinner and evening workshop is RM150 a person, from 10 people. Candle making and crochet are public seats, not team-day streams.'),
+         'Team days run from 6 people. Art covers up to 10, baking up to 15, and a mixed day up to 20. Each extra person is RM100. A team dinner and evening workshop is from RM150 a person, minimum 10 people (from RM1,500). The price depends on the workshop chosen.'),
         ('Where is team building near me in KL?',
          'For team building near me in KL, the studio is upstairs, above Savor, at 38-2, Jalan 28/70A, Desa Sri Hartamas, 50480 Kuala Lumpur. It is a short drive from Mont Kiara. Saturday is closed. Friday team days finish by 12:30pm. Sunday workshops do not start before 12pm.'),
         ('How do we book team building in Malaysia?',
@@ -2191,7 +2195,7 @@ def build_groups():
         ('How big can our year-end team party be?',
          'Team days run from 6 people. An art team day covers up to 10, a baking team day up to 15, and a mixed day, with art and baking side by side, up to 20. Each extra person is RM100. For a bigger group, message us to check which rooms are free.'),
         ('Are food and drinks included at a year-end party?',
-         'A drink and all materials are included. For a meal, the team dinner and evening workshop is RM150 a person, from 10 people. Savor, the restaurant downstairs, also serves its own menu, with mains from RM25. For anything else, like bringing a cake, message us to check first.'),
+         'A drink and all materials are included. For a meal, the team dinner and evening workshop is from RM150 a person, minimum 10 people (from RM1,500). The price depends on the workshop chosen. Savor, the restaurant downstairs, also serves its own menu, with mains from RM25. For anything else, like bringing a cake, message us to check first.'),
     ]
     for question, answer in group_faqs:
         count = len(re.findall(r"[A-Za-z0-9’']+", answer))
@@ -2204,10 +2208,14 @@ def build_groups():
         raise SystemExit(f'groups title is {len(title)} characters: {title}')
     if len(desc) > 155:
         raise SystemExit(f'groups description is {len(desc)} characters: {desc}')
-    xmas_rows = ''.join(
-        f'<li><b>{e(pk["name"])}</b>: {rm(pk["price"])} for up to {pk["pax"]} people.</li>' if pk.get('price')
-        else f'<li><b>{e(pk["name"])}</b>: {rm(pk["per_person"])} a person, from {pk["min_pax"]} people.</li>'
-        for pk in g['packages'])
+    def package_row(pk):
+        if pk['name'] == 'Team dinner + evening workshop':
+            return ('<li><b>Team dinner + evening workshop</b>: from RM150 a person, '
+                    'minimum 10 people (from RM1,500). The price depends on the workshop chosen.</li>')
+        if pk.get('price'):
+            return f'<li><b>{e(pk["name"])}</b>: {rm(pk["price"])} for up to {pk["pax"]} people.</li>'
+        return f'<li><b>{e(pk["name"])}</b>: {rm(pk["per_person"])} a person, from {pk["min_pax"]} people.</li>'
+    xmas_rows = ''.join(package_row(pk) for pk in g['packages'])
     if not WS['gift_vouchers'].get('any_workshop'):
         raise SystemExit('gift vouchers no longer cover any workshop; fix the groups Christmas copy')
     body = hero_band('Master Artist Studio Sessions', 'Team building activities in KL: team days and <em>private groups</em>',
