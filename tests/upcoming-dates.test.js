@@ -131,8 +131,7 @@ test('type pages list the next dates with one price and WhatsApp', () => {
   assert.match(bake, /<span class="amt">RM120 early bird until 5 Dec · RM140 regular/);
   assert.match(bake, /<span class="amt">RM150 early bird until 7 Dec · RM180 regular/);
   assert.match(bake, /Brownies/);
-  assert.match(bake, /Cakepop/);
-  assert.match(bake, /Ask us on WhatsApp/);
+  assert.doesNotMatch(bake, /Cakepop/);
   assert.doesNotMatch(bake, />Bread</);
   assert.doesNotMatch(bake, /Specialty bakes/);
 
@@ -145,6 +144,19 @@ test('type pages list the next dates with one price and WhatsApp', () => {
   assert.match(cupcake, /Book &amp; Dine/);
   assert.match(cupcake, /https:\/\/event\.masterartist\.co\/bake-lab-2026-12-17-1000\?utm_source=masterartist\.co&amp;utm_medium=website&amp;utm_campaign=bake-lab/);
   assert.match(cupcake, /"price": 120/);
+  // Brownies, same day 3-5pm: WhatsApp form and schema use today's early bird (until 11 Dec).
+  assert.doesNotMatch(cupcake, /Cakepop/);
+  assert.match(cupcake, /data-session="bake-lab-2026-12-17-1500"/);
+  assert.match(cupcake, /data-price="150" data-pair="290" data-pair-label="2 pax" data-booking="whatsapp"/);
+  assert.match(cupcake, /<option value="single">1 person · RM150<\/option><option value="pair">2 pax · RM290 \(save RM10\)<\/option>/);
+  assert.match(cupcake, /<b data-total>RM150<\/b>/);
+  assert.match(cupcake, /RM150 early bird until 11 Dec · RM180 regular/);
+  assert.match(cupcake, /2 pax RM290 early bird · RM350 regular/);
+  assert.match(cupcake, /"name": "Bake Lab · Brownies"/);
+  assert.match(cupcake, /"startDate": "2026-12-17T15:00:00\+08:00"/);
+  assert.match(cupcake, /"endDate": "2026-12-17T17:00:00\+08:00"/);
+  assert.match(cupcake, /"price": 150/);
+  assert.match(cupcake, /"price": 180/);
   const tree = read('workshops/watercolour-botanicals/2026-12-03/index.html');
   assert.match(tree, /data-session="watercolour-botanicals-2026-12-03-1900"/);
   assert.match(tree, /data-price="80"/);

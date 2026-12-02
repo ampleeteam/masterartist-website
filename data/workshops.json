@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-02T11:41:59",
+ "generated": "2026-12-02T11:46:21",
  "currency": "MYR",
  "formats": [
   {
@@ -1201,36 +1201,6 @@
    "early_price": 150,
    "early_until": "2026-12-11",
    "early_pair_price": 290,
-   "public": true,
-   "next_session": "bake-lab-2026-12-17-1500"
-  },
-  {
-   "id": "bake-lab-2026-12-17-1500",
-   "format": "bake-lab",
-   "name": "Bake Lab",
-   "variant": null,
-   "discipline": "baking",
-   "date": "2026-12-17",
-   "day": "Thu",
-   "time": "15:00",
-   "end": "17:00",
-   "label": "Thu 17 Dec · 3pm",
-   "room": "L1 kitchen (Savor)",
-   "price": null,
-   "pair_price": null,
-   "price_set": "launch",
-   "price_unit": null,
-   "cap": 24,
-   "cap_unit": null,
-   "booked": 0,
-   "seats_left": 24,
-   "dine": true,
-   "dine_timing": "after",
-   "theme": "Cakepop",
-   "public_holiday": null,
-   "surcharge_waived": false,
-   "type": "workshop",
-   "confirm": true,
    "public": true,
    "next_session": null
   },

@@ -880,15 +880,6 @@
         "early_pair_price": 290
       },
       {
-        "date": "2026-12-17",
-        "time": "15:00",
-        "end": "17:00",
-        "format": "bake-lab",
-        "theme": "Cakepop",
-        "room": "l1-kitchen",
-        "confirm": true
-      },
-      {
         "date": "2026-12-20",
         "time": "10:00",
         "end": "12:00",
