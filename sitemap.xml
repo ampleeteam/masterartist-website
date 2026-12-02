@@ -79,12 +79,6 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://masterartist.co/workshops/acrylic-canvas/2026-12-02/</loc>
-    <lastmod>2026-12-02</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>0.5</priority>
-  </url>
-  <url>
     <loc>https://masterartist.co/workshops/acrylic-canvas/2026-12-03/</loc>
     <lastmod>2026-12-02</lastmod>
     <changefreq>daily</changefreq>
@@ -337,6 +331,12 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://masterartist.co/blog/christmas-year-end-team-party-ideas-kl/</loc>
+    <lastmod>2026-12-02</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
     <loc>https://masterartist.co/blog/team-building-activities-kl/</loc>
     <lastmod>2026-11-26</lastmod>
     <changefreq>monthly</changefreq>
@@ -405,12 +405,6 @@
   <url>
     <loc>https://masterartist.co/blog/focaccia-baking-workshop-kl/</loc>
     <lastmod>2026-11-22</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://masterartist.co/blog/christmas-year-end-team-party-ideas-kl/</loc>
-    <lastmod>2026-12-02</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
