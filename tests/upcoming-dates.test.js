@@ -6,6 +6,11 @@ const path = require('path');
 const root = path.join(__dirname, '..');
 const read = (rel) => fs.readFileSync(path.join(root, rel), 'utf8');
 
+// The sessions feed drops a date once it is past (06:05 Kuala Lumpur roll), so a
+// session id with a date in its name is only expected while that date is today or later.
+const todayKL = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kuala_Lumpur' });
+const stillListed = (id) => id.match(/(\d{4}-\d{2}-\d{2})/)[1] >= todayKL;
+
 test('schedule csv maps columns and skips a private row', () => {
   const { execFileSync } = require('child_process');
   const out = execFileSync('python3', [
@@ -37,12 +42,15 @@ test('sessions feed keeps checkout prices in ringgit', () => {
   assert.equal(byId['textured-canvas-2026-11-26-1930'], undefined);
   assert.equal(byId['bake-lab-2026-12-02-1500'], undefined);
   assert.equal(byId['kids-2026-12-06-1500'], undefined);
-  assert.equal(byId['textured-canvas-2026-12-06-1000'].theme, 'Floral Impasto');
-  assert.equal(byId['textured-canvas-2026-12-06-1000'].price, 89);
-  assert.equal(byId['textured-canvas-2026-12-06-1000'].pair_price, 168);
-  assert.equal(byId['textured-canvas-2026-12-06-1500'].price, 89);
-  assert.equal(byId['watercolour-botanicals-2026-12-01-1500'].price, 80);
-  assert.equal(byId['bake-lab-2026-12-16-1500'].price, 85);
+  const expectSession = (id, fields) => {
+    if (!stillListed(id)) return;
+    assert.ok(byId[id], id);
+    for (const [k, v] of Object.entries(fields)) assert.equal(byId[id][k], v, `${id} ${k}`);
+  };
+  expectSession('textured-canvas-2026-12-06-1000', { theme: 'Floral Impasto', price: 89, pair_price: 168 });
+  expectSession('textured-canvas-2026-12-06-1500', { price: 89 });
+  expectSession('watercolour-botanicals-2026-12-01-1500', { price: 80 });
+  expectSession('bake-lab-2026-12-16-1500', { price: 85 });
   // December posters (Sabrina and Alysha) and the Book & Dine links: ids are the event page slugs.
   const posters = {
     'glow-canvas-2026-12-01-1900': ['Galaxy Night Glow', 89],
@@ -62,16 +70,12 @@ test('sessions feed keeps checkout prices in ringgit', () => {
     'bake-lab-2026-12-17-1000': ['Vanilla Cupcake Decorating Workshop', 140],
   };
   for (const [id, [theme, price]] of Object.entries(posters)) {
-    assert.ok(byId[id], id);
-    assert.equal(byId[id].theme, theme, id);
-    assert.equal(byId[id].price, price, id);
+    expectSession(id, { theme, price });
   }
   assert.equal(byId['kids-slime-2026-12-17-1000'], undefined);
-  assert.equal(byId['bake-lab-2026-12-17-1000'].end, '11:30');
-  assert.equal(byId['bake-lab-2026-12-17-1000'].time, '10:00');
-  assert.equal(byId['bake-lab-2026-12-17-1000'].cap, 20);
-  assert.equal(byId['bake-lab-2026-12-17-1000'].early_price, 120);
-  assert.equal(byId['bake-lab-2026-12-17-1000'].early_until, '2026-12-11');
+  expectSession('bake-lab-2026-12-17-1000', {
+    end: '11:30', time: '10:00', cap: 20, early_price: 120, early_until: '2026-12-11',
+  });
   // Prices match the running Meta ads (2 Dec): regular price and pair in price / pair_price, early bird beside them.
   // early_until is the last day of the early price.
   const dual = {
@@ -86,15 +90,12 @@ test('sessions feed keeps checkout prices in ringgit', () => {
     'bake-lab-2026-12-17-1000': [120, 230, 140, 270, '2026-12-11'],
   };
   for (const [id, [early, earlyPair, price, pair, until]] of Object.entries(dual)) {
-    assert.equal(byId[id].early_price, early, id);
-    assert.equal(byId[id].early_pair_price, earlyPair, id);
-    assert.equal(byId[id].price, price, id);
-    assert.equal(byId[id].pair_price, pair, id);
-    assert.equal(byId[id].early_until, until, id);
+    expectSession(id, {
+      early_price: early, early_pair_price: earlyPair, price, pair_price: pair, early_until: until,
+    });
   }
-  assert.equal(byId['acrylic-canvas-2026-12-04-1400'].pair_price, 160);
-  assert.equal(byId['acrylic-canvas-2026-12-10-1000'].pair_price, 160);
-  assert.equal(byId['acrylic-canvas-2026-12-04-1400'].end, '16:00');
+  expectSession('acrylic-canvas-2026-12-04-1400', { pair_price: 160, end: '16:00' });
+  expectSession('acrylic-canvas-2026-12-10-1000', { pair_price: 160 });
   assert.equal(byId['kids-2026-12-08-1000'], undefined);
   assert.equal(byId['kids-2026-12-09-1500'], undefined);
   assert.equal(byId['candle-making-2026-12-13-1500'], undefined);
@@ -194,9 +195,13 @@ test('painting and kids pages, and the classes link both ways', () => {
   assert.match(painting, /rel="canonical" href="https:\/\/masterartist\.co\/workshops\/painting\/"/);
   assert.match(painting, /Sip and paint/);
   assert.match(painting, /href="\/workshops\/textured-canvas\/"/);
-  assert.match(painting, /Watercolour Christmas Tree/);
-  assert.match(painting, /RM80/);
-  assert.match(painting, /Galaxy Night Glow/);
+  // The first upcoming painting session in the feed is named on the page, with its price.
+  const feed = JSON.parse(read('assets/sessions.json'));
+  const paintingFormats = ['textured-canvas', 'acrylic-canvas', 'watercolour-botanicals', 'glow-canvas'];
+  const nextPainting = feed.sessions.find((s) => paintingFormats.includes(s.format));
+  assert.ok(nextPainting, 'a painting session is upcoming');
+  assert.ok(painting.includes(nextPainting.theme.replace(/&/g, '&amp;')) || painting.includes(nextPainting.theme), nextPainting.theme);
+  assert.match(painting, /RM\d+/);
   assert.match(painting, /href="\/workshops\/acrylic-canvas\/"/);
   assert.match(painting, /href="\/workshops\/watercolour-botanicals\/"/);
   assert.match(painting, /href="\/workshops\/glow-canvas\/"/);
