@@ -1857,7 +1857,7 @@ def build_christmas_hub():
 <section class="sec alt v-studio"><div class="wrap"><div class="cta-card"><div><h2>Give a <em>gift voucher</em></h2><p>A {vouchers} voucher, or a seat at a workshop they choose. We confirm on WhatsApp and send you the voucher to pass on.</p></div>
   <div class="hero-cta"><a class="btn" href="/gift-vouchers/">Gift vouchers</a></div></div></div></section>
 <section class="sec v-studio"><div class="wrap"><div class="cta-card"><div><h2>Year-end <em>team days</em></h2>
-  <p>{e(art['name'])} {rm(art['price'])} for up to {art['pax']}, {e(bake['name'])} {rm(bake['price'])} for up to {bake['pax']}, and a mixed team day {rm(mixed['price'])} for up to {mixed['pax']}. A team dinner and evening workshop is {rm(dinner['per_person'])} a person from {dinner['min_pax']} people. Each extra person over a package is {rm(WS['groups']['extra_pax'])}.</p></div>
+  <p>{e(art['name'])} {rm(art['price'])} for up to {art['pax']}, {e(bake['name'])} {rm(bake['price'])} for up to {bake['pax']}, and a mixed team day {rm(mixed['price'])} for up to {mixed['pax']}. A team dinner and evening workshop is from {rm(dinner['per_person'])} a person, minimum {dinner['min_pax']} people (from {rm(dinner['per_person'] * dinner['min_pax'])}). The price depends on the workshop chosen. Each extra person over a package is {rm(WS['groups']['extra_pax'])}.</p></div>
   <div class="hero-cta"><a class="btn" href="/groups/">Team days</a></div></div></div></section>
 <section class="sec alt v-studio" id="faq"><div class="wrap" style="max-width:820px"><div class="sec-head"><h2>Questions</h2></div>{FaqList(faqs)}</div></section>'''
     collection = {'@context': 'https://schema.org', '@type': 'CollectionPage', 'name': CHRISTMAS_H1, 'url': url, 'description': desc,
@@ -2478,7 +2478,15 @@ def build_prices():
     if sp:
         extra_rows.append(('Studio Pass', f"{sp['sessions']} workshop seats", rm(sp['launch']), None))
     for pk in g['packages']:
-        extra_rows.append((pk['name'], f"up to {pk['pax']} people" if pk.get('pax') else f"a person, from {pk['min_pax']}", rm(pk.get('price') or pk.get('per_person')), '/groups/'))
+        if pk['name'] == 'Team dinner + evening workshop':
+            extra_rows.append((
+                pk['name'],
+                'a person, minimum 10 (from RM1,500). The price depends on the workshop chosen.',
+                'from RM150',
+                '/groups/',
+            ))
+        else:
+            extra_rows.append((pk['name'], f"up to {pk['pax']} people" if pk.get('pax') else f"a person, from {pk['min_pax']}", rm(pk.get('price') or pk.get('per_person')), '/groups/'))
     for pk in g.get('birthdays', {}).get('packages', []):
         _, short, detail = birthday_price(pk)
         extra_rows.append((pk['name'], detail, short, '/birthdays/'))
