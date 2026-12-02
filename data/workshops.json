@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-02T10:38:31",
+ "generated": "2026-12-02T11:46:21",
  "currency": "MYR",
  "formats": [
   {
@@ -900,7 +900,7 @@
    "early_until": "2026-12-07",
    "early_pair_price": 290,
    "public": true,
-   "next_session": "bake-lab-2026-12-16-1500"
+   "next_session": "bake-lab-2026-12-17-1000"
   },
   {
    "id": "baking-course-6wk-2026-12-14-1500",
@@ -1101,36 +1101,6 @@
    "next_session": "acrylic-canvas-2026-12-16-1900"
   },
   {
-   "id": "bake-lab-2026-12-16-1500",
-   "format": "bake-lab",
-   "name": "Bake Lab",
-   "variant": null,
-   "discipline": "baking",
-   "date": "2026-12-16",
-   "day": "Wed",
-   "time": "15:00",
-   "end": "17:00",
-   "label": "Wed 16 Dec · 3pm",
-   "room": "L1 kitchen (Savor)",
-   "price": 85,
-   "pair_price": null,
-   "price_set": "launch",
-   "price_unit": null,
-   "cap": 24,
-   "cap_unit": null,
-   "booked": 0,
-   "seats_left": 24,
-   "dine": true,
-   "dine_timing": "after",
-   "theme": "Brownies",
-   "public_holiday": null,
-   "surcharge_waived": false,
-   "type": "workshop",
-   "confirm": false,
-   "public": true,
-   "next_session": "bake-lab-2026-12-17-1000"
-  },
-  {
    "id": "acrylic-canvas-2026-12-16-1900",
    "format": "acrylic-canvas",
    "name": "Acrylic Canvas",
@@ -1212,8 +1182,8 @@
    "end": "17:00",
    "label": "Thu 17 Dec · 3pm",
    "room": "L1 kitchen (Savor)",
-   "price": null,
-   "pair_price": null,
+   "price": 180,
+   "pair_price": 350,
    "price_set": "launch",
    "price_unit": null,
    "cap": 24,
@@ -1222,11 +1192,15 @@
    "seats_left": 24,
    "dine": true,
    "dine_timing": "after",
-   "theme": "Cakepop",
+   "theme": "Brownies",
    "public_holiday": null,
    "surcharge_waived": false,
    "type": "workshop",
-   "confirm": true,
+   "confirm": false,
+   "pair_word": "2 pax",
+   "early_price": 150,
+   "early_until": "2026-12-11",
+   "early_pair_price": 290,
    "public": true,
    "next_session": null
   },
