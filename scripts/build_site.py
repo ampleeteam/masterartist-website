@@ -873,7 +873,7 @@ def footer(voice, wa=None):
     <div><h2 class="foot-h">Explore</h2><ul><li><a href="/workshops/">Workshops</a></li><li><a href="/classes/">Classes</a></li><li><a href="/birthdays/">Birthday parties</a></li><li><a href="/groups/">Team days</a></li><li><a href="/gift-vouchers/">Gift vouchers</a></li><li><a href="/teachers/">Teachers</a></li><li><a href="/reviews/">Reviews</a></li><li><a href="/showcase/">Showcase</a></li><li><a href="/blog/">Blog</a></li></ul></div>
     <div><h2 class="foot-h">Contact</h2><ul><li>{wa_attrs(wa, voice, SITE['phone'], cls='')}</li><li><a href="{SITE['instagram']}">Instagram</a></li><li><a href="mailto:{SITE['email']}">{SITE['email']}</a></li></ul></div>
   </div>
-  <div class="legal"><span>© {dt.date.today().year} Master Artist</span><a href="/privacy/">PDPA notice</a><a href="/terms/">Booking terms</a></div>
+  <div class="legal"><span>© {dt.date.today().year} MASTER ARTIST SDN. BHD.</span><a href="/privacy/">PDPA notice</a><a href="/terms/">Booking terms</a></div>
 </div></footer>
 {wa_attrs(wa, voice, 'WhatsApp', cls='btn wa wa-float')}'''
 
