@@ -29,7 +29,13 @@ const str = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice
 const opt = (v: unknown, max: number) => str(v, max) || null;
 
 type Session = { id: string; format: string; date: string; time: string; end: string; name: string; theme?: string; public: boolean;
-  type?: string; cap: number; price: number; pair_price?: number; room?: string };
+  type?: string; cap: number; price: number; early_price?: number; early_until?: string; pair_price?: number; room?: string };
+
+function seatPrice(s: Session, today: string): number {
+  // early_until is the first Kuala Lumpur date the regular price applies.
+  if (typeof s.early_price === "number" && s.early_price > 0 && (!s.early_until || today < s.early_until)) return s.early_price;
+  return s.price;
+}
 
 async function stripe(path: string, params: Record<string, string>) {
   const res = await fetch(`https://api.stripe.com/v1/${path}`, {
@@ -81,7 +87,7 @@ Deno.serve(async (req) => {
   const qty = Math.floor(Number(b.qty));
   const pair = b.ticket === "pair" && !!s.pair_price;
   if (!(qty >= 1 && qty <= 20)) return out({ error: "Please choose how many seats." }, 400);
-  const people = pair ? qty * 2 : qty, amount = (pair ? s.pair_price! : s.price) * qty;
+  const people = pair ? qty * 2 : qty, amount = (pair ? s.pair_price! : seatPrice(s, today)) * qty;
 
   // Seats: confirmed, paid and requested bookings, plus checkouts still open
   const since = new Date(Date.now() - HOLD_MINUTES * 60000).toISOString();
@@ -122,7 +128,7 @@ Deno.serve(async (req) => {
       "payment_intent_data[metadata][booking_id]": row.id,
       "line_items[0][quantity]": String(qty),
       "line_items[0][price_data][currency]": "myr",
-      "line_items[0][price_data][unit_amount]": String((pair ? s.pair_price! : s.price) * 100),
+      "line_items[0][price_data][unit_amount]": String((pair ? s.pair_price! : seatPrice(s, today)) * 100),
       "line_items[0][price_data][product_data][name]": `${theme}${pair ? " · pair ticket" : ""}`,
       "line_items[0][price_data][product_data][description]": `${when(s)} · Master Artist, Desa Sri Hartamas`,
       success_url: `${SITE}/booking/thanks/?b=${row.id}&s={CHECKOUT_SESSION_ID}`,

@@ -141,6 +141,32 @@
       "live_from": "2026-11-04"
     },
     {
+      "id": "wood-slices",
+      "name": "Wood Slices",
+      "discipline": "craft",
+      "duration_min": 120,
+      "price": null,
+      "cap": 18,
+      "room": "L2 front room",
+      "audience": "adults",
+      "summary": "Decorate your own wood slices from a guided seasonal theme and take them home the same day. No experience needed.",
+      "dine_addon": true,
+      "live_from": "2026-12-01"
+    },
+    {
+      "id": "kids-slime",
+      "name": "Kids Slime",
+      "discipline": "craft",
+      "duration_min": 90,
+      "price": null,
+      "cap": 18,
+      "room": "L2 front room",
+      "audience": "kids 6-12",
+      "summary": "A hands-on slime-making session for children, from a seasonal theme. Everything is provided and the slime goes home in a jar.",
+      "dine_addon": false,
+      "live_from": "2026-12-01"
+    },
+    {
       "id": "kids",
       "name": "Kids workshops",
       "discipline": "baking",
@@ -596,9 +622,9 @@
         "time": "19:00",
         "end": "21:00",
         "format": "glow-canvas",
-        "theme": "Glow-in-the-Dark Galaxy",
+        "theme": "Galaxy Night Glow",
         "room": "l2-front",
-        "price": 85
+        "price": 89
       },
       {
         "date": "2026-12-02",
@@ -607,7 +633,7 @@
         "format": "acrylic-canvas",
         "theme": "Silhouette Reindeer",
         "room": "l2-front",
-        "price": 89
+        "price": 80
       },
       {
         "date": "2026-12-02",
@@ -616,7 +642,7 @@
         "format": "acrylic-canvas",
         "theme": "Silhouette Reindeer",
         "room": "l2-front",
-        "price": 89
+        "price": 80
       },
       {
         "date": "2026-12-03",
@@ -625,7 +651,7 @@
         "format": "acrylic-canvas",
         "theme": "Aurora Christmas Night",
         "room": "l2-front",
-        "confirm": true
+        "price": 89
       },
       {
         "date": "2026-12-03",
@@ -637,13 +663,26 @@
         "price": 80
       },
       {
+        "date": "2026-12-04",
+        "time": "14:00",
+        "end": "16:00",
+        "format": "acrylic-canvas",
+        "theme": "Glowing Christmas Baubles",
+        "room": "l2-front",
+        "price": 85,
+        "pair_price": 160,
+        "pair_word": "2 pax"
+      },
+      {
         "date": "2026-12-06",
         "time": "10:00",
         "end": "12:00",
         "format": "textured-canvas",
         "theme": "Floral Impasto",
         "room": "l2-front",
-        "price": 89
+        "price": 89,
+        "pair_price": 168,
+        "pair_word": "2 pax"
       },
       {
         "date": "2026-12-06",
@@ -652,7 +691,9 @@
         "format": "textured-canvas",
         "theme": "Floral Impasto",
         "room": "l2-front",
-        "price": 89
+        "price": 89,
+        "pair_price": 168,
+        "pair_word": "2 pax"
       },
       {
         "date": "2026-12-07",
@@ -661,34 +702,85 @@
         "format": "acrylic-canvas",
         "theme": "Aurora Christmas Night",
         "room": "l2-front",
-        "confirm": true
+        "price": 89,
+        "pair_price": 168,
+        "pair_word": "2 pax"
       },
       {
         "date": "2026-12-08",
         "time": "10:00",
         "end": "12:00",
-        "format": "kids",
-        "theme": "Kids Baking: Christmas Cookies",
+        "format": "bake-lab",
+        "theme": "Gift Box & Royal Icing Cookies",
+        "summary": "Bake and decorate royal icing cookies, then pack them in a gift box to take home.",
         "room": "l1-kitchen",
-        "confirm": true
+        "room_label": "Savor Level 1, Sri Hartamas",
+        "price": 140,
+        "cap": 20,
+        "pair_price": 265,
+        "pair_word": "2 pax",
+        "early_price": 120,
+        "early_pair_price": 225,
+        "early_until": "2026-12-05"
       },
       {
         "date": "2026-12-09",
         "time": "15:00",
         "end": "17:00",
-        "format": "kids",
-        "theme": "Kids Baking: Christmas Cookies",
+        "format": "bake-lab",
+        "theme": "Gift Box & Royal Icing Cookies",
+        "summary": "Bake and decorate royal icing cookies, then pack them in a gift box to take home.",
         "room": "l1-kitchen",
-        "confirm": true
+        "room_label": "Savor Level 1, Sri Hartamas",
+        "price": 140,
+        "cap": 20,
+        "pair_price": 265,
+        "pair_word": "2 pax",
+        "early_price": 120,
+        "early_pair_price": 225,
+        "early_until": "2026-12-05"
+      },
+      {
+        "date": "2026-12-10",
+        "time": "10:00",
+        "end": "12:00",
+        "format": "acrylic-canvas",
+        "theme": "Winter Berry Cardinal",
+        "room": "l2-front",
+        "price": 85,
+        "pair_price": 160,
+        "pair_word": "2 pax"
       },
       {
         "date": "2026-12-13",
         "time": "15:00",
         "end": "17:00",
-        "format": "candle-making",
-        "theme": "Christmas Ornaments",
-        "room": "l1-front",
-        "confirm": true
+        "format": "bake-lab",
+        "theme": "Cranberry Rolls",
+        "summary": "Bake Christmas cranberry rolls, boxed to take home.",
+        "room": "l1-kitchen",
+        "room_label": "Savor Level 1, Sri Hartamas",
+        "price": 180,
+        "cap": 20,
+        "pair_price": 350,
+        "pair_word": "2 pax",
+        "early_price": 150,
+        "early_pair_price": 290,
+        "early_until": "2026-12-07"
+      },
+      {
+        "date": "2026-12-14",
+        "time": "15:00",
+        "end": "17:00",
+        "format": "wood-slices",
+        "theme": "Winter Wood Slices",
+        "room": "l2-front",
+        "price": 109,
+        "pair_price": 208,
+        "pair_word": "2 pax",
+        "early_price": 89,
+        "early_pair_price": 168,
+        "early_until": "2026-12-08"
       },
       {
         "date": "2026-12-15",
@@ -697,7 +789,12 @@
         "format": "acrylic-canvas",
         "theme": "Ornament",
         "room": "l2-front",
-        "price": 89
+        "price": 109,
+        "pair_price": 196,
+        "pair_word": "2 pax",
+        "early_price": 89,
+        "early_pair_price": 160,
+        "early_until": "2026-12-08"
       },
       {
         "date": "2026-12-15",
@@ -706,7 +803,12 @@
         "format": "textured-canvas",
         "theme": "Christmas Tree",
         "room": "l2-front",
-        "price": 89
+        "price": 109,
+        "pair_price": 196,
+        "pair_word": "2 pax",
+        "early_price": 89,
+        "early_pair_price": 160,
+        "early_until": "2026-12-08"
       },
       {
         "date": "2026-12-16",
@@ -727,13 +829,50 @@
         "price": 85
       },
       {
+        "date": "2026-12-16",
+        "time": "15:00",
+        "end": "17:00",
+        "format": "acrylic-canvas",
+        "theme": "Beary Christmas Tree",
+        "summary": "A pipe cleaner Christmas craft: make a Beary Christmas Tree to take home. A drink and all materials included.",
+        "room": "l2-front",
+        "price": 115,
+        "pair_price": 220,
+        "pair_word": "2 pax",
+        "early_price": 97,
+        "early_pair_price": 184,
+        "early_until": "2026-12-10"
+      },
+      {
+        "date": "2026-12-16",
+        "time": "19:00",
+        "end": "21:00",
+        "format": "acrylic-canvas",
+        "theme": "Winter Berry Cardinal",
+        "room": "l2-front",
+        "price": 99,
+        "pair_price": 188,
+        "pair_word": "2 pax",
+        "early_price": 85,
+        "early_pair_price": 160,
+        "early_until": "2026-12-10"
+      },
+      {
         "date": "2026-12-17",
         "time": "10:00",
-        "end": "12:00",
-        "format": "kids",
-        "theme": "Kids Baking: Cookies and Ornaments",
+        "end": "11:30",
+        "format": "bake-lab",
+        "theme": "Vanilla Cupcake Decorating Workshop",
         "room": "l1-kitchen",
-        "confirm": true
+        "room_label": "Savor Restaurant Level 1",
+        "cap": 20,
+        "price": 140,
+        "early_price": 120,
+        "early_until": "2026-12-11",
+        "event_page": true,
+        "pair_price": 270,
+        "pair_word": "2 pax",
+        "early_pair_price": 230
       },
       {
         "date": "2026-12-17",
