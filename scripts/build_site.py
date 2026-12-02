@@ -1096,6 +1096,26 @@ def slot_text(p):
     return ' · '.join(parts)
 
 
+def weekday_class_slots(p):
+    """Weekday slots that already have a clock time in classes-seed.json. Never invent times."""
+    out = []
+    for sl in p.get('slots') or []:
+        day, time = sl.get('day') or '', sl.get('time') or ''
+        if day in ('Mon', 'Tue', 'Wed', 'Thu', 'Fri') and re.match(r'^\d{1,2}:\d{2}-\d{1,2}:\d{2}$', time):
+            out.append(sl)
+    return out
+
+
+def weekday_after_school_line(p, wa_msg):
+    """Short line on the kids class pages. Times come only from classes-seed.json."""
+    slots = weekday_class_slots(p)
+    if slots:
+        return f'<p>Weekday after-school classes: {e(slot_text({"slots": slots}))}.</p>'
+    href = f"https://wa.me/{SITE['whatsapp']}?text={urllib.parse.quote(wa_msg.replace('{source}', 'site'))}"
+    return (f'<p>Weekday after-school classes: '
+            f'<a href="{e(href)}" target="_blank" rel="noopener">ask us on WhatsApp for weekday times</a>.</p>')
+
+
 def money_from(fmt):
     if fmt.get('bundle'):
         return rm(fmt['bundle']['price'])
@@ -2011,9 +2031,16 @@ def build_programme(p):
         page_wa = {'msg': f"Hi, I'd like to ask about {p['name']}. Source: {{source}}.", 'programme': p['id']}
     ages_fact = f"<span>Ages <b>{e(c['ages'])}</b></span>" if c.get('ages') and c['ages'][0].isdigit() else (f"<span>{e(c.get('ages', ''))}</span>" if c.get('ages') else '')
     cap_fact = f"<span>Up to <b>{cap}</b> a class</span>" if cap and not hourly else ''
-    body = hero_split(e(SITE['labels']['academy']), e(c.get('headline', p['name'])), e(p.get('summary', '')),
+    # Visible eyebrow only. Schema still uses SITE['name'] or SITE['labels']['academy'] as today.
+    if p['id'] in ('kids-art-younger', 'kids-art-older', 'adult-art', 'voice'):
+        eyebrow = 'Weekly classes · Desa Sri Hartamas, KL'
+    else:
+        eyebrow = e(SITE['labels']['academy'])
+    times_line = weekday_after_school_line(p, page_wa['msg']) if p['id'] in ('kids-art-younger', 'kids-art-older') else ''
+    body = hero_split(eyebrow, e(c.get('headline', p['name'])), e(p.get('summary', '')),
                       hero_price + ages_fact + cap_fact, hero_cta,
-                      photo(p['id'], eager=True, label=p['name']), crumbs(('/', 'Home'), ('/classes/', 'Classes'), (None, p['name'])))
+                      photo(p['id'], eager=True, label=p['name']), crumbs(('/', 'Home'), ('/classes/', 'Classes'), (None, p['name'])),
+                      extra=times_line)
     levels = Accordion([(l['name'], e(l['text'])) for l in c.get('levels', [])]) if c.get('levels') else ''
     dur = p.get('duration_min')
     span = (f"{dur // 60}-hour" if dur and dur % 60 == 0 else f"{dur}-minute") if dur else ''
