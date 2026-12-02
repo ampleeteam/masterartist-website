@@ -17,6 +17,14 @@ Rules (handoff 02-SITE-SPEC §2):
   up by that id; seats_left = cap - booked;
 - prices: Launch Season prices until policies.pricing_window.until, then the
   post_launch_prices set, so the site switches on the date without page edits;
+- early bird: early_price through early_until (that day included), then price;
+  with price_step "after_early_minus_10" the price after the early bird is
+  standard_price (price - RM10, pair price - RM20 unless the row sets them),
+  and with no early_until the early price has no end date;
+- early_seats (a whole number): the first N people pay early_price (early_pair_price). The live count comes from
+  the public-sessions function (CRM docs/early-seats.md), read by the page in the browser; the static page shows
+  the listed price and "First N people" until the count is confirmed. Needs early_price; not combined with
+  price_step. early_until stays set so a rollback of checkout stays safe;
 - public holidays (data/public-holidays.json) carry the surcharge unless the
   date is in policies.public_holiday_surcharge_waived_dates.
 
@@ -26,10 +34,37 @@ import argparse
 import datetime as dt
 import json
 import pathlib
+from zoneinfo import ZoneInfo
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 DATA = ROOT / 'data'
 DAY_NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+KL = ZoneInfo('Asia/Kuala_Lumpur')
+
+
+PRICE_STEP = 'after_early_minus_10'   # seed/sessions.json value of price_step
+STEP_OFF = 10                         # RM off the full price per person after the early bird
+
+
+def kl_today():
+    return dt.datetime.now(KL).date()
+
+
+def load_schedule(seed):
+    """The sheet import replaces the dated list when a sync has written one."""
+    path = DATA / 'schedule-import.json'
+    if not path.exists():
+        return seed
+    try:
+        doc = json.loads(path.read_text())
+    except json.JSONDecodeError:
+        return seed
+    rows = doc.get('sessions') or []
+    if not rows:
+        return seed
+    seed = json.loads(json.dumps(seed))
+    seed.setdefault('schedule', {})['sessions'] = rows
+    return seed
 
 
 def load(name, default=None):
@@ -126,15 +161,18 @@ def expand(seed, themes, bookings, holidays, today, days):
                 if entry.get('alternate_weeks_with') and week_no % 2 == 1:
                     fid = entry['alternate_weeks_with']
                 week_no += 1
-                yield d, entry, fid
+                yield d, entry, fid, False
                 d += dt.timedelta(days=7)
         for entry in seed.get('schedule', {}).get('sessions', []):
             d = dt.date.fromisoformat(entry['date'])
             if start <= d <= end:
-                yield d, dict(entry, day=DAY_NAMES[d.weekday()]), entry['format']
+                # A row Sabrina dated is kept even when a weekly closure would
+                # drop it (Sunday 10am, Monday evening). The weekly template
+                # still obeys those rules.
+                yield d, dict(entry, day=DAY_NAMES[d.weekday()]), entry['format'], True
 
     sessions, skipped = [], []
-    for d, entry, fid in occurrences():
+    for d, entry, fid, from_sheet in occurrences():
         fmt = formats[fid]
         iso = d.isoformat()
         if fmt.get('status') == 'paused':
@@ -142,13 +180,13 @@ def expand(seed, themes, bookings, holidays, today, days):
         live_from = dt.date.fromisoformat(max(fmt.get('live_from', iso), entry.get('from', iso)))
         if d < live_from:
             continue
-        if closed(entry['day'], entry['time'], closures):
+        if not from_sheet and closed(entry['day'], entry['time'], closures):
             skipped.append(f"{iso} {entry['time']} {fid}: closure rule")
             continue
         room_rule = next((r for r in seed.get('rooms', []) if r['id'] == entry.get('room')), {})
         blocked = next((b for b in room_rule.get('blocked', []) if b['day'] == entry['day']
                         and hm_to_min(entry['time']) < hm_to_min(b['until'])), None)
-        if blocked:
+        if blocked and not from_sheet:
             skipped.append(f"{iso} {entry['time']} {fid}: {room_rule['name']} blocked ({blocked['reason']})")
             continue
         sid = f"{fid}-{iso}-{entry['time'].replace(':', '')}"
@@ -159,10 +197,15 @@ def expand(seed, themes, bookings, holidays, today, days):
             continue
         variant = entry.get('variant') if fid == entry['format'] else None
         price, pair, price_set = price_for(fmt, d, policies, variant)
-        if price_set == 'launch' and entry.get('price'):   # a dated session priced on its own (e.g. the first week)
-            price, pair = entry['price'], entry.get('pair_price', pair)
+        # "confirm" means the sheet has no price yet. A sheet price stands on
+        # its own: no inherited pair price, and no holiday surcharge on top.
+        if entry.get('confirm'):
+            price, pair = None, None
+        elif entry.get('price'):
+            price = entry['price']
+            pair = entry['pair_price'] if 'pair_price' in entry else None
         is_hol = iso in hol
-        if is_hol and iso not in waived and price:
+        if is_hol and iso not in waived and price and not entry.get('price') and not entry.get('confirm'):
             price = round(price * (1 + surcharge))
         # A dated session can pin its own cap. The 29 Nov gingerbread stays at 20
         # while Bake Lab's usual cap is 24.
@@ -187,13 +230,49 @@ def expand(seed, themes, bookings, holidays, today, days):
             'theme': themes.get(sid) or entry.get('theme'), 'public_holiday': hol.get(iso),
             'surcharge_waived': is_hol and iso in waived,
             'type': fmt.get('type', 'workshop'),
+            'confirm': bool(entry.get('confirm')),
         }
         if entry.get('room_label'):
             s['room'] = entry['room_label']
             s['location_name'] = entry['room_label']
-        for key in ('summary', 'pair_word', 'seo_title', 'seo_description', 'early_price'):
+        for key in ('summary', 'pair_word', 'seo_title', 'seo_description', 'early_price', 'early_until', 'early_pair_price', 'early_seats', 'price_step', 'standard_price', 'standard_pair_price', 'display_price', 'display_pair_price'):
             if entry.get(key):
                 s[key] = entry[key]
+        # price_step "after_early_minus_10" (new sessions, David Ng, 2 Dec 2026): early_price (shown as
+        # "limited seats", no seat cutoff) while the early bird is open, then standard_price, the full
+        # price minus RM10, instead of the full price. With no early_until the early price has no end
+        # date and the nightly roll never switches it. Sessions without the flag are unchanged.
+        if s.get('price_step') is not None:
+            if s['price_step'] != PRICE_STEP:
+                raise SystemExit(f"{sid}: price_step must be {PRICE_STEP!r} (got {s['price_step']!r})")
+            if not s.get('price'):
+                raise SystemExit(f"{sid}: price_step needs a price")
+            if not s.get('early_price'):
+                raise SystemExit(f"{sid}: price_step needs an early_price")
+            # A pair price without an early pair price would charge two different amounts: this page
+            # would fall back to the standard pair price, and the CRM (create-checkout) would charge
+            # 2 × early_price. Fail here so they stay in step (masterartist-crm#56).
+            if s.get('pair_price') and not s.get('early_pair_price'):
+                raise SystemExit(f"{sid}: price_step with a pair_price needs an early_pair_price")
+            s.setdefault('standard_price', s['price'] - STEP_OFF)
+            if s.get('pair_price'):
+                s.setdefault('standard_pair_price', s['pair_price'] - 2 * STEP_OFF)
+            if not (s['early_price'] <= s['standard_price'] < s['price']):
+                raise SystemExit(f"{sid}: standard_price {s['standard_price']} must be from early_price up to below price")
+        # early_seats: the first N people pay the early price (CRM docs/early-seats.md). A bad value would
+        # leave the page and checkout disagreeing, so it fails the build rather than guessing.
+        if s.get('early_seats') is not None:
+            n = s['early_seats']
+            if isinstance(n, bool) or not isinstance(n, int) or n < 1:
+                raise SystemExit(f"{sid}: early_seats must be a whole number of 1 or more (got {n!r})")
+            if s.get('price_step') is not None:
+                raise SystemExit(f"{sid}: early_seats with price_step is not supported on the page yet")
+            if not s.get('early_price') or not s.get('price') or s['early_price'] >= s['price']:
+                raise SystemExit(f"{sid}: early_seats needs an early_price below the price")
+            if s.get('pair_price') and not s.get('early_pair_price'):
+                raise SystemExit(f"{sid}: early_seats with a pair_price needs an early_pair_price")
+        if entry.get('event_page'):
+            s['event_page'] = True
         if fmt.get('bundle'):
             s['bundle'] = fmt['bundle']
         if fmt.get('type') == 'course':
@@ -227,9 +306,15 @@ def preview(sessions, until):
         price = f"RM{s['price']}" + (f" ({s['price_unit']})" if s['price_unit'] else '') if s['price'] else 'TODO price'
         if s.get('early_price'):
             price = f"RM{s['early_price']} early bird · RM{s['price']} regular"
+            if s.get('price_step'):
+                price = (f"RM{s['early_price']} early bird (limited seats)"
+                         + (f" to {s['early_until']}, then RM{s['standard_price']}" if s.get('early_until') else ', no end date')
+                         + f" · RM{s['price']} regular")
         if s.get('bundle'):
             price = f"Family Sunday RM{s['price']} (+RM{s['bundle']['extra_child']} per extra child)"
         pair = f" · {s.get('pair_word') or 'pair'} RM{s['pair_price']}" if s['pair_price'] and not s.get('early_price') else ''
+        if s.get('early_price') and s.get('early_pair_price') and s['pair_price']:
+            pair = f" · {s.get('pair_word') or 'pair'} RM{s['early_pair_price']} early bird · RM{s['pair_price']} regular"
         dine = f" · Dine add-on ({s['dine_timing']})" if s['dine'] else ''
         cap = f"{s['seats_left']} of {s['cap']}{' ' + s['cap_unit'] if s['cap_unit'] else ''} seats left"
         theme = f" · {s['theme']}" if s['theme'] else ''
@@ -240,7 +325,7 @@ def preview(sessions, until):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--today', default=dt.date.today().isoformat())
+    ap.add_argument('--today', default=kl_today().isoformat())
     ap.add_argument('--days', type=int, default=42)
     args = ap.parse_args()
     today = dt.date.fromisoformat(args.today)
@@ -250,6 +335,7 @@ def main():
     private = DATA / 'private' / 'workshops-private.json'   # never copied into workshops.json
     if private.exists():
         deep_merge(seed, json.loads(private.read_text()))
+    seed = load_schedule(seed)   # a fetched sheet wins over the seed and the private overlay
     themes = load('themes.json', {})
     bookings = load('bookings.json', {})
     holidays = load('public-holidays.json', {}).get('holidays', [])

@@ -5,6 +5,8 @@
 import {
   STUDIO_WA, applyGoogleClick, buildWhatsAppHref, captureVisit, dispatchAdRef,
 } from '../attribution.mjs';
+import { seatsLeftFrom, seatsFewText } from '../seats-left.mjs';
+import { earlyFrom, earlySeatsText, formTotal, offersFor, priceLineHtml } from '../early-seats.mjs';
 
 (function () {
   'use strict';
@@ -219,6 +221,25 @@ import {
     };
   }
 
+  /* ---------- Book on the event page: carry the visitor's ad source across ---------- */
+  /* The link already says utm_source=masterartist.co; a visitor who came from an ad keeps that ad's
+     utm_* and click id instead, so the booking on event.masterartist.co is credited to it. */
+  [].forEach.call(document.querySelectorAll('a[data-event-book]'), function (a) {
+    a.addEventListener('click', function () {
+      try {
+        var u = new URL(a.href);
+        if (utm.utm_source || utm.fbclid || utm.gclid) {
+          ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content'].forEach(function (k) { u.searchParams.delete(k); });
+          ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'fbclid', 'gclid'].forEach(function (k) {
+            if (utm[k]) u.searchParams.set(k, String(utm[k]).slice(0, 200));
+          });
+          if (!utm.utm_source) u.searchParams.set('utm_source', utm.fbclid ? 'facebook' : 'google');
+        }
+        a.href = u.toString();
+      } catch (e) { /* keep the plain link */ }
+    });
+  });
+
   /* ---------- booking embed (WhatsApp fallback until a payment tool is chosen) ---------- */
   /* formats that run twice in a day: one slot visible at a time, chosen by #tHHMM */
   document.documentElement.classList.add('js');
@@ -254,10 +275,16 @@ import {
     var d = form.dataset;
     if (slots.length < 2) startBooking(form);
     var price = Number(d.price || 0), pair = Number(d.pair || 0);
+    // Seat-based early bird (data-early-seats): early seats left, set by the live count below. 0 = listed prices.
+    var earlyLeft = 0, listedPrice = price, listedPair = pair;
+    form.setLiveEarly = function (left, nowPrice, nowPair) { earlyLeft = left; price = nowPrice; pair = nowPair; total(); };
     function total() {
       var f = new FormData(form), qty = Math.max(1, Number(f.get('qty') || 1));
       var isPair = f.get('ticket') === 'pair', people = isPair ? qty * 2 : qty;
       var sum = isPair ? pair * qty : price * qty;
+      // With early seats left a booking may straddle the last ones: the first people pay the early tier (as checkout does)
+      if (earlyLeft > 0) sum = formTotal(f.get('ticket'), qty, earlyLeft,
+        { early: Number(d.earlyPrice || 0), earlyPair: Number(d.earlyPair || 0), price: listedPrice, pair: listedPair });
       [].forEach.call(form.querySelectorAll('[data-total]'), function (out) { out.textContent = 'RM' + sum.toLocaleString('en-MY'); });
       return { qty: qty, isPair: isPair, people: people, sum: sum, f: f };
     }
@@ -348,6 +375,72 @@ import {
           headers: { apikey: SB_ANON, Authorization: 'Bearer ' + SB_ANON, 'Content-Type': 'application/json', Prefer: 'return=minimal' }
         }).catch(function () {});
       } catch (err) {}
+    });
+  });
+
+  /* ---------- "Last few seats" on price_step sessions (data-seats-few) ----------
+     seats_left comes from the public-sessions function (no key, as Book & Dine reads it). Shown only
+     when 1-5 seats are left; a missing field, a failed fetch or any other answer keeps it hidden. */
+  document.querySelectorAll('[data-seats-few]').forEach(function (el) {
+    var id = el.getAttribute('data-seats-few');
+    if (!id || !window.fetch) return;
+    fetch(SB_URL + '/functions/v1/public-sessions?id=' + encodeURIComponent(id), { cache: 'no-store' })
+      .then(function (res) { return res.ok ? res.json() : null; })
+      .then(function (j) {
+        var n = seatsLeftFrom(j);
+        if (n === null) return;
+        el.textContent = seatsFewText(n);
+        el.hidden = false;
+      }).catch(function () {});
+  });
+
+  /* ---------- seat-based early bird (data-early-seats-left, data-live-price, form[data-early-seats]) ----------
+     The page is built with the listed price. This reads public-sessions (no key) and, only when it answers with
+     a price, shows the price charged now: the early price with "First N people" and the listed price crossed out
+     while early seats are left, and the seats line. It also sets the form's data-price / data-pair, the ticket
+     labels and total, and the Event offers. If the function cannot be reached or answers badly, nothing changes:
+     the listed prices stay and no early price is shown. */
+  var seen = {};
+  function liveSession(id) {
+    if (!seen[id]) seen[id] = !window.fetch ? Promise.resolve(null)
+      : fetch(SB_URL + '/functions/v1/public-sessions?id=' + encodeURIComponent(id), { cache: 'no-store' })
+        .then(function (res) { return res.ok ? res.json() : null; }).catch(function () { return null; });
+    return seen[id];
+  }
+  var rmFmt = function (n) { return 'RM' + n.toLocaleString('en-MY'); };
+  document.querySelectorAll('form.booking[data-early-seats]').forEach(function (form) {
+    var id = form.dataset.session, slot = form.closest('.slot') || document;
+    liveSession(id).then(function (j) {
+      var st = earlyFrom(j);
+      if (!st || !form.setLiveEarly) return;
+      var listed = { price: Number(form.dataset.price), pair: Number(form.dataset.pair) };
+      var line = slot.querySelector('.price-line[data-live-price]');
+      var pairWord = line ? line.getAttribute('data-pair-word') : '';
+      // price line
+      if (line) line.innerHTML = priceLineHtml(st, { price: listed.price, pair: listed.pair, pairWord: pairWord, first: line.getAttribute('data-first') });
+      // form values, ticket labels, total
+      var nowPair = st.pair === null ? 0 : st.pair;
+      form.dataset.price = String(st.price); form.dataset.pair = String(nowPair);
+      var sel = form.querySelector('select[name=ticket]');
+      if (sel) {
+        var one = sel.querySelector('option[value=single]'), two = sel.querySelector('option[value=pair]');
+        if (one) one.textContent = one.textContent.replace(/RM[\d,]+/, rmFmt(st.price));
+        if (two && nowPair) two.textContent = two.textContent.replace(/RM[\d,]+( \(save RM[\d,]+\))?/, rmFmt(nowPair) + (2 * st.price > nowPair ? ' (save ' + rmFmt(2 * st.price - nowPair) + ')' : ''));
+      }
+      form.setLiveEarly(st.left, st.price, nowPair);
+      // seats line
+      var seatsEl = form.querySelector('[data-early-seats-left]'), text = earlySeatsText(st.left);
+      if (seatsEl && text) { seatsEl.textContent = text; seatsEl.hidden = false; }
+      // Event offers (schema.org): the same numbers as the visible page
+      document.querySelectorAll('script[type="application/ld+json"]').forEach(function (sc) {
+        try {
+          var ev = JSON.parse(sc.textContent);
+          if (ev && ev['@type'] === 'Event' && ev.identifier === id && ev.offers) {
+            ev.offers = offersFor(st, listed.price, ev.offers.url || (Array.isArray(ev.offers) && ev.offers[0].url) || location.href);
+            sc.textContent = JSON.stringify(ev);
+          }
+        } catch (e) { /* keep the static schema */ }
+      });
     });
   });
 
@@ -526,4 +619,34 @@ import {
       });
     });
   });
+
+  /* Past workshop dates drop off in Kuala Lumpur (UTC+8) without waiting for the next build.
+     data-start is an ISO time with a +08:00 offset. */
+  (function hidePastSessions() {
+    var now = Date.now();
+    function stillOn(nodes) {
+      var left = 0;
+      [].forEach.call(nodes, function (el) { if (!el.hidden) left++; });
+      return left;
+    }
+    document.querySelectorAll('[data-start]').forEach(function (el) {
+      var t = Date.parse(el.getAttribute('data-start'));
+      if (!isNaN(t) && t <= now) el.hidden = true;
+    });
+    document.querySelectorAll('[data-next-dates]').forEach(function (box) {
+      var left = stillOn(box.querySelectorAll('[data-start]'));
+      var list = box.querySelector('.next-list');
+      var none = box.querySelector('.next-none');
+      if (list) list.hidden = left === 0;
+      if (none) none.hidden = left > 0;
+    });
+    document.querySelectorAll('[data-schedule]').forEach(function (sched) {
+      sched.querySelectorAll('.wk').forEach(function (wk) {
+        var cards = wk.querySelectorAll('[data-start]');
+        if (cards.length && stillOn(cards) === 0) wk.hidden = true;
+      });
+      var none = sched.querySelector('.next-none');
+      if (none) none.hidden = stillOn(sched.querySelectorAll('.wk')) > 0;
+    });
+  })();
 })();
