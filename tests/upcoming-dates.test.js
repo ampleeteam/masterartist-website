@@ -39,7 +39,7 @@ test('sessions feed keeps checkout prices in ringgit', () => {
   assert.equal(byId['kids-2026-12-06-1500'], undefined);
   assert.equal(byId['textured-canvas-2026-12-06-1000'].theme, 'Floral Impasto');
   assert.equal(byId['textured-canvas-2026-12-06-1000'].price, 89);
-  assert.equal(byId['textured-canvas-2026-12-06-1000'].pair_price, null);
+  assert.equal(byId['textured-canvas-2026-12-06-1000'].pair_price, 168);
   assert.equal(byId['textured-canvas-2026-12-06-1500'].price, 89);
   assert.equal(byId['watercolour-botanicals-2026-12-01-1500'].price, 80);
   assert.equal(byId['bake-lab-2026-12-16-1500'].price, 85);
@@ -51,13 +51,13 @@ test('sessions feed keeps checkout prices in ringgit', () => {
     'acrylic-canvas-2026-12-03-1500': ['Aurora Christmas Night', 89],
     'acrylic-canvas-2026-12-04-1400': ['Glowing Christmas Baubles', 85],
     'acrylic-canvas-2026-12-07-1900': ['Aurora Christmas Night', 89],
-    'bake-lab-2026-12-08-1000': ['Gift Box & Royal Icing Cookies', 120],
-    'bake-lab-2026-12-09-1500': ['Gift Box & Royal Icing Cookies', 120],
+    'bake-lab-2026-12-08-1000': ['Gift Box & Royal Icing Cookies', 140],
+    'bake-lab-2026-12-09-1500': ['Gift Box & Royal Icing Cookies', 140],
     'acrylic-canvas-2026-12-10-1000': ['Winter Berry Cardinal', 85],
-    'bake-lab-2026-12-13-1500': ['Cranberry Rolls', 150],
-    'wood-slices-2026-12-14-1500': ['Winter Wood Slices', 89],
-    'acrylic-canvas-2026-12-16-1500': ['Beary Christmas Tree', 97],
-    'acrylic-canvas-2026-12-16-1900': ['Winter Berry Cardinal', 85],
+    'bake-lab-2026-12-13-1500': ['Cranberry Rolls', 180],
+    'wood-slices-2026-12-14-1500': ['Winter Wood Slices', 109],
+    'acrylic-canvas-2026-12-16-1500': ['Beary Christmas Tree', 115],
+    'acrylic-canvas-2026-12-16-1900': ['Winter Berry Cardinal', 99],
     'watercolour-botanicals-2026-12-03-1900': ['Watercolour Christmas Tree', 80],
     'bake-lab-2026-12-17-1000': ['Vanilla Cupcake Decorating Workshop', 140],
   };
@@ -72,6 +72,28 @@ test('sessions feed keeps checkout prices in ringgit', () => {
   assert.equal(byId['bake-lab-2026-12-17-1000'].cap, 20);
   assert.equal(byId['bake-lab-2026-12-17-1000'].early_price, 120);
   assert.equal(byId['bake-lab-2026-12-17-1000'].early_until, '2026-12-11');
+  // Prices match the running Meta ads (2 Dec): regular price and pair in price / pair_price, early bird beside them.
+  // early_until is the last day of the early price.
+  const dual = {
+    'bake-lab-2026-12-08-1000': [120, 225, 140, 265, '2026-12-05'],
+    'bake-lab-2026-12-09-1500': [120, 225, 140, 265, '2026-12-05'],
+    'bake-lab-2026-12-13-1500': [150, 290, 180, 350, '2026-12-07'],
+    'wood-slices-2026-12-14-1500': [89, 168, 109, 208, '2026-12-08'],
+    'acrylic-canvas-2026-12-15-1500': [89, 160, 109, 196, '2026-12-08'],
+    'textured-canvas-2026-12-15-1900': [89, 160, 109, 196, '2026-12-08'],
+    'acrylic-canvas-2026-12-16-1500': [97, 184, 115, 220, '2026-12-10'],
+    'acrylic-canvas-2026-12-16-1900': [85, 160, 99, 188, '2026-12-10'],
+    'bake-lab-2026-12-17-1000': [120, 230, 140, 270, '2026-12-11'],
+  };
+  for (const [id, [early, earlyPair, price, pair, until]] of Object.entries(dual)) {
+    assert.equal(byId[id].early_price, early, id);
+    assert.equal(byId[id].early_pair_price, earlyPair, id);
+    assert.equal(byId[id].price, price, id);
+    assert.equal(byId[id].pair_price, pair, id);
+    assert.equal(byId[id].early_until, until, id);
+  }
+  assert.equal(byId['acrylic-canvas-2026-12-04-1400'].pair_price, 160);
+  assert.equal(byId['acrylic-canvas-2026-12-10-1000'].pair_price, 160);
   assert.equal(byId['acrylic-canvas-2026-12-04-1400'].end, '16:00');
   assert.equal(byId['kids-2026-12-08-1000'], undefined);
   assert.equal(byId['kids-2026-12-09-1500'], undefined);
@@ -92,7 +114,8 @@ test('type pages list the next dates with one price and WhatsApp', () => {
   assert.match(textured, /60102779426/);
   assert.match(textured, /\{source\}/);
   assert.doesNotMatch(textured, /Golden Impasto/);
-  assert.doesNotMatch(textured, /early bird/i);
+  assert.match(textured, /Christmas Tree/);
+  assert.match(textured, /RM89 early bird until 8 Dec · RM109 regular/);
   assert.doesNotMatch(textured, /Pair RM/);
   assert.doesNotMatch(textured, /8 November/);
   assert.match(textured, /Public holiday sessions are 10% more\./);
@@ -100,8 +123,8 @@ test('type pages list the next dates with one price and WhatsApp', () => {
   const bake = read('workshops/bake-lab/index.html');
   assert.match(bake, /Gift Box &amp; Royal Icing Cookies/);
   assert.match(bake, /Cranberry Rolls/);
-  assert.match(bake, /<span class="amt">RM120<\/span>/);
-  assert.match(bake, /<span class="amt">RM150<\/span>/);
+  assert.match(bake, /<span class="amt">RM120 early bird until 5 Dec · RM140 regular/);
+  assert.match(bake, /<span class="amt">RM150 early bird until 7 Dec · RM180 regular/);
   assert.match(bake, /Brownies/);
   assert.match(bake, /Cakepop/);
   assert.match(bake, /Ask us on WhatsApp/);
@@ -112,7 +135,8 @@ test('type pages list the next dates with one price and WhatsApp', () => {
   assert.match(cupcake, /data-session="bake-lab-2026-12-17-1000"/);
   assert.match(cupcake, /10am–11:30am/);
   assert.match(cupcake, /Savor Restaurant Level 1/);
-  assert.match(cupcake, /RM120 early bird before 11 Dec · RM140 regular/);
+  assert.match(cupcake, /RM120 early bird until 11 Dec · RM140 regular/);
+  assert.match(cupcake, /2 pax RM230 early bird · RM270 regular/);
   assert.match(cupcake, /Book &amp; Dine/);
   assert.match(cupcake, /https:\/\/event\.masterartist\.co\/bake-lab-2026-12-17-1000\?utm_source=masterartist\.co&amp;utm_medium=website&amp;utm_campaign=bake-lab/);
   assert.match(cupcake, /"price": 120/);
@@ -121,6 +145,29 @@ test('type pages list the next dates with one price and WhatsApp', () => {
   assert.match(tree, /data-price="80"/);
   assert.match(tree, /RM80/);
   assert.doesNotMatch(tree, /RM109/);
+  // 15 Dec pages: inclusive early-bird wording, same session ids, and the seat price in the
+  // WhatsApp form is today's (early) price. Pair-priced sessions keep the WhatsApp form.
+  const dec15Pages = {
+    'workshops/acrylic-canvas/2026-12-15/index.html': 'acrylic-canvas-2026-12-15-1500',
+    'workshops/textured-canvas/2026-12-15/index.html': 'textured-canvas-2026-12-15-1900',
+  };
+  for (const [rel, id] of Object.entries(dec15Pages)) {
+    const html = read(rel);
+    assert.match(html, new RegExp(`data-session="${id}"`), rel);
+    assert.match(html, /<p class="price-line">RM89 early bird until 8 Dec · RM109 regular <small>per person · 2 pax RM160 early bird · RM196 regular<\/small><\/p>/, rel);
+    assert.doesNotMatch(html, /before 8 Dec/i, rel);
+    assert.match(html, /data-price="89" data-pair="160" data-pair-label="2 pax" data-booking="whatsapp"/, rel);
+    assert.match(html, /<option value="single">1 person · RM89<\/option><option value="pair">2 pax · RM160 \(save RM18\)<\/option>/, rel);
+    assert.match(html, /<b data-total>RM89<\/b>/, rel);
+    assert.match(html, /"price": 89, "priceCurrency": "MYR"/, rel);
+  }
+  for (const rel of ['index.html', 'workshops/index.html', 'workshops/acrylic-canvas/index.html']) {
+    assert.match(read(rel), /RM89 early bird until 8 Dec · RM109 regular/, rel);
+  }
+  const beary = read('workshops/acrylic-canvas/2026-12-16/index.html');
+  assert.match(beary, /data-session="acrylic-canvas-2026-12-16-1500"/);
+  assert.match(beary, /data-price="97"/);
+
   const movedSlime = read('workshops/kids-slime/2026-12-17/index.html');
   assert.match(movedSlime, /url=\/workshops\/bake-lab\/2026-12-17\/#t1000/);
   assert.match(movedSlime, /noindex/);
@@ -129,8 +176,7 @@ test('type pages list the next dates with one price and WhatsApp', () => {
   assert.match(floral, /10am/);
   assert.match(floral, /3pm/);
   assert.match(floral, /RM89/);
-  assert.doesNotMatch(floral, /Pair/);
-  assert.doesNotMatch(floral, /for two/i);
+  assert.match(floral, /2 pax RM168/);
 
   const aurora = read('workshops/acrylic-canvas/2026-12-03/index.html');
   assert.match(aurora, /data-session="acrylic-canvas-2026-12-03-1500"/);

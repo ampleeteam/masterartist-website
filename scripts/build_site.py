@@ -257,33 +257,46 @@ def two_pax_price(s):
 
 
 def early_bird_open(s):
-    """True while today, in Kuala Lumpur, is still before early_until.
+    """True while today, in Kuala Lumpur, is on or before early_until.
 
-    early_until is the first day the regular price applies. A session with an
-    early_price and no cutoff stays on the early price.
+    early_until is the last day of the early price, that day included (the
+    same rule as Book & Dine checkout). The regular price starts at 00:00 KL
+    the next day. A session with an early_price and no cutoff stays on the
+    early price.
     """
     if not s.get('early_price'):
         return False
     until = s.get('early_until')
     if not until:
         return True
-    return kl_today() < dt.date.fromisoformat(until)
+    return kl_today() <= dt.date.fromisoformat(until)
 
 
 def charge_price(s):
-    """The amount a seat costs today. Early bird until early_until, then price."""
+    """The amount a seat costs today. Early bird through early_until, then price."""
     if early_bird_open(s):
         return s['early_price']
     return s.get('price')
 
 
+def charge_pair_price(s):
+    """The 2 pax total charged today. Early bird pair price through early_until, then pair_price."""
+    if early_bird_open(s) and s.get('early_pair_price'):
+        return s['early_pair_price']
+    return s.get('pair_price')
+
+
 def dual_price_text(s):
-    """'RM120 early bird before 11 Dec · RM140 regular' while the early price applies."""
+    """'RM120 early bird until 11 Dec · RM140 regular' while the early price applies (11 Dec included)."""
     early = f"{rm(s['early_price'])} early bird"
     if s.get('early_until'):
         day = dt.date.fromisoformat(s['early_until'])
-        early += f" before {day.day} {day.strftime('%b')}"
-    return f"{early} · {rm(s['price'])} regular"
+        early += f" until {day.day} {day.strftime('%b')}"
+    text = f"{early} · {rm(s['price'])} regular"
+    if s.get('pair_word') and s.get('pair_price') and s.get('early_pair_price'):
+        text += (f" <small>per person · {e(s['pair_word'])} {rm(s['early_pair_price'])} early bird"
+                 f" · {rm(s['pair_price'])} regular</small>")
+    return text
 
 
 def shown_price_html(s):
@@ -314,6 +327,20 @@ def session_offers(s, url):
     avail = 'https://schema.org/SoldOut' if s['seats_left'] == 0 else 'https://schema.org/InStock'
     page = SITE['url'] + url
     return {'@type': 'Offer', 'price': amount, 'priceCurrency': 'MYR', 'url': page, 'availability': avail}
+
+
+def session_offer_list(s, url):
+    """What Event.offers carries. While the early price is open and has a last day: an early Offer that
+    ends on early_until and a regular Offer that starts the next day, as the page shows both prices.
+    Otherwise the single Offer from session_offers."""
+    offer = session_offers(s, url)
+    s = listed(s)
+    if offer and early_bird_open(s) and s.get('early_until') and s.get('price'):
+        last = dt.date.fromisoformat(s['early_until'])
+        nxt = last + dt.timedelta(days=1)
+        return [dict(offer, name='Early bird', validThrough=f"{last.isoformat()}T23:59:59+08:00"),
+                dict(offer, name='Regular price', price=s['price'], validFrom=f"{nxt.isoformat()}T00:00:00+08:00")]
+    return offer
 
 
 def wa_trial(p):
@@ -520,6 +547,8 @@ def BookingEmbed(s):
   {WhatsAppButton(wa_studio(s), 'studio', 'Ask us on WhatsApp first', cls='btn ghost block', fmt=s['format'], session=s['id'])}
 </div>'''
     dine = WS['addons']['dine']
+    # The form's ticket options, total and WhatsApp message use the price charged today (early bird while it is open).
+    s = dict(s, price=charge_price(s), pair_price=charge_pair_price(s))
     if s.get('pair_price') and s.get('pair_word'):
         save = 2 * s['price'] - s['pair_price']
         pair_label = f"{s['pair_word']} · {rm(s['pair_price'])}" + (f" (save {rm(save)})" if save else '')
@@ -1001,9 +1030,12 @@ EMPTY_WEEK = '<div class="empty">New workshop dates will be up shortly.</div>'
 DAY_FULL = {'Mon': 'Monday', 'Tue': 'Tuesday', 'Wed': 'Wednesday', 'Thu': 'Thursday', 'Fri': 'Friday', 'Sat': 'Saturday', 'Sun': 'Sunday'}
 
 
-def kl_today():
-    """Calendar date of this build in the studio's timezone."""
-    return dt.datetime.now(KL).date()
+def kl_today(now=None):
+    """Calendar date of this build in the studio's timezone.
+
+    `now` (an aware datetime) is for tests only; the build always reads the clock.
+    """
+    return (now or dt.datetime.now(KL)).astimezone(KL).date()
 
 
 def session_path_date(path):
@@ -1571,7 +1603,7 @@ def event_ld(s, url):
              'eventStatus': 'https://schema.org/EventScheduled', 'eventAttendanceMode': 'https://schema.org/OfflineEventAttendanceMode',
              'location': loc, 'image': [SITE['url'] + '/' + PHOTOS[s['format']][0]] if s['format'] in PHOTOS and s['format'] not in STAND_INS else [],
              'organizer': {'@type': 'Organization', 'name': SITE['name'], 'url': SITE['url']}}
-    offers = session_offers(s, url)
+    offers = session_offer_list(s, url)
     if offers:
         event['offers'] = offers
     return event
@@ -2095,7 +2127,7 @@ def build_programme(p):
 def build_sessions_feed():
     """/assets/sessions.json: the public sessions only, for the create-checkout function (prices and caps are
     read server-side from here) and the admin Bookings list. data/ itself stays off the public site."""
-    keep = ('id', 'format', 'date', 'day', 'time', 'end', 'name', 'theme', 'cap', 'cap_unit', 'price', 'early_price', 'early_until', 'pair_price', 'price_unit', 'public', 'type')
+    keep = ('id', 'format', 'date', 'day', 'time', 'end', 'name', 'theme', 'cap', 'cap_unit', 'price', 'early_price', 'early_until', 'early_pair_price', 'pair_price', 'price_unit', 'public', 'type')
     # Confirm dates have no sheet price. Leave them out of the checkout feed so a
     # missing price cannot be charged as RM0 (unit_amount is price × 100 sen).
     priced = [s for s in PUB if isinstance(s.get('price'), (int, float)) and s['price'] > 0]
@@ -2232,7 +2264,11 @@ def build_groups():
     g = WS['groups']
     cards = []
     for pk in g['packages']:
-        if pk.get('price'):
+        if pk['name'] == 'Team dinner + evening workshop':
+            # David Ng approved this exact copy at 10:39am KL on 2 Dec 2026.
+            price = ('<div class="price">from RM150 a person, minimum 10 people (from RM1,500). '
+                     'The price depends on the workshop chosen.</div>')
+        elif pk.get('price'):
             price = f'<div class="price">{rm(pk["price"])} <small>up to {pk["pax"]} people · extra person {rm(g["extra_pax"])}</small></div>'
         else:
             price = f'<div class="price">{rm(pk["per_person"])} <small>a person · from {pk["min_pax"]} people</small></div>'
@@ -2298,22 +2334,42 @@ def build_groups():
         ('How much does a team day cost?',
          'An art team day is RM1,200 for up to 10 people. A baking team day is RM1,700 for up to 15. A mixed day, art and baking side by side, is RM2,400 for up to 20. Each extra person is RM100. Prices include materials and a teacher for each stream.'),
         ('How many people do we need?',
-         'Team days run from 6 people. Art covers up to 10, baking up to 15, and a mixed day up to 20. Each extra person is RM100. A dinner and evening workshop is RM150 a person, from 10 people. Candle making and crochet are public seats, not team-day streams.'),
+         'Team days run from 6 people. Art covers up to 10, baking up to 15, and a mixed day up to 20. Each extra person is RM100. A team dinner and evening workshop is from RM150 a person, minimum 10 people (from RM1,500). The price depends on the workshop chosen.'),
         ('Where is team building near me in KL?',
          'For team building near me in KL, the studio is upstairs, above Savor, at 38-2, Jalan 28/70A, Desa Sri Hartamas, 50480 Kuala Lumpur. It is a short drive from Mont Kiara. Saturday is closed. Friday team days finish by 12:30pm. Sunday workshops do not start before 12pm.'),
         ('How do we book team building in Malaysia?',
          'Send the package, the numbers and a preferred date on WhatsApp, or use the quote form on this page. We plan the art and baking streams and confirm the plan with you, then send payment details. Seats are prepaid. For a public seat, including candles or crochet, use the workshops page.'),
+        # Christmas and year-end (1 Dec 2026). No December team-day dates are published anywhere,
+        # so the dates answer asks people to message us. Food and drink facts come from
+        # policies.included, the team dinner package and the Savor dine add-on.
+        ('Can we book a Christmas or year-end team party in December?',
+         'Yes. Message us to check dates. We do not list December team-day dates online, so send your numbers and a preferred date on WhatsApp, or use the quote form on this page. Saturday is closed. Friday team days finish by 12:30pm, and Sunday workshops start from 12pm.'),
+        ('How big can our year-end team party be?',
+         'Team days run from 6 people. An art team day covers up to 10, a baking team day up to 15, and a mixed day, with art and baking side by side, up to 20. Each extra person is RM100. For a bigger group, message us to check which rooms are free.'),
+        ('Are food and drinks included at a year-end party?',
+         'A drink and all materials are included. For a meal, the team dinner and evening workshop is from RM150 a person, minimum 10 people (from RM1,500). The price depends on the workshop chosen. Savor, the restaurant downstairs, also serves its own menu, with mains from RM25. For anything else, like bringing a cake, message us to check first.'),
     ]
     for question, answer in group_faqs:
         count = len(re.findall(r"[A-Za-z0-9’']+", answer))
         if not 40 <= count <= 60:
             raise SystemExit(f'groups FAQ answer is {count} words: {question}')
-    title = 'Team building activities KL · Master Artist'
-    desc = 'Team building activities KL: art, baking or mixed team days in Desa Sri Hartamas from RM1,200. Public workshops also include candles and crochet.'
+    # Title test (1 Dec 2026): year-end party wording. The brief's 'workshops in KL' version is 62 characters, so 'in' is dropped.
+    title = 'Team building & year-end party workshops KL · Master Artist'
+    desc = f'Team building & year-end party workshops in KL: art, baking or mixed team days in Desa Sri Hartamas, near Mont Kiara, from {rm(by_name["Art team day"]["price"])}.'
     if len(title) > 60:
         raise SystemExit(f'groups title is {len(title)} characters: {title}')
     if len(desc) > 155:
         raise SystemExit(f'groups description is {len(desc)} characters: {desc}')
+    def package_row(pk):
+        if pk['name'] == 'Team dinner + evening workshop':
+            return ('<li><b>Team dinner + evening workshop</b>: from RM150 a person, '
+                    'minimum 10 people (from RM1,500). The price depends on the workshop chosen.</li>')
+        if pk.get('price'):
+            return f'<li><b>{e(pk["name"])}</b>: {rm(pk["price"])} for up to {pk["pax"]} people.</li>'
+        return f'<li><b>{e(pk["name"])}</b>: {rm(pk["per_person"])} a person, from {pk["min_pax"]} people.</li>'
+    xmas_rows = ''.join(package_row(pk) for pk in g['packages'])
+    if not WS['gift_vouchers'].get('any_workshop'):
+        raise SystemExit('gift vouchers no longer cover any workshop; fix the groups Christmas copy')
     body = hero_band('Master Artist Studio Sessions', 'Team building activities in KL: team days and <em>private groups</em>',
                      f'Team building in Malaysia, for a group in KL. Art, baking or a mix, with up to {len(g["rooms_in_parallel"])} rooms side by side. Taught by working artists. Everyone takes something home.',
                      '<a class="btn" href="#quote">Ask for a quote</a><a class="btn ghost" href="#activities">Activities</a>',
@@ -2333,6 +2389,14 @@ def build_groups():
     <h2>Team building in <em>Malaysia</em></h2>
     <p>Team building in Malaysia, for a team that wants to stay in the city, is a day at this studio. Searching for team building near me? We are upstairs above Savor, at {e(SITE['address']['street'])}, {e(SITE['address']['postcode'])} {e(SITE['address']['city'])}. Hartamas is a short drive from Mont Kiara.</p>
     <p>Up to {len(g['rooms_in_parallel'])} rooms can run side by side: the {e(rooms)}. Friday team days finish by {friday}. Saturday is closed. Sunday workshops do not start before 12pm.</p></div>
+</div></section>
+<section class="sec v-studio" id="christmas"><div class="wrap">
+  <div class="sec-head"><span class="eyebrow">Christmas &amp; year-end</span><h2>Christmas &amp; year-end team parties in <em>KL</em></h2>
+    <p>Closing the year with your team? Bring them to the studio in Desa Sri Hartamas, a short drive from Mont Kiara. Pick art, baking, or a mixed day with both side by side. Everyone makes something and takes it home.</p></div>
+  <div class="prose"><ul>{xmas_rows}</ul>
+    <p>Team days run from {POL['minimum_to_run']} people. Each extra person over a package is {rm(g['extra_pax'])}. {e(POL['included'].capitalize())} are included.</p>
+    <p>We do not list December team-day dates online. <a href="#quote">Message us to check dates</a> with your numbers and a preferred day. Saturday is closed, and Friday team days finish by {friday}.</p>
+    <p>Prefer a gift for the team? <a href="/gift-vouchers/">Gift vouchers</a> work for any workshop. Public Christmas workshops are on the <a href="/workshops/">workshops page</a>.</p></div>
 </div></section>
 <section class="sec tight v-studio"><div class="wrap"><div class="cta-card"><div><h2>Planning a <em>birthday?</em></h2><p>Art, clay and baking parties for kids, and canvas birthdays for teens and adults.</p></div>
   <div class="hero-cta"><a class="btn" href="/birthdays/">Birthday parties</a></div></div></div></section>
