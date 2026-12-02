@@ -303,12 +303,21 @@ def charge_pair_price(s):
     return after_early(s).get('pair_price')
 
 
+def early_note_mode(s):
+    """A session whose poster says "First 10 people" (early_note, display only) instead of an end date.
+    The seed keeps early_until for live checkout (a missing early_until reads as full price there), but the
+    page shows no end date and the schema carries no validThrough. early_note never goes into sessions.json."""
+    return bool(s.get('early_note')) and bool(s.get('early_price')) and not stepped(s)
+
+
 def dual_price_text(s):
     """'RM120 early bird until 11 Dec · RM140 regular' while the early price applies (11 Dec included)."""
     early = f"{rm(s['early_price'])} early bird"
     if stepped(s):
         early += ' (limited seats)'
-    if s.get('early_until'):
+    if early_note_mode(s):
+        early += f" · {e(s['early_note'])}"
+    elif s.get('early_until'):
         day = dt.date.fromisoformat(s['early_until'])
         early += f" until {day.day} {day.strftime('%b')}"
     text = f"{early} · {rm(s['price'])} regular"
@@ -358,6 +367,9 @@ def session_offer_list(s, url):
     offer = session_offers(s, url)
     s = listed(s)
     if offer and stepped(s):
+        return dict(offer, name='Early bird') if early_bird_open(s) else offer
+    if offer and early_note_mode(s):
+        # "First N people": no end date on the page, so one Offer at the price charged, no validThrough.
         return dict(offer, name='Early bird') if early_bird_open(s) else offer
     if offer and early_bird_open(s) and s.get('early_until') and s.get('price'):
         last = dt.date.fromisoformat(s['early_until'])

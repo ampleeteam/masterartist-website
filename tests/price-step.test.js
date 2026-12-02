@@ -101,18 +101,18 @@ test('live Brownies seed is price_step: early today with limited-seats copy, one
 });
 
 test('date-based sessions are unchanged: two Offers, then the full price the day after early_until', () => {
-  // 15 Dec Ornament stays date-based (no price_step), as #89 left it, and books on the WhatsApp form.
-  const ornament = 'acrylic-canvas-2026-12-15-1500';
-  const before = at('2026-12-08T04:00:00Z', ornament);
+  // Wood Slices 14 Dec keeps its dated early bird (8 Dec) and books on the WhatsApp form.
+  const slices = 'wood-slices-2026-12-14-1500';
+  const before = at('2026-12-08T04:00:00Z', slices);
   assert.equal(before.stepped, false);
-  assert.equal(before.line, 'RM85 early bird until 8 Dec · RM99 regular <small>per person · 2 pax RM160 early bird · RM188 regular</small>');
+  assert.equal(before.line, 'RM89 early bird until 8 Dec · RM109 regular <small>per person · 2 pax RM168 early bird · RM208 regular</small>');
   assert.equal(before.offers.length, 2);
   assert.equal(before.offers[0].validThrough, '2026-12-08T23:59:59+08:00');
-  assert.equal(before.offers[1].price, 99);
-  const after = at('2026-12-08T16:00:00Z', ornament);
-  assert.equal(after.charge, 99);
-  assert.equal(after.pair, 188);
-  assert.match(after.form, /data-price="99"/);
+  assert.equal(before.offers[1].price, 109);
+  const after = at('2026-12-08T16:00:00Z', slices);
+  assert.equal(after.charge, 109);
+  assert.equal(after.pair, 208);
+  assert.match(after.form, /data-price="109"/);
   assert.doesNotMatch(after.form, /data-seats-few/);
 });
 
