@@ -6,6 +6,7 @@ name: Roll workshop sessions
 on:
   schedule:
     - cron: '5 16 * * *'   # 00:05 in Kuala Lumpur
+    - cron: '5 22 * * *'   # 06:05 in Kuala Lumpur, if the midnight run is delayed or skipped
   workflow_dispatch:
   push:
     branches: [main]
