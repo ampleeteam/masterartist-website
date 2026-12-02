@@ -79,7 +79,8 @@ test('sessions feed keeps checkout prices in ringgit', () => {
     'bake-lab-2026-12-09-1500': [120, 225, 140, 265, '2026-12-05'],
     'bake-lab-2026-12-13-1500': [150, 290, 180, 350, '2026-12-07'],
     'wood-slices-2026-12-14-1500': [89, 168, 109, 208, '2026-12-08'],
-    'acrylic-canvas-2026-12-15-1500': [85, 160, 99, 188, '2026-12-10'],
+    'acrylic-canvas-2026-12-15-1500': [89, 160, 109, 196, '2026-12-08'],
+    'textured-canvas-2026-12-15-1900': [89, 160, 109, 196, '2026-12-08'],
     'acrylic-canvas-2026-12-16-1500': [97, 184, 115, 220, '2026-12-10'],
     'acrylic-canvas-2026-12-16-1900': [85, 160, 99, 188, '2026-12-10'],
     'bake-lab-2026-12-17-1000': [120, 230, 140, 270, '2026-12-11'],
@@ -113,7 +114,8 @@ test('type pages list the next dates with one price and WhatsApp', () => {
   assert.match(textured, /60102779426/);
   assert.match(textured, /\{source\}/);
   assert.doesNotMatch(textured, /Golden Impasto/);
-  assert.doesNotMatch(textured, /early bird/i);
+  assert.match(textured, /Christmas Tree/);
+  assert.match(textured, /RM89 early bird until 8 Dec · RM109 regular/);
   assert.doesNotMatch(textured, /Pair RM/);
   assert.doesNotMatch(textured, /8 November/);
   assert.match(textured, /Public holiday sessions are 10% more\./);

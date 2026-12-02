@@ -41,8 +41,8 @@ Generated 2026-12-01 — public sessions to 2027-01-12.
 - **15:00–17:00** Wood Slices · Winter Wood Slices · L2 front room · RM89 early bird · RM109 regular · 2 pax RM168 early bird · RM208 regular · Dine add-on (after) · 18 of 18 seats left
 
 ## Tuesday 15 December 2026
-- **15:00–17:00** Acrylic Canvas · Ornament · L2 front room · RM85 early bird · RM99 regular · 2 pax RM160 early bird · RM188 regular · Dine add-on (after) · 18 of 18 seats left
-- **19:00–21:00** Textured & Impasto Canvas · Christmas Tree · L2 front room · RM89 · Dine add-on (before) · 18 of 18 seats left
+- **15:00–17:00** Acrylic Canvas · Ornament · L2 front room · RM89 early bird · RM109 regular · 2 pax RM160 early bird · RM196 regular · Dine add-on (after) · 18 of 18 seats left
+- **19:00–21:00** Textured & Impasto Canvas · Christmas Tree · L2 front room · RM89 early bird · RM109 regular · 2 pax RM160 early bird · RM196 regular · Dine add-on (before) · 18 of 18 seats left
 
 ## Wednesday 16 December 2026
 - **10:00–12:00** Acrylic Canvas · Silhouette Reindeer · L2 front room · RM89 · Dine add-on (after) · 18 of 18 seats left
