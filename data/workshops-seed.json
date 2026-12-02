@@ -794,7 +794,8 @@
         "pair_word": "2 pax",
         "early_price": 85,
         "early_pair_price": 160,
-        "early_until": "2026-12-08"
+        "early_until": "2026-12-15",
+        "early_note": "First 10 people"
       },
       {
         "date": "2026-12-15",
@@ -808,7 +809,8 @@
         "pair_word": "2 pax",
         "early_price": 89,
         "early_pair_price": 168,
-        "early_until": "2026-12-08"
+        "early_until": "2026-12-15",
+        "early_note": "First 15 people"
       },
       {
         "date": "2026-12-16",

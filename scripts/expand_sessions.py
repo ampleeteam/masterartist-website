@@ -231,7 +231,7 @@ def expand(seed, themes, bookings, holidays, today, days):
         if entry.get('room_label'):
             s['room'] = entry['room_label']
             s['location_name'] = entry['room_label']
-        for key in ('summary', 'pair_word', 'seo_title', 'seo_description', 'early_price', 'early_until', 'early_pair_price', 'price_step', 'standard_price', 'standard_pair_price', 'display_price', 'display_pair_price'):
+        for key in ('summary', 'pair_word', 'seo_title', 'seo_description', 'early_price', 'early_until', 'early_pair_price', 'early_note', 'price_step', 'standard_price', 'standard_pair_price', 'display_price', 'display_pair_price'):
             if entry.get(key):
                 s[key] = entry[key]
         # price_step "after_early_minus_10" (new sessions, David Ng, 2 Dec 2026): early_price (shown as

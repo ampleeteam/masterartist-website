@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-02T11:34:31",
+ "generated": "2026-12-02T13:15:14",
  "currency": "MYR",
  "formats": [
   {
@@ -996,8 +996,9 @@
    "confirm": false,
    "pair_word": "2 pax",
    "early_price": 85,
-   "early_until": "2026-12-08",
+   "early_until": "2026-12-15",
    "early_pair_price": 160,
+   "early_note": "First 10 people",
    "public": true,
    "next_session": "acrylic-canvas-2026-12-16-1000"
   },
@@ -1030,8 +1031,9 @@
    "confirm": false,
    "pair_word": "2 pax",
    "early_price": 89,
-   "early_until": "2026-12-08",
+   "early_until": "2026-12-15",
    "early_pair_price": 168,
+   "early_note": "First 15 people",
    "public": true,
    "next_session": null
   },
