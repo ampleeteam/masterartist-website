@@ -30,7 +30,8 @@ print(json.dumps({'open': b.early_bird_open(s), 'stepped': b.stepped(s), 'charge
   return JSON.parse(execFileSync('python3', ['-c', py, utcIso, id, JSON.stringify(patch || {})], { cwd: root, encoding: 'utf8', env }));
 }
 
-const BROWNIES = 'bake-lab-2026-12-17-1500';   // live ad: RM150 / 2 pax RM290 until 11 Dec, then RM180 / RM350
+const BROWNIES = 'bake-lab-2026-12-17-1500';   // now price_step: RM150 / RM290 until 11 Dec, then standard RM170 / RM330 (full RM180 / RM350 shown)
+const CUPCAKE = 'bake-lab-2026-12-17-1000';   // still date-based: RM120 / RM230 until 11 Dec, then RM140 / RM270
 const STEP = { price_step: 'after_early_minus_10', standard_price: 170, standard_pair_price: 330 };
 const OPEN = { ...STEP, early_until: null };    // no end date
 
@@ -78,21 +79,41 @@ test('price_step after early_until: standard price (full minus RM10), pair minus
 });
 
 test('price_step sessions carry a hidden "last few seats" line; date-based ones do not', () => {
-  assert.match(at('2026-12-05T02:00:00Z', BROWNIES, STEP).form, /<p class="seats nearly" data-seats-few="bake-lab-2026-12-17-1500" hidden><\/p>/);
-  assert.doesNotMatch(at('2026-12-05T02:00:00Z', BROWNIES).form, /data-seats-few/);
+  assert.match(at('2026-12-05T02:00:00Z', BROWNIES).form, /<p class="seats nearly" data-seats-few="bake-lab-2026-12-17-1500" hidden><\/p>/);
+  assert.doesNotMatch(at('2026-12-05T02:00:00Z', CUPCAKE).form, /data-seats-few/);
+});
+
+test('live Brownies seed is price_step: early today with limited-seats copy, one Offer at 150, then RM170', () => {
+  const before = at('2026-12-05T02:00:00Z', BROWNIES);
+  assert.equal(before.stepped, true);
+  assert.equal(before.charge, 150);
+  assert.equal(before.pair, 290);
+  assert.equal(before.line, 'RM150 early bird (limited seats) until 11 Dec · RM180 regular <small>per person · 2 pax RM290 early bird · RM350 regular</small>');
+  assert.equal(Array.isArray(before.offers), false);
+  assert.equal(before.offers.price, 150);
+  assert.equal(before.offers.name, 'Early bird');
+  assert.equal('validThrough' in before.offers, false);
+  const after = at('2026-12-11T16:00:00Z', BROWNIES);
+  assert.equal(after.charge, 170);
+  assert.equal(after.pair, 330);
+  assert.match(after.form, /data-price="170"/);
+  assert.match(after.form, /data-pair="330"/);
 });
 
 test('date-based sessions are unchanged: two Offers, then the full price the day after early_until', () => {
-  const before = at('2026-12-11T04:00:00Z', BROWNIES);
+  // 15 Dec Ornament stays date-based (no price_step), as #89 left it, and books on the WhatsApp form.
+  const ornament = 'acrylic-canvas-2026-12-15-1500';
+  const before = at('2026-12-08T04:00:00Z', ornament);
   assert.equal(before.stepped, false);
-  assert.equal(before.line, 'RM150 early bird until 11 Dec · RM180 regular <small>per person · 2 pax RM290 early bird · RM350 regular</small>');
+  assert.equal(before.line, 'RM85 early bird until 8 Dec · RM99 regular <small>per person · 2 pax RM160 early bird · RM188 regular</small>');
   assert.equal(before.offers.length, 2);
-  assert.equal(before.offers[0].validThrough, '2026-12-11T23:59:59+08:00');
-  assert.equal(before.offers[1].price, 180);
-  const after = at('2026-12-11T16:00:00Z', BROWNIES);
-  assert.equal(after.charge, 180);
-  assert.equal(after.pair, 350);
-  assert.match(after.form, /data-price="180"/);
+  assert.equal(before.offers[0].validThrough, '2026-12-08T23:59:59+08:00');
+  assert.equal(before.offers[1].price, 99);
+  const after = at('2026-12-08T16:00:00Z', ornament);
+  assert.equal(after.charge, 99);
+  assert.equal(after.pair, 188);
+  assert.match(after.form, /data-price="99"/);
+  assert.doesNotMatch(after.form, /data-seats-few/);
 });
 
 // expand_sessions.py: fields reach workshops.json / sessions.json, standard prices are filled, bad rows fail.
