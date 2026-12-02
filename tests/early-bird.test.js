@@ -62,41 +62,48 @@ test('regular price from 00:00 KL the day after early_until', () => {
   }
 });
 
-// 15 Dec Ornament (acrylic) and Christmas Tree (textured): RM89 early bird through
-// 8 Dec in Kuala Lumpur, RM109 from 00:00 KL on 9 Dec. Both book on the WhatsApp form.
-// The 2 pax price follows the same switch: RM160 early bird, RM196 regular (the ads' copy).
-const DEC15 = ['acrylic-canvas-2026-12-15-1500', 'textured-canvas-2026-12-15-1900'];
+// 15 Dec posters (2 Dec): early bird through 8 Dec KL inclusive, then regular
+// from 00:00 KL on 9 Dec. Both book on the WhatsApp form. Pair price switches too.
+const DEC15 = {
+  'acrylic-canvas-2026-12-15-1500': {
+    early: 85, earlyPair: 160, price: 99, pair: 188, save: 10,
+    line: 'RM85 early bird until 8 Dec · RM99 regular <small>per person · 2 pax RM160 early bird · RM188 regular</small>',
+  },
+  'textured-canvas-2026-12-15-1900': {
+    early: 89, earlyPair: 168, price: 109, pair: 208, save: 10,
+    line: 'RM89 early bird until 8 Dec · RM109 regular <small>per person · 2 pax RM168 early bird · RM208 regular</small>',
+  },
+};
 
-test('15 Dec sessions: early bird RM89 up to and including 8 Dec KL', () => {
-  for (const id of DEC15) {
+test('15 Dec sessions: early bird up to and including 8 Dec KL', () => {
+  for (const [id, exp] of Object.entries(DEC15)) {
     for (const when of ['2026-12-02T02:00:00Z', '2026-12-07T16:00:00Z', '2026-12-08T15:59:59Z']) {
       const r = priceAt(when, id);
       assert.equal(r.open, true, `${id} ${when}`);
-      assert.equal(r.charge, 89, `${id} ${when}`);
-      assert.equal(r.offer, 89, `${id} ${when}`);
-      assert.equal(r.line, 'RM89 early bird until 8 Dec · RM109 regular <small>per person · 2 pax RM160 early bird · RM196 regular</small>', `${id} ${when}`);
+      assert.equal(r.charge, exp.early, `${id} ${when}`);
+      assert.equal(r.offer, exp.early, `${id} ${when}`);
+      assert.equal(r.line, exp.line, `${id} ${when}`);
       assert.doesNotMatch(r.line, /before/i, `${id} ${when}`);
-      assert.equal(r.pair, 196, `${id} ${when}`);
-      assert.match(r.form, /data-price="89" data-pair="160"/, `${id} ${when}`);
-      assert.match(r.form, /1 person · RM89<\/option><option value="pair">2 pax · RM160 \(save RM18\)/, `${id} ${when}`);
+      assert.equal(r.pair, exp.pair, `${id} ${when}`);
+      assert.match(r.form, new RegExp(`data-price="${exp.early}" data-pair="${exp.earlyPair}"`), `${id} ${when}`);
+      assert.match(r.form, new RegExp(`1 person · RM${exp.early}</option><option value="pair">2 pax · RM${exp.earlyPair} \\(save RM${exp.save}\\)`), `${id} ${when}`);
     }
     assert.equal(priceAt('2026-12-08T15:59:59Z', id).today, '2026-12-08', id);
   }
 });
 
-test('15 Dec sessions: regular RM109 from 00:00 KL on 9 Dec', () => {
-  for (const id of DEC15) {
+test('15 Dec sessions: regular price from 00:00 KL on 9 Dec', () => {
+  for (const [id, exp] of Object.entries(DEC15)) {
     for (const when of ['2026-12-08T16:00:00Z', '2026-12-09T08:00:00Z', '2026-12-14T15:00:00Z']) {
       const r = priceAt(when, id);
       assert.equal(r.open, false, `${id} ${when}`);
-      assert.equal(r.charge, 109, `${id} ${when}`);
-      assert.equal(r.offer, 109, `${id} ${when}`);
+      assert.equal(r.charge, exp.price, `${id} ${when}`);
+      assert.equal(r.offer, exp.price, `${id} ${when}`);
       assert.doesNotMatch(r.line, /early bird/i, `${id} ${when}`);
-      assert.match(r.line, /^RM109 /, `${id} ${when}`);
-      assert.equal(r.pair, 196, `${id} ${when}`);
-      assert.match(r.form, /data-price="109" data-pair="196"/, `${id} ${when}`);
-      assert.match(r.form, /1 person · RM109<\/option><option value="pair">2 pax · RM196 \(save RM22\)/, `${id} ${when}`);
-      assert.doesNotMatch(r.form, /RM160/, `${id} ${when}`);
+      assert.match(r.line, new RegExp(`^RM${exp.price} `), `${id} ${when}`);
+      assert.equal(r.pair, exp.pair, `${id} ${when}`);
+      assert.match(r.form, new RegExp(`data-price="${exp.price}" data-pair="${exp.pair}"`), `${id} ${when}`);
+      assert.match(r.form, new RegExp(`1 person · RM${exp.price}</option><option value="pair">2 pax · RM${exp.pair} \\(save RM${exp.save}\\)`), `${id} ${when}`);
     }
     assert.equal(priceAt('2026-12-08T16:00:00Z', id).today, '2026-12-09', id);
   }

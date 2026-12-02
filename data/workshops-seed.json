@@ -789,10 +789,10 @@
         "format": "acrylic-canvas",
         "theme": "Ornament",
         "room": "l2-front",
-        "price": 109,
-        "pair_price": 196,
+        "price": 99,
+        "pair_price": 188,
         "pair_word": "2 pax",
-        "early_price": 89,
+        "early_price": 85,
         "early_pair_price": 160,
         "early_until": "2026-12-08"
       },
@@ -804,10 +804,10 @@
         "theme": "Christmas Tree",
         "room": "l2-front",
         "price": 109,
-        "pair_price": 196,
+        "pair_price": 208,
         "pair_word": "2 pax",
         "early_price": 89,
-        "early_pair_price": 160,
+        "early_pair_price": 168,
         "early_until": "2026-12-08"
       },
       {
