@@ -50,7 +50,9 @@ test('sessions feed keeps checkout prices in ringgit', () => {
   expectSession('textured-canvas-2026-12-06-1000', { theme: 'Floral Impasto', price: 89, pair_price: 168 });
   expectSession('textured-canvas-2026-12-06-1500', { price: 89 });
   expectSession('watercolour-botanicals-2026-12-01-1500', { price: 80 });
-  expectSession('bake-lab-2026-12-16-1500', { price: 85 });
+  // Brownies moved from Wed 16 Dec to Thu 17 Dec 3-5pm (sheet prices, David 2 Dec).
+  assert.equal(byId['bake-lab-2026-12-16-1500'], undefined);
+  expectSession('bake-lab-2026-12-17-1500', { theme: 'Brownies', time: '15:00', end: '17:00' });
   // December posters (Sabrina and Alysha) and the Book & Dine links: ids are the event page slugs.
   const posters = {
     'glow-canvas-2026-12-01-1900': ['Galaxy Night Glow', 89],
@@ -88,6 +90,7 @@ test('sessions feed keeps checkout prices in ringgit', () => {
     'acrylic-canvas-2026-12-16-1500': [97, 184, 115, 220, '2026-12-10'],
     'acrylic-canvas-2026-12-16-1900': [85, 160, 99, 188, '2026-12-10'],
     'bake-lab-2026-12-17-1000': [120, 230, 140, 270, '2026-12-11'],
+    'bake-lab-2026-12-17-1500': [150, 290, 180, 350, '2026-12-11'],
   };
   for (const [id, [early, earlyPair, price, pair, until]] of Object.entries(dual)) {
     expectSession(id, {
@@ -127,8 +130,7 @@ test('type pages list the next dates with one price and WhatsApp', () => {
   assert.match(bake, /<span class="amt">RM120 early bird until 5 Dec · RM140 regular/);
   assert.match(bake, /<span class="amt">RM150 early bird until 7 Dec · RM180 regular/);
   assert.match(bake, /Brownies/);
-  assert.match(bake, /Cakepop/);
-  assert.match(bake, /Ask us on WhatsApp/);
+  assert.doesNotMatch(bake, /Cakepop/);
   assert.doesNotMatch(bake, />Bread</);
   assert.doesNotMatch(bake, /Specialty bakes/);
 
@@ -141,6 +143,19 @@ test('type pages list the next dates with one price and WhatsApp', () => {
   assert.match(cupcake, /Book &amp; Dine/);
   assert.match(cupcake, /https:\/\/event\.masterartist\.co\/bake-lab-2026-12-17-1000\?utm_source=masterartist\.co&amp;utm_medium=website&amp;utm_campaign=bake-lab/);
   assert.match(cupcake, /"price": 120/);
+  // Brownies, same day 3-5pm: WhatsApp form and schema use today's early bird (until 11 Dec).
+  assert.doesNotMatch(cupcake, /Cakepop/);
+  assert.match(cupcake, /data-session="bake-lab-2026-12-17-1500"/);
+  assert.match(cupcake, /data-price="150" data-pair="290" data-pair-label="2 pax" data-booking="whatsapp"/);
+  assert.match(cupcake, /<option value="single">1 person · RM150<\/option><option value="pair">2 pax · RM290 \(save RM10\)<\/option>/);
+  assert.match(cupcake, /<b data-total>RM150<\/b>/);
+  assert.match(cupcake, /RM150 early bird until 11 Dec · RM180 regular/);
+  assert.match(cupcake, /2 pax RM290 early bird · RM350 regular/);
+  assert.match(cupcake, /"name": "Bake Lab · Brownies"/);
+  assert.match(cupcake, /"startDate": "2026-12-17T15:00:00\+08:00"/);
+  assert.match(cupcake, /"endDate": "2026-12-17T17:00:00\+08:00"/);
+  assert.match(cupcake, /"price": 150/);
+  assert.match(cupcake, /"price": 180/);
   const tree = read('workshops/watercolour-botanicals/2026-12-03/index.html');
   assert.match(tree, /data-session="watercolour-botanicals-2026-12-03-1900"/);
   assert.match(tree, /data-price="80"/);
@@ -169,6 +184,9 @@ test('type pages list the next dates with one price and WhatsApp', () => {
   assert.match(beary, /data-session="acrylic-canvas-2026-12-16-1500"/);
   assert.match(beary, /data-price="97"/);
 
+  const movedBrownies = read('workshops/bake-lab/2026-12-16/index.html');
+  assert.match(movedBrownies, /url=\/workshops\/bake-lab\/2026-12-17\/#t1500/);
+  assert.match(movedBrownies, /noindex/);
   const movedSlime = read('workshops/kids-slime/2026-12-17/index.html');
   assert.match(movedSlime, /url=\/workshops\/bake-lab\/2026-12-17\/#t1000/);
   assert.match(movedSlime, /noindex/);
@@ -231,5 +249,6 @@ test('painting and kids pages, and the classes link both ways', () => {
   assert.match(sitemap, /https:\/\/masterartist\.co\/workshops\/kids\//);
   assert.doesNotMatch(sitemap, /textured-canvas\/2026-11-26\//);
   assert.doesNotMatch(sitemap, /workshops\/kids-slime\/2026-12-17\//);
+  assert.doesNotMatch(sitemap, /workshops\/bake-lab\/2026-12-16\//);
   assert.equal(fs.existsSync(path.join(root, '.github/workflows/schedule.yml')), false);
 });
