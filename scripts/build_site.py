@@ -2787,6 +2787,8 @@ PAST_SESSION_REDIRECTS = {
     'workshops/textured-canvas/2026-11-26/index.html': '/workshops/textured-canvas/',
     # Thu 17 Dec 10am Kids Christmas Slime was cancelled and replaced by Bake Lab cupcakes.
     'workshops/kids-slime/2026-12-17/index.html': '/workshops/bake-lab/2026-12-17/#t1000',
+    # Wed 16 Dec 3pm Brownies moved to Thu 17 Dec 3-5pm (the Wednesday slot is closed).
+    'workshops/bake-lab/2026-12-16/index.html': '/workshops/bake-lab/2026-12-17/#t1500',
 }
 
 

@@ -823,15 +823,6 @@
         "date": "2026-12-16",
         "time": "15:00",
         "end": "17:00",
-        "format": "bake-lab",
-        "theme": "Brownies",
-        "room": "l1-kitchen",
-        "price": 85
-      },
-      {
-        "date": "2026-12-16",
-        "time": "15:00",
-        "end": "17:00",
         "format": "acrylic-canvas",
         "theme": "Beary Christmas Tree",
         "summary": "A pipe cleaner Christmas craft: make a Beary Christmas Tree to take home. A drink and all materials included.",
@@ -873,6 +864,20 @@
         "pair_price": 270,
         "pair_word": "2 pax",
         "early_pair_price": 230
+      },
+      {
+        "date": "2026-12-17",
+        "time": "15:00",
+        "end": "17:00",
+        "format": "bake-lab",
+        "theme": "Brownies",
+        "room": "l1-kitchen",
+        "price": 180,
+        "early_price": 150,
+        "early_until": "2026-12-11",
+        "pair_price": 350,
+        "pair_word": "2 pax",
+        "early_pair_price": 290
       },
       {
         "date": "2026-12-17",

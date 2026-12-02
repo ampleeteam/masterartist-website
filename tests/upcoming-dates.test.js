@@ -42,7 +42,11 @@ test('sessions feed keeps checkout prices in ringgit', () => {
   assert.equal(byId['textured-canvas-2026-12-06-1000'].pair_price, 168);
   assert.equal(byId['textured-canvas-2026-12-06-1500'].price, 89);
   assert.equal(byId['watercolour-botanicals-2026-12-01-1500'].price, 80);
-  assert.equal(byId['bake-lab-2026-12-16-1500'].price, 85);
+  // Brownies moved from Wed 16 Dec to Thu 17 Dec 3-5pm (sheet prices, David 2 Dec).
+  assert.equal(byId['bake-lab-2026-12-16-1500'], undefined);
+  assert.equal(byId['bake-lab-2026-12-17-1500'].theme, 'Brownies');
+  assert.equal(byId['bake-lab-2026-12-17-1500'].time, '15:00');
+  assert.equal(byId['bake-lab-2026-12-17-1500'].end, '17:00');
   // December posters (Sabrina and Alysha) and the Book & Dine links: ids are the event page slugs.
   const posters = {
     'glow-canvas-2026-12-01-1900': ['Galaxy Night Glow', 89],
@@ -84,6 +88,7 @@ test('sessions feed keeps checkout prices in ringgit', () => {
     'acrylic-canvas-2026-12-16-1500': [97, 184, 115, 220, '2026-12-10'],
     'acrylic-canvas-2026-12-16-1900': [85, 160, 99, 188, '2026-12-10'],
     'bake-lab-2026-12-17-1000': [120, 230, 140, 270, '2026-12-11'],
+    'bake-lab-2026-12-17-1500': [150, 290, 180, 350, '2026-12-11'],
   };
   for (const [id, [early, earlyPair, price, pair, until]] of Object.entries(dual)) {
     assert.equal(byId[id].early_price, early, id);
@@ -168,6 +173,9 @@ test('type pages list the next dates with one price and WhatsApp', () => {
   assert.match(beary, /data-session="acrylic-canvas-2026-12-16-1500"/);
   assert.match(beary, /data-price="97"/);
 
+  const movedBrownies = read('workshops/bake-lab/2026-12-16/index.html');
+  assert.match(movedBrownies, /url=\/workshops\/bake-lab\/2026-12-17\/#t1500/);
+  assert.match(movedBrownies, /noindex/);
   const movedSlime = read('workshops/kids-slime/2026-12-17/index.html');
   assert.match(movedSlime, /url=\/workshops\/bake-lab\/2026-12-17\/#t1000/);
   assert.match(movedSlime, /noindex/);
@@ -226,5 +234,6 @@ test('painting and kids pages, and the classes link both ways', () => {
   assert.match(sitemap, /https:\/\/masterartist\.co\/workshops\/kids\//);
   assert.doesNotMatch(sitemap, /textured-canvas\/2026-11-26\//);
   assert.doesNotMatch(sitemap, /workshops\/kids-slime\/2026-12-17\//);
+  assert.doesNotMatch(sitemap, /workshops\/bake-lab\/2026-12-16\//);
   assert.equal(fs.existsSync(path.join(root, '.github/workflows/schedule.yml')), false);
 });
