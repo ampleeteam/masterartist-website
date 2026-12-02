@@ -279,13 +279,24 @@ def charge_price(s):
     return s.get('price')
 
 
+def charge_pair_price(s):
+    """The 2 pax total charged today. Early bird pair price through early_until, then pair_price."""
+    if early_bird_open(s) and s.get('early_pair_price'):
+        return s['early_pair_price']
+    return s.get('pair_price')
+
+
 def dual_price_text(s):
     """'RM120 early bird until 11 Dec · RM140 regular' while the early price applies (11 Dec included)."""
     early = f"{rm(s['early_price'])} early bird"
     if s.get('early_until'):
         day = dt.date.fromisoformat(s['early_until'])
         early += f" until {day.day} {day.strftime('%b')}"
-    return f"{early} · {rm(s['price'])} regular"
+    text = f"{early} · {rm(s['price'])} regular"
+    if s.get('pair_word') and s.get('pair_price') and s.get('early_pair_price'):
+        text += (f" <small>per person · {e(s['pair_word'])} {rm(s['early_pair_price'])} early bird"
+                 f" · {rm(s['pair_price'])} regular</small>")
+    return text
 
 
 def shown_price_html(s):
@@ -316,6 +327,20 @@ def session_offers(s, url):
     avail = 'https://schema.org/SoldOut' if s['seats_left'] == 0 else 'https://schema.org/InStock'
     page = SITE['url'] + url
     return {'@type': 'Offer', 'price': amount, 'priceCurrency': 'MYR', 'url': page, 'availability': avail}
+
+
+def session_offer_list(s, url):
+    """What Event.offers carries. While the early price is open and has a last day: an early Offer that
+    ends on early_until and a regular Offer that starts the next day, as the page shows both prices.
+    Otherwise the single Offer from session_offers."""
+    offer = session_offers(s, url)
+    s = listed(s)
+    if offer and early_bird_open(s) and s.get('early_until') and s.get('price'):
+        last = dt.date.fromisoformat(s['early_until'])
+        nxt = last + dt.timedelta(days=1)
+        return [dict(offer, name='Early bird', validThrough=f"{last.isoformat()}T23:59:59+08:00"),
+                dict(offer, name='Regular price', price=s['price'], validFrom=f"{nxt.isoformat()}T00:00:00+08:00")]
+    return offer
 
 
 def wa_trial(p):
@@ -522,15 +547,15 @@ def BookingEmbed(s):
   {WhatsAppButton(wa_studio(s), 'studio', 'Ask us on WhatsApp first', cls='btn ghost block', fmt=s['format'], session=s['id'])}
 </div>'''
     dine = WS['addons']['dine']
-    # One seat at today's price: the early price through early_until, then the regular price.
-    seat = charge_price(s)
+    # The form's ticket options, total and WhatsApp message use the price charged today (early bird while it is open).
+    s = dict(s, price=charge_price(s), pair_price=charge_pair_price(s))
     if s.get('pair_price') and s.get('pair_word'):
-        save = 2 * seat - s['pair_price']
+        save = 2 * s['price'] - s['pair_price']
         pair_label = f"{s['pair_word']} · {rm(s['pair_price'])}" + (f" (save {rm(save)})" if save else '')
-        pair_opt = (f'<div><label for="tk">Ticket</label><select id="tk" name="ticket"><option value="single">1 person · {rm(seat)}</option>'
+        pair_opt = (f'<div><label for="tk">Ticket</label><select id="tk" name="ticket"><option value="single">1 person · {rm(s["price"])}</option>'
                     f'<option value="pair">{e(pair_label)}</option></select></div>')
     elif s.get('pair_price'):
-        pair_opt = (f'<div><label for="tk">Ticket</label><select id="tk" name="ticket"><option value="single">Single · {rm(seat)}</option>'
+        pair_opt = (f'<div><label for="tk">Ticket</label><select id="tk" name="ticket"><option value="single">Single · {rm(s["price"])}</option>'
                     f'<option value="pair">Pair · {rm(s["pair_price"])}</option></select></div>')
     else:
         pair_opt = '<input type="hidden" name="ticket" value="single">'
@@ -550,7 +575,7 @@ def BookingEmbed(s):
     full_name = f"{s['theme']} ({s['name']})" if s.get('theme') else s['name']
     pair_attr = f' data-pair-label="{e(s["pair_word"])}"' if s.get('pair_word') else ''
     return f'''<form class="booking v-studio" data-session="{e(s['id'])}" data-format="{e(s['format'])}" data-name="{e(full_name)}" data-when="{e(when)}"
-  data-price="{seat or 0}" data-pair="{s.get('pair_price') or 0}"{pair_attr} data-booking="whatsapp" data-unit="{msg_unit}" data-dine-url="{e(dine.get('order_url') or '')}"
+  data-price="{s['price'] or 0}" data-pair="{s.get('pair_price') or 0}"{pair_attr} data-booking="whatsapp" data-unit="{msg_unit}" data-dine-url="{e(dine.get('order_url') or '')}"
   data-date="{s['date']}" data-cap="{s.get('cap') or ''}">
   <h2 class="h3">Book {e(s.get('theme') or s['name'])}</h2>
   <p class="book-for">{e(s['name']) + ' · ' if s.get('theme') else ''}{e(when)}</p>
@@ -569,9 +594,9 @@ def BookingEmbed(s):
   </div>
   {ConsentFields(consent_kind(s))}
   {NEWS_OPTIN}
-  <div class="total"><span>Total</span><b data-total>{rm(seat)}</b></div>
+  <div class="total"><span>Total</span><b data-total>{rm(s['price'])}</b></div>
   <p class="err" role="alert" hidden></p>
-  {f'<button class="btn block" type="submit">Pay <span data-total>{rm(seat)}</span> and book</button>'
+  {f'<button class="btn block" type="submit">Pay <span data-total>{rm(s["price"])}</span> and book</button>'
    f'<p class="note">Secure payment by card, FPX online banking or e-wallet. Your seat is booked as soon as you pay; see the policies below.</p>'
    if PAY else
    f'<button class="btn wa block" type="submit">{WA_ICON}<span>Book on WhatsApp</span></button>'
@@ -1556,7 +1581,7 @@ def event_ld(s, url):
              'eventStatus': 'https://schema.org/EventScheduled', 'eventAttendanceMode': 'https://schema.org/OfflineEventAttendanceMode',
              'location': loc, 'image': [SITE['url'] + '/' + PHOTOS[s['format']][0]] if s['format'] in PHOTOS and s['format'] not in STAND_INS else [],
              'organizer': {'@type': 'Organization', 'name': SITE['name'], 'url': SITE['url']}}
-    offers = session_offers(s, url)
+    offers = session_offer_list(s, url)
     if offers:
         event['offers'] = offers
     return event
@@ -1950,7 +1975,7 @@ def build_programme(p):
 def build_sessions_feed():
     """/assets/sessions.json: the public sessions only, for the create-checkout function (prices and caps are
     read server-side from here) and the admin Bookings list. data/ itself stays off the public site."""
-    keep = ('id', 'format', 'date', 'day', 'time', 'end', 'name', 'theme', 'cap', 'cap_unit', 'price', 'early_price', 'early_until', 'pair_price', 'price_unit', 'public', 'type')
+    keep = ('id', 'format', 'date', 'day', 'time', 'end', 'name', 'theme', 'cap', 'cap_unit', 'price', 'early_price', 'early_until', 'early_pair_price', 'pair_price', 'price_unit', 'public', 'type')
     # Confirm dates have no sheet price. Leave them out of the checkout feed so a
     # missing price cannot be charged as RM0 (unit_amount is price × 100 sen).
     priced = [s for s in PUB if isinstance(s.get('price'), (int, float)) and s['price'] > 0]

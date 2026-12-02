@@ -35,7 +35,7 @@ test('early bird shows before the cutoff day', () => {
     assert.equal(r.open, true, when);
     assert.equal(r.charge, 120, when);
     assert.equal(r.offer, 120, when);
-    assert.equal(r.line, 'RM120 early bird until 11 Dec · RM140 regular', when);
+    assert.equal(r.line, 'RM120 early bird until 11 Dec · RM140 regular <small>per person · 2 pax RM230 early bird · RM270 regular</small>', when);
   }
 });
 
@@ -46,7 +46,7 @@ test('early bird still applies all of early_until in Kuala Lumpur (inclusive)', 
     assert.equal(r.open, true, when);
     assert.equal(r.charge, 120, when);
     assert.equal(r.offer, 120, when);
-    assert.equal(r.line, 'RM120 early bird until 11 Dec · RM140 regular', when);
+    assert.equal(r.line, 'RM120 early bird until 11 Dec · RM140 regular <small>per person · 2 pax RM230 early bird · RM270 regular</small>', when);
   }
 });
 
@@ -57,14 +57,14 @@ test('regular price from 00:00 KL the day after early_until', () => {
     assert.equal(r.open, false, when);
     assert.equal(r.charge, 140, when);
     assert.equal(r.offer, 140, when);
-    assert.equal(r.line, 'RM140', when);
+    assert.equal(r.line, 'RM140 <small>per person · 2 pax RM270 (save RM10)</small>', when);
     assert.doesNotMatch(r.line, /early bird/i, when);
   }
 });
 
 // 15 Dec Ornament (acrylic) and Christmas Tree (textured): RM89 early bird through
 // 8 Dec in Kuala Lumpur, RM109 from 00:00 KL on 9 Dec. Both book on the WhatsApp form.
-// The listed 2 pax price stays RM160 in both periods; it does not switch to RM196 by itself.
+// The 2 pax price follows the same switch: RM160 early bird, RM196 regular (the ads' copy).
 const DEC15 = ['acrylic-canvas-2026-12-15-1500', 'textured-canvas-2026-12-15-1900'];
 
 test('15 Dec sessions: early bird RM89 up to and including 8 Dec KL', () => {
@@ -74,9 +74,9 @@ test('15 Dec sessions: early bird RM89 up to and including 8 Dec KL', () => {
       assert.equal(r.open, true, `${id} ${when}`);
       assert.equal(r.charge, 89, `${id} ${when}`);
       assert.equal(r.offer, 89, `${id} ${when}`);
-      assert.equal(r.line, 'RM89 early bird until 8 Dec · RM109 regular', `${id} ${when}`);
+      assert.equal(r.line, 'RM89 early bird until 8 Dec · RM109 regular <small>per person · 2 pax RM160 early bird · RM196 regular</small>', `${id} ${when}`);
       assert.doesNotMatch(r.line, /before/i, `${id} ${when}`);
-      assert.equal(r.pair, 160, `${id} ${when}`);
+      assert.equal(r.pair, 196, `${id} ${when}`);
       assert.match(r.form, /data-price="89" data-pair="160"/, `${id} ${when}`);
       assert.match(r.form, /1 person · RM89<\/option><option value="pair">2 pax · RM160 \(save RM18\)/, `${id} ${when}`);
     }
@@ -93,10 +93,10 @@ test('15 Dec sessions: regular RM109 from 00:00 KL on 9 Dec', () => {
       assert.equal(r.offer, 109, `${id} ${when}`);
       assert.doesNotMatch(r.line, /early bird/i, `${id} ${when}`);
       assert.match(r.line, /^RM109 /, `${id} ${when}`);
-      assert.equal(r.pair, 160, `${id} ${when}`);
-      assert.match(r.form, /data-price="109" data-pair="160"/, `${id} ${when}`);
-      assert.match(r.form, /1 person · RM109<\/option>/, `${id} ${when}`);
-      assert.doesNotMatch(r.form, /RM196/, `${id} ${when}`);
+      assert.equal(r.pair, 196, `${id} ${when}`);
+      assert.match(r.form, /data-price="109" data-pair="196"/, `${id} ${when}`);
+      assert.match(r.form, /1 person · RM109<\/option><option value="pair">2 pax · RM196 \(save RM22\)/, `${id} ${when}`);
+      assert.doesNotMatch(r.form, /RM160/, `${id} ${when}`);
     }
     assert.equal(priceAt('2026-12-08T16:00:00Z', id).today, '2026-12-09', id);
   }
