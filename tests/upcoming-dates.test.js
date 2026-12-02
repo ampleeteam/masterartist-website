@@ -72,6 +72,7 @@ test('sessions feed keeps checkout prices in ringgit', () => {
   assert.equal(byId['bake-lab-2026-12-17-1000'].cap, 20);
   assert.equal(byId['bake-lab-2026-12-17-1000'].early_price, 120);
   assert.equal(byId['bake-lab-2026-12-17-1000'].early_until, '2026-12-11');
+  assert.equal(byId['acrylic-canvas-2026-12-10-1000'].pair_price, 160);
   assert.equal(byId['acrylic-canvas-2026-12-04-1400'].end, '16:00');
   assert.equal(byId['kids-2026-12-08-1000'], undefined);
   assert.equal(byId['kids-2026-12-09-1500'], undefined);
