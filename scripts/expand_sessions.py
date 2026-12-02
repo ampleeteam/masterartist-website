@@ -241,8 +241,15 @@ def expand(seed, themes, bookings, holidays, today, days):
         if s.get('price_step') is not None:
             if s['price_step'] != PRICE_STEP:
                 raise SystemExit(f"{sid}: price_step must be {PRICE_STEP!r} (got {s['price_step']!r})")
-            if not (s.get('early_price') and s.get('price')):
-                raise SystemExit(f"{sid}: price_step needs a price and an early_price")
+            if not s.get('price'):
+                raise SystemExit(f"{sid}: price_step needs a price")
+            if not s.get('early_price'):
+                raise SystemExit(f"{sid}: price_step needs an early_price")
+            # A pair price without an early pair price would charge two different amounts: this page
+            # would fall back to the standard pair price, and the CRM (create-checkout) would charge
+            # 2 × early_price. Fail here so they stay in step (masterartist-crm#56).
+            if s.get('pair_price') and not s.get('early_pair_price'):
+                raise SystemExit(f"{sid}: price_step with a pair_price needs an early_pair_price")
             s.setdefault('standard_price', s['price'] - STEP_OFF)
             if s.get('pair_price'):
                 s.setdefault('standard_pair_price', s['pair_price'] - 2 * STEP_OFF)

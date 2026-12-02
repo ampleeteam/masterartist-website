@@ -126,8 +126,25 @@ test('expand: price_step fills standard prices (minus RM10, pair minus RM20) and
 test('expand: a row may set its own standard prices; bad values fail loudly', () => {
   assert.equal(expandWith({ ...ROW, standard_price: 175, standard_pair_price: 340 }, '2026-12-02').standard_price, 175);
   assert.match(expandWith({ ...ROW, price_step: 'minus_20' }, '2026-12-02').error, /price_step must be/);
-  assert.match(expandWith({ ...ROW, early_price: null }, '2026-12-02').error, /needs a price and an early_price/);
+  assert.match(expandWith({ ...ROW, early_price: null }, '2026-12-02').error, /needs an early_price/);
   assert.match(expandWith({ ...ROW, standard_price: 140 }, '2026-12-02').error, /standard_price 140/);
+});
+
+test('expand: price_step fails if price is missing', () => {
+  // confirm: true is how a dated row is stored when the sheet has no price yet.
+  assert.match(expandWith({ ...ROW, confirm: true }, '2026-12-02').error, /needs a price/);
+});
+
+test('expand: price_step with a pair_price fails if early_pair_price is missing', () => {
+  // Without this, the page would fall back to the standard pair price and the CRM would charge 2 × early_price (crm#56).
+  assert.match(expandWith({ ...ROW, early_pair_price: null }, '2026-12-02').error, /needs an early_pair_price/);
+  const noPair = expandWith({ date: '2027-01-07', time: '15:00', end: '17:00', format: 'bake-lab', theme: 'Test Bake',
+    price: 180, early_price: 150, price_step: 'after_early_minus_10' }, '2026-12-02');
+  assert.equal(noPair.error, undefined);
+  assert.equal(noPair.pair_price, null);
+  assert.equal(noPair.early_pair_price, null);
+  assert.equal(noPair.standard_pair_price, null);
+  assert.equal(noPair.standard_price, 170);
 });
 
 test('sessions.json carries the price_step fields', () => {
