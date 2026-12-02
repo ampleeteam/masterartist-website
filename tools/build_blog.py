@@ -7,7 +7,8 @@ page template, writes the index at blog/index.html, and adds both to sitemap.xml
 Search engines and AI crawlers can then read each post without running
 JavaScript. Run from the repository root:  python3 tools/build_blog.py
 """
-import html, json, pathlib, re, subprocess, sys, urllib.request
+import datetime as dt, html, json, pathlib, re, subprocess, sys, urllib.request
+from zoneinfo import ZoneInfo
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SITE = 'https://masterartist.co'
@@ -28,7 +29,15 @@ ALLOWED_ATTRS = {'a': ['href', 'title', 'rel', 'target'], 'img': ['src', 'alt', 
 # Stored posts sometimes call the baking "plant-based". The database is left as it is;
 # this only changes the HTML we write. Longer phrases first, so a leftover adjective
 # does not turn "plant-based restaurant" into "baking restaurant".
+def _baker(match):
+    """'vegan baker' -> 'baker', keeping a capital when the phrase itself is capitalised."""
+    return 'Baker' if match.group(0)[:1].isupper() else 'baker'
+
+
 SCRUB_RULES = [
+    (re.compile(r'vegan baker', re.I), _baker),
+    (re.compile(r'vegan-friendly', re.I), ''),
+    (re.compile(r'\bvegan\b', re.I), ''),
     (re.compile(r'plant-based%20', re.I), ''),
     (re.compile(r'Plant-based Baking Course'), 'Baking Course'),
     (re.compile(r'Plant-based Bake Lab'), 'Bake Lab'),
@@ -74,13 +83,78 @@ def scrub_post(post):
     return out
 
 
+def faq_items(body):
+    """Questions and answers under the visible 'Frequently asked questions' heading.
+
+    The FAQPage JSON-LD is built from this, so the schema text is the paragraph text.
+    """
+    match = re.search(r'<h2>Frequently asked questions</h2>(.*)', body or '', re.S)
+    if not match:
+        return []
+    section = re.split(r'<h2\b', match.group(1), maxsplit=1)[0]
+    items = []
+    for question, answer in re.findall(r'<h3>(.*?)</h3>\s*<p>(.*?)</p>', section, re.S):
+        q = html.unescape(re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', '', question))).strip()
+        a = html.unescape(re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', '', answer))).strip()
+        if q and a:
+            items.append((q, a))
+    return items
+
+
 def mentions_banned(post):
     blob = ' '.join(str(post.get(key) or '') for key in ('title', 'excerpt', 'seo_description', 'body_html', 'cover_alt', 'author'))
-    return bool(re.search(r'plant[-\s]based', blob, re.I))
+    return bool(re.search(r'plant[-\s]based|\bvegan\b', blob, re.I))
 
 
 def esc(s):
     return html.escape(str(s or ''), quote=True)
+
+
+def natural_prefixes(title):
+    """Clauses of a title, longest first, not including the title itself."""
+    found = []
+    for sep in (': ', ', ', ' — ', ' – '):
+        start = 0
+        while True:
+            i = title.find(sep, start)
+            if i == -1:
+                break
+            text = title[:i].strip(' :—–,')
+            if text and text != title and text not in found:
+                found.append(text)
+            start = i + len(sep)
+    found.sort(key=len, reverse=True)
+    return found
+
+
+def document_title(title, limit=60):
+    """The <title> for a post. Keeps the article title, and the brand when it still fits."""
+    suffix = ' — Master Artist'
+    title = ' '.join(str(title or '').split())
+    if len(title) + len(suffix) <= limit:
+        result = title + suffix
+    elif len(title) <= limit:
+        result = title
+    else:
+        result = ''
+        prefixes = natural_prefixes(title)
+        for prefix in prefixes:
+            if len(prefix) + len(suffix) <= limit:
+                result = prefix + suffix
+                break
+        if not result:
+            for prefix in prefixes:
+                if len(prefix) <= limit:
+                    result = prefix
+                    break
+        if not result:
+            cut = title[:limit].rstrip()
+            if ' ' in cut:
+                cut = cut.rsplit(' ', 1)[0]
+            result = cut.rstrip(' :—–,')
+    if len(result) > limit:
+        raise SystemExit(f'blog title is {len(result)} characters: {result}')
+    return result
 
 
 def fetch_posts():
@@ -108,6 +182,52 @@ def abs_url(u):
     if not u:
         return ''
     return u if re.match(r'^https?://', u) else SITE + '/' + u.lstrip('/')
+
+
+# Old stub filenames, and where each one now goes. visit.html lands on the
+# visit section of /about/. Other old hashes (#piano, #vocal, #trial) are dropped.
+LEGACY_STUBS = {
+    'art': '/classes/',
+    'gallery': '/showcase/',
+    'media': '/classes/teen-photo-video/',
+    'music': '/classes/voice/',
+    'orchestra': '/classes/voice/',
+    'pricing': '/prices/',
+    'visit': '/about/#visit',
+}
+
+
+def rewrite_shadow_hrefs(doc):
+    """Point links at the directory URL. The .html stubs that used to shadow those directories are not written."""
+    doc = re.sub(
+        r'(https://masterartist\.co)?/(workshops|about|privacy|terms|blog)\.html\b',
+        lambda m: f'{m.group(1) or ""}/{m.group(2)}/',
+        doc)
+    return re.sub(
+        r'(https://masterartist\.co)?(/blog/[a-z0-9]+(?:-[a-z0-9]+)*)\.html\b',
+        lambda m: f'{m.group(1) or ""}{m.group(2)}/',
+        doc)
+
+
+def rewrite_legacy_hrefs(doc):
+    """Clean destinations for the Moved stubs, and the retired 25 Nov session.
+
+    Stored posts in Supabase still use some of the old hrefs. This only changes
+    the HTML we write. Nothing is written back to the database.
+    """
+    doc = rewrite_shadow_hrefs(doc)
+    doc = doc.replace('/workshops/textured-canvas/2026-11-25/', '/workshops/textured-canvas/')
+
+    def stub(m):
+        dest = LEGACY_STUBS[m.group(2)]
+        origin = m.group(1) or ''
+        # Old in-page hashes (#piano, #vocal, #trial) belong to the retired files.
+        return origin + dest
+
+    return re.sub(
+        r'(https://masterartist\.co)?/(art|gallery|media|music|orchestra|pricing|visit)\.html(#[A-Za-z0-9_-]*)?',
+        stub,
+        doc)
 
 
 def card(p):
@@ -153,7 +273,7 @@ def build(template, p, others):
         {'@type': 'ListItem', 'position': 3, 'name': title, 'item': url}]}
 
     doc = template
-    doc = re.sub(r'<title>.*?</title>', f'<title>{esc(title)} — Master Artist</title>', doc, 1, re.S)
+    doc = re.sub(r'<title>.*?</title>', f'<title>{esc(document_title(title))}</title>', doc, 1, re.S)
     doc = re.sub(r'<meta name="description" content="[^"]*">', f'<meta name="description" content="{esc(desc)}">', doc, 1)
     doc = re.sub(r'<link rel="canonical" href="[^"]*">', f'<link rel="canonical" href="{url}">', doc, 1)
     doc = re.sub(r'<meta property="og:title" content="[^"]*">', f'<meta property="og:title" content="{esc(title)}">', doc, 1)
@@ -169,8 +289,24 @@ def build(template, p, others):
         doc = re.sub(r'<meta name="twitter:image" content="[^"]*">', f'<meta name="twitter:image" content="{img}">', doc, 1)
     # drop the template's own breadcrumb schema, add the article's
     doc = re.sub(r'<script type="application/ld\+json">\s*\{\s*"@context": "https://schema.org",\s*"@type": "BreadcrumbList".*?</script>', '', doc, 1, re.S)
-    doc = doc.replace('</head>', '<script type="application/ld+json">' + json.dumps(schema, ensure_ascii=False) + '</script>\n'
-                      '<script type="application/ld+json">' + json.dumps(crumbs, ensure_ascii=False) + '</script>\n</head>', 1)
+    head_ld = ('<script type="application/ld+json">' + json.dumps(schema, ensure_ascii=False) + '</script>\n'
+               '<script type="application/ld+json">' + json.dumps(crumbs, ensure_ascii=False) + '</script>\n')
+    if p.get('faq_page'):
+        items = faq_items(body)
+        if not 3 <= len(items) <= 5:
+            sys.exit(f'{slug}: FAQPage needs 3 to 5 questions, found {len(items)}')
+        for question, answer in items:
+            count = len(re.findall(r"[A-Za-z0-9’']+", answer))
+            if not 40 <= count <= 60:
+                sys.exit(f'{slug}: FAQ answer is {count} words: {question}')
+        faq_schema = {
+            '@context': 'https://schema.org', '@type': 'FAQPage',
+            'mainEntity': [{
+                '@type': 'Question', 'name': question,
+                'acceptedAnswer': {'@type': 'Answer', 'text': answer},
+            } for question, answer in items]}
+        head_ld += '<script type="application/ld+json">' + json.dumps(faq_schema, ensure_ascii=False) + '</script>\n'
+    doc = doc.replace('</head>', head_ld + '</head>', 1)
     # content — ids are renamed so site.js doesn't try to load the post again
     doc = doc.replace('<span id="postCrumb">Article</span>', f'<span>{esc(title)}</span>', 1)
     doc = doc.replace('<h1 id="postTitle">Loading…</h1>', f'<h1>{esc(title)}</h1>', 1)
@@ -179,8 +315,7 @@ def build(template, p, others):
     more = ''.join(card(o) for o in others[:3])
     doc = doc.replace('<section id="morePosts" class="alt" hidden>', '<section id="morePosts" class="alt"' + ('' if more else ' hidden') + '>', 1)
     doc = doc.replace('<div class="blog-grid" id="moreGrid"></div>', f'<div class="blog-grid">{more}</div>', 1)
-    doc = doc.replace('href="/blog.html"', 'href="/blog/"')
-    doc = doc.replace(SITE + '/blog.html', SITE + '/blog/')
+    doc = rewrite_legacy_hrefs(doc)
     published = p.get('published_at') or ''
     modified = p.get('updated_at') or published
     if published and 'article:published_time' not in doc:
@@ -194,9 +329,36 @@ def build(template, p, others):
     return doc
 
 
+def kl_today():
+    """Calendar date in the studio's timezone."""
+    return dt.datetime.now(ZoneInfo('Asia/Kuala_Lumpur')).date()
+
+
+def drop_past_dated_sessions(xml, today=None):
+    """Drop /workshops/<format>/<yyyy-mm-dd>/ sitemap entries whose date is before today in KL time.
+
+    Matches build_site.past_session(): compare the URL date, not the session end time.
+    The hourly blog job rewrites sitemap.xml and would otherwise keep yesterday's URLs
+    when the nightly session roll has not run.
+    """
+    if today is None:
+        today = kl_today()
+    pat = re.compile(
+        r'\s*<url>\s*<loc>https://masterartist\.co/workshops/[^/]+/(\d{4}-\d{2}-\d{2})/</loc>.*?</url>',
+        re.S,
+    )
+    def keep(m):
+        try:
+            day = dt.date.fromisoformat(m.group(1))
+        except ValueError:
+            return m.group(0)
+        return '' if day < today else m.group(0)
+    return pat.sub(keep, xml)
+
+
 def update_sitemap(posts):
     path = ROOT / 'sitemap.xml'
-    xml = path.read_text()
+    xml = drop_past_dated_sessions(path.read_text())
     xml = re.sub(r'\s*<url>\s*<loc>https://masterartist\.co/blog(?:\.html|/[^<]*)</loc>.*?</url>', '', xml, flags=re.S)
     today = posts[0].get('updated_at') or posts[0].get('published_at') or '' if posts else ''
     entries = (f'\n  <url>\n    <loc>{SITE}/blog/</loc>\n    <lastmod>{today[:10]}</lastmod>\n'
@@ -268,17 +430,6 @@ def merge_posts(remote, local):
     return sorted(by_slug.values(), key=lambda p: p.get('published_at') or '', reverse=True)
 
 
-def redirect_page(target):
-    url = SITE + target
-    return f'''<!DOCTYPE html>
-<html lang="en-MY"><head><meta charset="utf-8"><title>Moved · Master Artist</title>
-<link rel="canonical" href="{url}"><meta name="robots" content="noindex">
-<script>location.replace({json.dumps(target)} + location.search + location.hash);</script>
-<meta http-equiv="refresh" content="0; url={target}">
-</head><body><p>This page has moved to <a href="{target}">{url}</a>.</p></body></html>
-'''
-
-
 def update_index(posts):
     """Fill the post cards in blog/index.html (the page itself is built by scripts/build_site.py)."""
     index = ROOT / 'blog' / 'index.html'
@@ -304,10 +455,7 @@ def main():
         dest = out_dir / p['slug'] / 'index.html'
         dest.parent.mkdir(parents=True, exist_ok=True)
         dest.write_text(build(template, p, [o for o in posts if o['slug'] != p['slug']]))
-        # Old /blog/<slug>.html addresses keep working.
-        (out_dir / f'{p["slug"]}.html').write_text(redirect_page(f'/blog/{p["slug"]}/'))
         keep_dirs.add(p['slug'])
-        keep_files.add(f'{p["slug"]}.html')
     for f in out_dir.glob('*.html'):
         if f.name not in keep_files:
             f.unlink()
@@ -323,7 +471,7 @@ def main():
     update_index(posts)
     update_sitemap(posts)
     if flagged:
-        print('stored text still says plant-based (not written back): ' + ', '.join(flagged))
+        print('stored text still says plant-based or vegan (not written back): ' + ', '.join(flagged))
     print(f'built {len(posts)} post(s)')
 
 
