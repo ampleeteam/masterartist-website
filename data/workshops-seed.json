@@ -669,7 +669,9 @@
         "format": "acrylic-canvas",
         "theme": "Glowing Christmas Baubles",
         "room": "l2-front",
-        "price": 85
+        "price": 85,
+        "pair_price": 160,
+        "pair_word": "2 pax"
       },
       {
         "date": "2026-12-06",
@@ -678,7 +680,9 @@
         "format": "textured-canvas",
         "theme": "Floral Impasto",
         "room": "l2-front",
-        "price": 89
+        "price": 89,
+        "pair_price": 168,
+        "pair_word": "2 pax"
       },
       {
         "date": "2026-12-06",
@@ -687,7 +691,9 @@
         "format": "textured-canvas",
         "theme": "Floral Impasto",
         "room": "l2-front",
-        "price": 89
+        "price": 89,
+        "pair_price": 168,
+        "pair_word": "2 pax"
       },
       {
         "date": "2026-12-07",
@@ -709,8 +715,13 @@
         "summary": "Bake and decorate royal icing cookies, then pack them in a gift box to take home.",
         "room": "l1-kitchen",
         "room_label": "Savor Level 1, Sri Hartamas",
-        "price": 120,
-        "cap": 20
+        "price": 140,
+        "cap": 20,
+        "pair_price": 265,
+        "pair_word": "2 pax",
+        "early_price": 120,
+        "early_pair_price": 225,
+        "early_until": "2026-12-06"
       },
       {
         "date": "2026-12-09",
@@ -721,8 +732,13 @@
         "summary": "Bake and decorate royal icing cookies, then pack them in a gift box to take home.",
         "room": "l1-kitchen",
         "room_label": "Savor Level 1, Sri Hartamas",
-        "price": 120,
-        "cap": 20
+        "price": 140,
+        "cap": 20,
+        "pair_price": 265,
+        "pair_word": "2 pax",
+        "early_price": 120,
+        "early_pair_price": 225,
+        "early_until": "2026-12-06"
       },
       {
         "date": "2026-12-10",
@@ -731,7 +747,9 @@
         "format": "acrylic-canvas",
         "theme": "Winter Berry Cardinal",
         "room": "l2-front",
-        "price": 85
+        "price": 85,
+        "pair_price": 160,
+        "pair_word": "2 pax"
       },
       {
         "date": "2026-12-13",
@@ -742,8 +760,13 @@
         "summary": "Bake Christmas cranberry rolls, boxed to take home.",
         "room": "l1-kitchen",
         "room_label": "Savor Level 1, Sri Hartamas",
-        "price": 150,
-        "cap": 20
+        "price": 180,
+        "cap": 20,
+        "pair_price": 350,
+        "pair_word": "2 pax",
+        "early_price": 150,
+        "early_pair_price": 290,
+        "early_until": "2026-12-08"
       },
       {
         "date": "2026-12-14",
@@ -752,7 +775,12 @@
         "format": "wood-slices",
         "theme": "Winter Wood Slices",
         "room": "l2-front",
-        "price": 89
+        "price": 109,
+        "pair_price": 208,
+        "pair_word": "2 pax",
+        "early_price": 89,
+        "early_pair_price": 168,
+        "early_until": "2026-12-09"
       },
       {
         "date": "2026-12-15",
@@ -761,9 +789,12 @@
         "format": "acrylic-canvas",
         "theme": "Ornament",
         "room": "l2-front",
-        "price": 85,
-        "pair_price": 160,
-        "pair_word": "2 pax"
+        "price": 99,
+        "pair_price": 188,
+        "pair_word": "2 pax",
+        "early_price": 85,
+        "early_pair_price": 160,
+        "early_until": "2026-12-11"
       },
       {
         "date": "2026-12-15",
@@ -800,7 +831,12 @@
         "theme": "Beary Christmas Tree",
         "summary": "A pipe cleaner Christmas craft: make a Beary Christmas Tree to take home. A drink and all materials included.",
         "room": "l2-front",
-        "price": 97
+        "price": 115,
+        "pair_price": 220,
+        "pair_word": "2 pax",
+        "early_price": 97,
+        "early_pair_price": 184,
+        "early_until": "2026-12-11"
       },
       {
         "date": "2026-12-16",
@@ -809,7 +845,12 @@
         "format": "acrylic-canvas",
         "theme": "Winter Berry Cardinal",
         "room": "l2-front",
-        "price": 85
+        "price": 99,
+        "pair_price": 188,
+        "pair_word": "2 pax",
+        "early_price": 85,
+        "early_pair_price": 160,
+        "early_until": "2026-12-11"
       },
       {
         "date": "2026-12-17",
@@ -823,7 +864,10 @@
         "price": 140,
         "early_price": 120,
         "early_until": "2026-12-11",
-        "event_page": true
+        "event_page": true,
+        "pair_price": 270,
+        "pair_word": "2 pax",
+        "early_pair_price": 230
       },
       {
         "date": "2026-12-17",
