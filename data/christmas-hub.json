@@ -1,0 +1,28 @@
+{
+ "_note": "Festive December 2026 workshops listed on /christmas-workshops-kl/. Edit this list to add or remove a date (ids are in data/workshops.json). A date drops off the page by itself once it is past or no longer public. Read by scripts/build_site.py at the nightly rebuild.",
+ "session_ids": [
+  "acrylic-canvas-2026-12-02-1500",
+  "acrylic-canvas-2026-12-02-1900",
+  "acrylic-canvas-2026-12-03-1500",
+  "watercolour-botanicals-2026-12-03-1900",
+  "acrylic-canvas-2026-12-04-1400",
+  "acrylic-canvas-2026-12-07-1900",
+  "bake-lab-2026-12-08-1000",
+  "bake-lab-2026-12-09-1500",
+  "acrylic-canvas-2026-12-10-1000",
+  "bake-lab-2026-12-13-1500",
+  "wood-slices-2026-12-14-1500",
+  "acrylic-canvas-2026-12-15-1500",
+  "textured-canvas-2026-12-15-1900",
+  "acrylic-canvas-2026-12-16-1000",
+  "acrylic-canvas-2026-12-16-1500",
+  "acrylic-canvas-2026-12-16-1900",
+  "bake-lab-2026-12-17-1000",
+  "bake-lab-2026-12-17-1500",
+  "acrylic-canvas-2026-12-20-1000",
+  "candle-making-2026-12-20-1500",
+  "watercolour-botanicals-2026-12-22-1500",
+  "acrylic-canvas-2026-12-23-1500",
+  "candle-making-2026-12-23-1900"
+ ]
+}
