@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-02T10:47:51",
+ "generated": "2026-12-02T11:20:47",
  "currency": "MYR",
  "formats": [
   {
@@ -979,8 +979,8 @@
    "end": "17:00",
    "label": "Tue 15 Dec · 3pm",
    "room": "L2 front room",
-   "price": 109,
-   "pair_price": 196,
+   "price": 99,
+   "pair_price": 188,
    "price_set": "launch",
    "price_unit": null,
    "cap": 18,
@@ -995,7 +995,7 @@
    "type": "workshop",
    "confirm": false,
    "pair_word": "2 pax",
-   "early_price": 89,
+   "early_price": 85,
    "early_until": "2026-12-08",
    "early_pair_price": 160,
    "public": true,
@@ -1014,7 +1014,7 @@
    "label": "Tue 15 Dec · 7pm",
    "room": "L2 front room",
    "price": 109,
-   "pair_price": 196,
+   "pair_price": 208,
    "price_set": "launch",
    "price_unit": null,
    "cap": 18,
@@ -1031,7 +1031,7 @@
    "pair_word": "2 pax",
    "early_price": 89,
    "early_until": "2026-12-08",
-   "early_pair_price": 160,
+   "early_pair_price": 168,
    "public": true,
    "next_session": null
   },

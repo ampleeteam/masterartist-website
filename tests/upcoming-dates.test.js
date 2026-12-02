@@ -85,8 +85,8 @@ test('sessions feed keeps checkout prices in ringgit', () => {
     'bake-lab-2026-12-09-1500': [120, 225, 140, 265, '2026-12-05'],
     'bake-lab-2026-12-13-1500': [150, 290, 180, 350, '2026-12-07'],
     'wood-slices-2026-12-14-1500': [89, 168, 109, 208, '2026-12-08'],
-    'acrylic-canvas-2026-12-15-1500': [89, 160, 109, 196, '2026-12-08'],
-    'textured-canvas-2026-12-15-1900': [89, 160, 109, 196, '2026-12-08'],
+    'acrylic-canvas-2026-12-15-1500': [85, 160, 99, 188, '2026-12-08'],
+    'textured-canvas-2026-12-15-1900': [89, 168, 109, 208, '2026-12-08'],
     'acrylic-canvas-2026-12-16-1500': [97, 184, 115, 220, '2026-12-10'],
     'acrylic-canvas-2026-12-16-1900': [85, 160, 99, 188, '2026-12-10'],
     'bake-lab-2026-12-17-1000': [120, 230, 140, 270, '2026-12-11'],
@@ -164,22 +164,44 @@ test('type pages list the next dates with one price and WhatsApp', () => {
   // 15 Dec pages: inclusive early-bird wording, same session ids, and the seat price in the
   // WhatsApp form is today's (early) price. Pair-priced sessions keep the WhatsApp form.
   const dec15Pages = {
-    'workshops/acrylic-canvas/2026-12-15/index.html': 'acrylic-canvas-2026-12-15-1500',
-    'workshops/textured-canvas/2026-12-15/index.html': 'textured-canvas-2026-12-15-1900',
+    'workshops/acrylic-canvas/2026-12-15/index.html': {
+      id: 'acrylic-canvas-2026-12-15-1500',
+      line: 'RM85 early bird until 8 Dec · RM99 regular <small>per person · 2 pax RM160 early bird · RM188 regular</small>',
+      form: 'data-price="85" data-pair="160" data-pair-label="2 pax" data-booking="whatsapp"',
+      opt: '1 person · RM85</option><option value="pair">2 pax · RM160 (save RM10)</option>',
+      total: 'RM85',
+      offer: 85,
+      regular: 99,
+    },
+    'workshops/textured-canvas/2026-12-15/index.html': {
+      id: 'textured-canvas-2026-12-15-1900',
+      line: 'RM89 early bird until 8 Dec · RM109 regular <small>per person · 2 pax RM168 early bird · RM208 regular</small>',
+      form: 'data-price="89" data-pair="168" data-pair-label="2 pax" data-booking="whatsapp"',
+      opt: '1 person · RM89</option><option value="pair">2 pax · RM168 (save RM10)</option>',
+      total: 'RM89',
+      offer: 89,
+      regular: 109,
+    },
   };
-  for (const [rel, id] of Object.entries(dec15Pages)) {
+  for (const [rel, exp] of Object.entries(dec15Pages)) {
     const html = read(rel);
-    assert.match(html, new RegExp(`data-session="${id}"`), rel);
-    assert.match(html, /<p class="price-line">RM89 early bird until 8 Dec · RM109 regular <small>per person · 2 pax RM160 early bird · RM196 regular<\/small><\/p>/, rel);
+    assert.match(html, new RegExp(`data-session="${exp.id}"`), rel);
+    assert.match(html, new RegExp(`<p class="price-line">${exp.line.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}</p>`), rel);
     assert.doesNotMatch(html, /before 8 Dec/i, rel);
-    assert.match(html, /data-price="89" data-pair="160" data-pair-label="2 pax" data-booking="whatsapp"/, rel);
-    assert.match(html, /<option value="single">1 person · RM89<\/option><option value="pair">2 pax · RM160 \(save RM18\)<\/option>/, rel);
-    assert.match(html, /<b data-total>RM89<\/b>/, rel);
-    assert.match(html, /"price": 89, "priceCurrency": "MYR"/, rel);
+    assert.match(html, new RegExp(exp.form), rel);
+    assert.match(html, new RegExp(exp.opt.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')), rel);
+    assert.match(html, new RegExp(`<b data-total>${exp.total}</b>`), rel);
+    assert.match(html, new RegExp(`"price": ${exp.offer}, "priceCurrency": "MYR"`), rel);
+    assert.match(html, new RegExp(`"price": ${exp.regular}, "priceCurrency": "MYR"`), rel);
+    assert.match(html, /"name": "Early bird"/, rel);
+    assert.match(html, /"name": "Regular price"/, rel);
   }
-  for (const rel of ['index.html', 'workshops/index.html', 'workshops/acrylic-canvas/index.html']) {
-    assert.match(read(rel), /RM89 early bird until 8 Dec · RM109 regular/, rel);
-  }
+  assert.match(read('index.html'), /RM85 early bird until 8 Dec · RM99 regular/);
+  assert.match(read('index.html'), /RM89 early bird until 8 Dec · RM109 regular/);
+  assert.match(read('workshops/index.html'), /RM85 early bird until 8 Dec · RM99 regular/);
+  assert.match(read('workshops/index.html'), /RM89 early bird until 8 Dec · RM109 regular/);
+  assert.match(read('workshops/acrylic-canvas/index.html'), /RM85 early bird until 8 Dec · RM99 regular <small>per person · 2 pax RM160 early bird · RM188 regular/);
+  assert.match(read('workshops/textured-canvas/index.html'), /RM89 early bird until 8 Dec · RM109 regular <small>per person · 2 pax RM168 early bird · RM208 regular/);
   const beary = read('workshops/acrylic-canvas/2026-12-16/index.html');
   assert.match(beary, /data-session="acrylic-canvas-2026-12-16-1500"/);
   assert.match(beary, /data-price="97"/);
