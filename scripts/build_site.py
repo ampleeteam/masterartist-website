@@ -266,6 +266,10 @@ def early_bird_open(s):
     """
     if not s.get('early_price'):
         return False
+    if early_seats_mode(s):
+        # Open only while seats are left, which only the live count can say (public-sessions, read by ma.js).
+        # The static page is built as if unconfirmed: the listed price, never an early price it cannot confirm.
+        return False
     until = s.get('early_until')
     if not until:
         return True
@@ -303,11 +307,17 @@ def charge_pair_price(s):
     return after_early(s).get('pair_price')
 
 
-def early_note_mode(s):
-    """A session whose poster says "First 10 people" (early_note, display only) instead of an end date.
-    The seed keeps early_until for live checkout (a missing early_until reads as full price there), but the
-    page shows no end date and the schema carries no validThrough. early_note never goes into sessions.json."""
-    return bool(s.get('early_note')) and bool(s.get('early_price')) and not stepped(s)
+def early_seats_mode(s):
+    """A seat-based early bird (early_seats, CRM docs/early-seats.md): the first N people pay early_price.
+    Whether seats are left is live data, so the static page shows the listed price and "First N people";
+    ma.js reads public-sessions and shows the early price while seats are left. early_until stays in the
+    seed and sessions.json (a safe rollback) but is never shown."""
+    n = s.get('early_seats')
+    return isinstance(n, int) and not isinstance(n, bool) and n >= 1 and bool(s.get('early_price')) and not stepped(s)
+
+
+def first_n_text(s):
+    return f"First {s['early_seats']} people"
 
 
 def dual_price_text(s):
@@ -315,9 +325,7 @@ def dual_price_text(s):
     early = f"{rm(s['early_price'])} early bird"
     if stepped(s):
         early += ' (limited seats)'
-    if early_note_mode(s):
-        early += f" · {e(s['early_note'])}"
-    elif s.get('early_until'):
+    if s.get('early_until'):
         day = dt.date.fromisoformat(s['early_until'])
         early += f" until {day.day} {day.strftime('%b')}"
     text = f"{early} · {rm(s['price'])} regular"
@@ -331,11 +339,18 @@ def shown_price_html(s):
     """Price line for a card or a date row. Early bird shows both amounts."""
     if early_bird_open(s):
         return dual_price_text(s)
+    s0 = s
     s = after_early(s)
     if s.get('pair_word') and s.get('pair_price'):
-        return two_pax_price(s)
-    unit = f" {e(s['price_unit'])}" if s.get('price_unit') else ''
-    return f"{rm(s['price'])}{unit}"
+        html = two_pax_price(s)
+    else:
+        unit = f" {e(s['price_unit'])}" if s.get('price_unit') else ''
+        html = f"{rm(s['price'])}{unit}"
+    if early_seats_mode(s0):
+        # The listed price, then the early bird as a promise without an amount: the amount is shown only once
+        # the live seat count confirms it (ma.js).
+        html += f' <small class="first-n">· Early bird for the first {s0["early_seats"]} people</small>'
+    return html
 
 
 def theme_short(s):
@@ -363,13 +378,12 @@ def session_offer_list(s, url):
     ends on early_until and a regular Offer that starts the next day, as the page shows both prices.
     A price_step session: one Offer at the price charged today (early bird, then standard_price), with
     no validThrough and no Offer at the full price, which nobody is charged.
+    An early_seats session: one Offer at the listed price (the seat count is not known when the page is built;
+    ma.js swaps in the early Offer then the listed Offer while public-sessions confirms early seats left).
     Otherwise the single Offer from session_offers."""
     offer = session_offers(s, url)
     s = listed(s)
     if offer and stepped(s):
-        return dict(offer, name='Early bird') if early_bird_open(s) else offer
-    if offer and early_note_mode(s):
-        # "First N people": no end date on the page, so one Offer at the price charged, no validThrough.
         return dict(offer, name='Early bird') if early_bird_open(s) else offer
     if offer and early_bird_open(s) and s.get('early_until') and s.get('price'):
         last = dt.date.fromisoformat(s['early_until'])
@@ -474,9 +488,9 @@ def ProgrammeCard(p):
 </article>'''
 
 
-def FactsBlock(items, price_line=None, voice='studio', action=''):
+def FactsBlock(items, price_line=None, voice='studio', action='', price_attrs=''):
     rows = ''.join(f'<div><dt>{e(k)}</dt><dd>{v}</dd></div>' for k, v in items if v)
-    pl = f'<p class="price-line">{price_line}</p>' if price_line else ''
+    pl = f'<p class="price-line"{price_attrs}>{price_line}</p>' if price_line else ''
     return f'<div class="facts v-{voice}">{pl}<dl>{rows}</dl>{action}</div>'
 
 
@@ -585,6 +599,12 @@ def BookingEmbed(s):
     dine = WS['addons']['dine']
     # price_step sessions: ma.js fills "Last few seats" from public-sessions (seats_left 1-5); hidden otherwise.
     seats_few = f'\n  <p class="seats nearly" data-seats-few="{e(s["id"])}" hidden></p>' if stepped(s) else ''
+    # early_seats sessions: ma.js fills the early bird seats line and the live prices from public-sessions.
+    early = early_seats_mode(s)
+    if early:
+        seats_few = f'\n  <p class="seats nearly" data-early-seats-left="{e(s["id"])}" hidden></p>'
+    early_attrs = (f' data-early-seats="{s["early_seats"]}" data-early-price="{s["early_price"]}" data-early-pair="{s.get("early_pair_price") or 0}"'
+                   if early else '')
     # The form's ticket options, total and WhatsApp message use the price charged today (early bird while it is open).
     s = dict(s, price=charge_price(s), pair_price=charge_pair_price(s))
     if s.get('pair_price') and s.get('pair_word'):
@@ -613,7 +633,7 @@ def BookingEmbed(s):
     full_name = f"{s['theme']} ({s['name']})" if s.get('theme') else s['name']
     pair_attr = f' data-pair-label="{e(s["pair_word"])}"' if s.get('pair_word') else ''
     return f'''<form class="booking v-studio" data-session="{e(s['id'])}" data-format="{e(s['format'])}" data-name="{e(full_name)}" data-when="{e(when)}"
-  data-price="{s['price'] or 0}" data-pair="{s.get('pair_price') or 0}"{pair_attr} data-booking="whatsapp" data-unit="{msg_unit}" data-dine-url="{e(dine.get('order_url') or '')}"
+  data-price="{s['price'] or 0}" data-pair="{s.get('pair_price') or 0}"{early_attrs}{pair_attr} data-booking="whatsapp" data-unit="{msg_unit}" data-dine-url="{e(dine.get('order_url') or '')}"
   data-date="{s['date']}" data-cap="{s.get('cap') or ''}">
   <h2 class="h3">Book {e(s.get('theme') or s['name'])}</h2>
   <p class="book-for">{e(s['name']) + ' · ' if s.get('theme') else ''}{e(when)}</p>{seats_few}
@@ -1667,6 +1687,8 @@ def event_ld(s, url):
     offers = session_offer_list(s, url)
     if offers:
         event['offers'] = offers
+    if early_seats_mode(s):
+        event['identifier'] = s['id']   # ma.js finds this Event's offers by it
     return event
 
 
@@ -1693,6 +1715,12 @@ def build_session_day(slots):
             price_line = two_pax_price(v)
         else:
             price_line = rm(v['price']) + (f" <small>{e(s['price_unit'])}</small>" if s.get('price_unit') else '')
+        price_attrs = ''
+        if early_seats_mode(s) and not s.get('confirm') and s.get('price'):
+            # Static: the listed price and "First N people". ma.js swaps in the live line from public-sessions.
+            price_line += f' <small class="first-n">· Early bird for the first {s["early_seats"]} people</small>'
+            price_attrs = (f' data-live-price="{e(s["id"])}" data-list-price="{v["price"]}" data-list-pair="{v.get("pair_price") or 0}"'
+                           f' data-pair-word="{e(s.get("pair_word") or "")}" data-first="{e(first_n_text(s))}"')
         if s.get('bundle') and s.get('price') and not s.get('confirm') and not s.get('early_price'):
             price_line = f"{rm(v['price'])} <small>{e(s['bundle']['name'])}, adult + child · extra child {rm(s['bundle']['extra_child'])}</small>"
         items = [('Date', long_date(s['date'])), ('Time', f"{fmt_time(s['time'])}–{fmt_time(s['end'])}"), ('Length', e(session_length(s))),
@@ -1700,7 +1728,7 @@ def build_session_day(slots):
         if s.get('public_holiday'):
             items.append(('Holiday', e(s['public_holiday']) + (' · no surcharge' if s.get('surcharge_waived') else '')))
         action = SoldOut(s) if s['seats_left'] == 0 else BookingEmbed(s)
-        blocks.append(f'<div class="slot" id="t{s["time"].replace(":", "")}">{FactsBlock(items, price_line, "studio")}<div style="margin-top:16px">{action}</div></div>')
+        blocks.append(f'<div class="slot" id="t{s["time"].replace(":", "")}">{FactsBlock(items, price_line, "studio", price_attrs=price_attrs)}<div style="margin-top:16px">{action}</div></div>')
     themes = list(dict.fromkeys(s['theme'] for s in slots if s.get('theme')))
     theme = themes[0] if len(themes) == 1 else None
     blurb = next((s['summary'] for s in slots if s.get('summary')), f['summary'])
@@ -2197,7 +2225,7 @@ def build_programme(p):
 def build_sessions_feed():
     """/assets/sessions.json: the public sessions only, for the create-checkout function (prices and caps are
     read server-side from here) and the admin Bookings list. data/ itself stays off the public site."""
-    keep = ('id', 'format', 'date', 'day', 'time', 'end', 'name', 'theme', 'cap', 'cap_unit', 'price', 'early_price', 'early_until', 'early_pair_price', 'price_step', 'standard_price', 'standard_pair_price', 'pair_price', 'price_unit', 'public', 'type')
+    keep = ('id', 'format', 'date', 'day', 'time', 'end', 'name', 'theme', 'cap', 'cap_unit', 'price', 'early_price', 'early_until', 'early_pair_price', 'early_seats', 'price_step', 'standard_price', 'standard_pair_price', 'pair_price', 'price_unit', 'public', 'type')
     # Confirm dates have no sheet price. Leave them out of the checkout feed so a
     # missing price cannot be charged as RM0 (unit_amount is price × 100 sen).
     priced = [s for s in PUB if isinstance(s.get('price'), (int, float)) and s['price'] > 0]

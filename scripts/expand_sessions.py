@@ -21,6 +21,10 @@ Rules (handoff 02-SITE-SPEC §2):
   with price_step "after_early_minus_10" the price after the early bird is
   standard_price (price - RM10, pair price - RM20 unless the row sets them),
   and with no early_until the early price has no end date;
+- early_seats (a whole number): the first N people pay early_price (early_pair_price). The live count comes from
+  the public-sessions function (CRM docs/early-seats.md), read by the page in the browser; the static page shows
+  the listed price and "First N people" until the count is confirmed. Needs early_price; not combined with
+  price_step. early_until stays set so a rollback of checkout stays safe;
 - public holidays (data/public-holidays.json) carry the surcharge unless the
   date is in policies.public_holiday_surcharge_waived_dates.
 
@@ -231,7 +235,7 @@ def expand(seed, themes, bookings, holidays, today, days):
         if entry.get('room_label'):
             s['room'] = entry['room_label']
             s['location_name'] = entry['room_label']
-        for key in ('summary', 'pair_word', 'seo_title', 'seo_description', 'early_price', 'early_until', 'early_pair_price', 'early_note', 'price_step', 'standard_price', 'standard_pair_price', 'display_price', 'display_pair_price'):
+        for key in ('summary', 'pair_word', 'seo_title', 'seo_description', 'early_price', 'early_until', 'early_pair_price', 'early_seats', 'price_step', 'standard_price', 'standard_pair_price', 'display_price', 'display_pair_price'):
             if entry.get(key):
                 s[key] = entry[key]
         # price_step "after_early_minus_10" (new sessions, David Ng, 2 Dec 2026): early_price (shown as
@@ -255,6 +259,18 @@ def expand(seed, themes, bookings, holidays, today, days):
                 s.setdefault('standard_pair_price', s['pair_price'] - 2 * STEP_OFF)
             if not (s['early_price'] <= s['standard_price'] < s['price']):
                 raise SystemExit(f"{sid}: standard_price {s['standard_price']} must be from early_price up to below price")
+        # early_seats: the first N people pay the early price (CRM docs/early-seats.md). A bad value would
+        # leave the page and checkout disagreeing, so it fails the build rather than guessing.
+        if s.get('early_seats') is not None:
+            n = s['early_seats']
+            if isinstance(n, bool) or not isinstance(n, int) or n < 1:
+                raise SystemExit(f"{sid}: early_seats must be a whole number of 1 or more (got {n!r})")
+            if s.get('price_step') is not None:
+                raise SystemExit(f"{sid}: early_seats with price_step is not supported on the page yet")
+            if not s.get('early_price') or not s.get('price') or s['early_price'] >= s['price']:
+                raise SystemExit(f"{sid}: early_seats needs an early_price below the price")
+            if s.get('pair_price') and not s.get('early_pair_price'):
+                raise SystemExit(f"{sid}: early_seats with a pair_price needs an early_pair_price")
         if entry.get('event_page'):
             s['event_page'] = True
         if fmt.get('bundle'):

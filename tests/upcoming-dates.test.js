@@ -119,7 +119,7 @@ test('type pages list the next dates with one price and WhatsApp', () => {
   assert.match(textured, /\{source\}/);
   assert.doesNotMatch(textured, /Golden Impasto/);
   assert.match(textured, /Christmas Tree/);
-  assert.match(textured, /RM89 early bird · First 15 people · RM109 regular/);
+  assert.match(textured, /Early bird for the first 15 people/);
   assert.doesNotMatch(textured, /Pair RM/);
   assert.doesNotMatch(textured, /8 November/);
   assert.match(textured, /Public holiday sessions are 10% more\./);
@@ -163,52 +163,35 @@ test('type pages list the next dates with one price and WhatsApp', () => {
   assert.match(tree, /data-price="80"/);
   assert.match(tree, /RM80/);
   assert.doesNotMatch(tree, /RM109/);
-  // 15 Dec pages: inclusive early-bird wording, same session ids, and the seat price in the
-  // WhatsApp form is today's (early) price. Pair-priced sessions keep the WhatsApp form.
+  // 15 Dec pages (seat-based early bird, early_seats 10 / 15): built with the LISTED price and the first-N promise,
+  // no early amount (ma.js shows it once public-sessions confirms early seats). One Offer at the listed price.
   const dec15Pages = {
     'workshops/acrylic-canvas/2026-12-15/index.html': {
-      id: 'acrylic-canvas-2026-12-15-1500',
-      line: 'RM85 early bird · First 10 people · RM99 regular <small>per person · 2 pax RM160 early bird · RM188 regular</small>',
-      form: 'data-price="85" data-pair="160" data-pair-label="2 pax" data-booking="whatsapp"',
-      opt: '1 person · RM85</option><option value="pair">2 pax · RM160 (save RM10)</option>',
-      total: 'RM85',
-      offer: 85,
-      regular: 99,
+      id: 'acrylic-canvas-2026-12-15-1500', n: 10, price: 99, pair: 188, early: 85,
     },
     'workshops/textured-canvas/2026-12-15/index.html': {
-      id: 'textured-canvas-2026-12-15-1900',
-      line: 'RM89 early bird · First 15 people · RM109 regular <small>per person · 2 pax RM168 early bird · RM208 regular</small>',
-      form: 'data-price="89" data-pair="168" data-pair-label="2 pax" data-booking="whatsapp"',
-      opt: '1 person · RM89</option><option value="pair">2 pax · RM168 (save RM10)</option>',
-      total: 'RM89',
-      offer: 89,
-      regular: 109,
+      id: 'textured-canvas-2026-12-15-1900', n: 15, price: 109, pair: 208, early: 89,
     },
   };
   for (const [rel, exp] of Object.entries(dec15Pages)) {
     const html = read(rel);
     assert.match(html, new RegExp(`data-session="${exp.id}"`), rel);
-    assert.match(html, new RegExp(`<p class="price-line">${exp.line.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}</p>`), rel);
+    assert.match(html, new RegExp(`<p class="price-line" data-live-price="${exp.id}" data-list-price="${exp.price}" data-list-pair="${exp.pair}" data-pair-word="2 pax" data-first="First ${exp.n} people">RM${exp.price} <small>per person · 2 pax RM${exp.pair} \\(save RM10\\)</small> <small class="first-n">· Early bird for the first ${exp.n} people</small></p>`), rel);
     assert.doesNotMatch(html, /before 8 Dec|until 8 Dec|until 15 Dec/i, rel);
-    assert.match(html, new RegExp(exp.form), rel);
-    assert.match(html, new RegExp(exp.opt.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')), rel);
-    assert.match(html, new RegExp(`<b data-total>${exp.total}</b>`), rel);
-    assert.match(html, new RegExp(`"price": ${exp.offer}, "priceCurrency": "MYR"`), rel);
-    // One Offer at the early price, no validThrough and no regular-price Offer; the regular price is in the visible text.
+    assert.match(html, new RegExp(`data-price="${exp.price}" data-pair="${exp.pair}" data-early-seats="${exp.n}" data-early-price="${exp.early}"`), rel);
+    assert.match(html, new RegExp(`<b data-total>RM${exp.price}</b>`), rel);
     const ld = html.match(/<script type="application\/ld\+json">(\{"@context": "https:\/\/schema\.org", "@type": "Event".*?)<\/script>/s)[1];
     const offers = JSON.parse(ld).offers;
     assert.equal(Array.isArray(offers), false, rel);
-    assert.equal(offers.price, exp.offer, rel);
-    assert.equal(offers.name, 'Early bird', rel);
+    assert.equal(offers.price, exp.price, rel);
     assert.equal('validThrough' in offers, false, rel);
-    assert.doesNotMatch(ld, new RegExp(`"price": ${exp.regular}`), rel);
+    assert.doesNotMatch(ld, new RegExp(`"price": ${exp.early},`), rel);
+    assert.equal(JSON.parse(ld).identifier, exp.id, rel);
   }
-  assert.match(read('index.html'), /RM85 early bird · First 10 people · RM99 regular/);
-  assert.match(read('index.html'), /RM89 early bird · First 15 people · RM109 regular/);
-  assert.match(read('workshops/index.html'), /RM85 early bird · First 10 people · RM99 regular/);
-  assert.match(read('workshops/index.html'), /RM89 early bird · First 15 people · RM109 regular/);
-  assert.match(read('workshops/acrylic-canvas/index.html'), /RM85 early bird · First 10 people · RM99 regular <small>per person · 2 pax RM160 early bird · RM188 regular/);
-  assert.match(read('workshops/textured-canvas/index.html'), /RM89 early bird · First 15 people · RM109 regular <small>per person · 2 pax RM168 early bird · RM208 regular/);
+  assert.match(read('index.html'), /RM99 <small>per person · 2 pax RM188 \(save RM10\)<\/small> <small class="first-n">· Early bird for the first 10 people/);
+  assert.match(read('index.html'), /RM109 <small>per person · 2 pax RM208 \(save RM10\)<\/small> <small class="first-n">· Early bird for the first 15 people/);
+  assert.match(read('workshops/acrylic-canvas/index.html'), /Early bird for the first 10 people/);
+  assert.match(read('workshops/textured-canvas/index.html'), /Early bird for the first 15 people/);
   const beary = read('workshops/acrylic-canvas/2026-12-16/index.html');
   assert.match(beary, /data-session="acrylic-canvas-2026-12-16-1500"/);
   assert.match(beary, /data-price="97"/);

@@ -795,7 +795,7 @@
         "early_price": 85,
         "early_pair_price": 160,
         "early_until": "2026-12-15",
-        "early_note": "First 10 people"
+        "early_seats": 10
       },
       {
         "date": "2026-12-15",
@@ -810,7 +810,7 @@
         "early_price": 89,
         "early_pair_price": 168,
         "early_until": "2026-12-15",
-        "early_note": "First 15 people"
+        "early_seats": 15
       },
       {
         "date": "2026-12-16",
