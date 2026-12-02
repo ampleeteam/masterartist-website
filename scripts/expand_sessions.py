@@ -223,9 +223,11 @@ def expand(seed, themes, bookings, holidays, today, days):
         if entry.get('room_label'):
             s['room'] = entry['room_label']
             s['location_name'] = entry['room_label']
-        for key in ('summary', 'pair_word', 'seo_title', 'seo_description', 'early_price', 'display_price', 'display_pair_price'):
+        for key in ('summary', 'pair_word', 'seo_title', 'seo_description', 'early_price', 'early_until', 'early_pair_price', 'display_price', 'display_pair_price'):
             if entry.get(key):
                 s[key] = entry[key]
+        if entry.get('event_page'):
+            s['event_page'] = True
         if fmt.get('bundle'):
             s['bundle'] = fmt['bundle']
         if fmt.get('type') == 'course':
@@ -262,6 +264,8 @@ def preview(sessions, until):
         if s.get('bundle'):
             price = f"Family Sunday RM{s['price']} (+RM{s['bundle']['extra_child']} per extra child)"
         pair = f" · {s.get('pair_word') or 'pair'} RM{s['pair_price']}" if s['pair_price'] and not s.get('early_price') else ''
+        if s.get('early_price') and s.get('early_pair_price') and s['pair_price']:
+            pair = f" · {s.get('pair_word') or 'pair'} RM{s['early_pair_price']} early bird · RM{s['pair_price']} regular"
         dine = f" · Dine add-on ({s['dine_timing']})" if s['dine'] else ''
         cap = f"{s['seats_left']} of {s['cap']}{' ' + s['cap_unit'] if s['cap_unit'] else ''} seats left"
         theme = f" · {s['theme']}" if s['theme'] else ''

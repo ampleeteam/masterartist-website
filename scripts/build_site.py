@@ -256,9 +256,57 @@ def two_pax_price(s):
     return f"{rm(s['price'])} <small>per person · {extra}</small>"
 
 
+def early_bird_open(s):
+    """True while today, in Kuala Lumpur, is on or before early_until.
+
+    early_until is the last day of the early price, that day included (the
+    same rule as Book & Dine checkout). The regular price starts at 00:00 KL
+    the next day. A session with an early_price and no cutoff stays on the
+    early price.
+    """
+    if not s.get('early_price'):
+        return False
+    until = s.get('early_until')
+    if not until:
+        return True
+    return kl_today() <= dt.date.fromisoformat(until)
+
+
+def charge_price(s):
+    """The amount a seat costs today. Early bird through early_until, then price."""
+    if early_bird_open(s):
+        return s['early_price']
+    return s.get('price')
+
+
+def charge_pair_price(s):
+    """The 2 pax total charged today. Early bird pair price through early_until, then pair_price."""
+    if early_bird_open(s) and s.get('early_pair_price'):
+        return s['early_pair_price']
+    return s.get('pair_price')
+
+
 def dual_price_text(s):
-    """'RM130 early bird · RM160 regular' when a dated session pins an early_price."""
-    return f"{rm(s['early_price'])} early bird · {rm(s['price'])} regular"
+    """'RM120 early bird until 11 Dec · RM140 regular' while the early price applies (11 Dec included)."""
+    early = f"{rm(s['early_price'])} early bird"
+    if s.get('early_until'):
+        day = dt.date.fromisoformat(s['early_until'])
+        early += f" until {day.day} {day.strftime('%b')}"
+    text = f"{early} · {rm(s['price'])} regular"
+    if s.get('pair_word') and s.get('pair_price') and s.get('early_pair_price'):
+        text += (f" <small>per person · {e(s['pair_word'])} {rm(s['early_pair_price'])} early bird"
+                 f" · {rm(s['pair_price'])} regular</small>")
+    return text
+
+
+def shown_price_html(s):
+    """Price line for a card or a date row. Early bird shows both amounts."""
+    if early_bird_open(s):
+        return dual_price_text(s)
+    if s.get('pair_word') and s.get('pair_price'):
+        return two_pax_price(s)
+    unit = f" {e(s['price_unit'])}" if s.get('price_unit') else ''
+    return f"{rm(s['price'])}{unit}"
 
 
 def theme_short(s):
@@ -271,13 +319,28 @@ def theme_short(s):
 
 
 def session_offers(s, url):
-    """One Offer at the session price. No price yet means no Offer (checkout must not see RM0)."""
+    """One Offer at the price charged today. No price yet means no Offer (checkout must not see RM0)."""
     s = listed(s)
-    if not s.get('price'):
+    amount = charge_price(s)
+    if not amount:
         return None
     avail = 'https://schema.org/SoldOut' if s['seats_left'] == 0 else 'https://schema.org/InStock'
     page = SITE['url'] + url
-    return {'@type': 'Offer', 'price': s['price'], 'priceCurrency': 'MYR', 'url': page, 'availability': avail}
+    return {'@type': 'Offer', 'price': amount, 'priceCurrency': 'MYR', 'url': page, 'availability': avail}
+
+
+def session_offer_list(s, url):
+    """What Event.offers carries. While the early price is open and has a last day: an early Offer that
+    ends on early_until and a regular Offer that starts the next day, as the page shows both prices.
+    Otherwise the single Offer from session_offers."""
+    offer = session_offers(s, url)
+    s = listed(s)
+    if offer and early_bird_open(s) and s.get('early_until') and s.get('price'):
+        last = dt.date.fromisoformat(s['early_until'])
+        nxt = last + dt.timedelta(days=1)
+        return [dict(offer, name='Early bird', validThrough=f"{last.isoformat()}T23:59:59+08:00"),
+                dict(offer, name='Regular price', price=s['price'], validFrom=f"{nxt.isoformat()}T00:00:00+08:00")]
+    return offer
 
 
 def wa_trial(p):
@@ -304,14 +367,10 @@ def SessionCard(s, link=True):
     f = FORMATS[s['format']]
     if s.get('confirm') or not s.get('price'):
         price = '<div class="price">Ask us on WhatsApp</div>'
-    elif s.get('bundle'):
+    elif s.get('bundle') and not early_bird_open(s):
         price = f'<div class="price">{rm(s["price"])} <small>Family Sunday: one adult Textured Canvas + one child, same hour · extra child {rm(s["bundle"]["extra_child"])}</small></div>'
     else:
-        if s.get('pair_word') and s.get('pair_price'):
-            price = f'<div class="price">{two_pax_price(s)}</div>'
-        else:
-            unit = f' {s["price_unit"]}' if s.get('price_unit') else ''
-            price = f'<div class="price">{rm(s["price"])}{e(unit)}</div>'
+        price = f'<div class="price">{shown_price_html(s)}</div>'
     badges = []
     if s.get('dine'):
         badges.append('<span class="badge dine">Dine + workshop</span>')
@@ -450,9 +509,12 @@ EVENT_BOOKING = SITE.get('booking', {})   # event.masterartist.co: seats, a Savo
 def books_on_event_page(s):
     """Adult workshops with one per-person price book on the event page when the switch is on.
 
-    Baking (kitchen tick), kids (parent consent, child details) and pair-priced sessions keep the
-    WhatsApp form: the event page does not collect those yet.
+    A dated session with event_page true books there even when the site-wide switch is off,
+    including Bake Lab. Baking, kids and pair-priced sessions otherwise keep the WhatsApp form:
+    the event page does not collect those yet.
     """
+    if s.get('event_page') and not s.get('confirm') and s.get('price'):
+        return True
     return (bool(EVENT_BOOKING.get('event_page')) and not s.get('confirm') and bool(s.get('price'))
             and not s.get('pair_price') and not s.get('bundle') and s.get('type', 'workshop') == 'workshop'
             and consent_kind(s) == 'adult')
@@ -476,14 +538,17 @@ def BookingEmbed(s):
         who = f"{s['name']} · " if s.get('theme') else ''
         when = f"{day_date(s['date'])} at {fmt_time(s['time'])}"
         meal = ' Add a meal from Savor\'s menu for each guest if you like.' if s.get('dine') else ''
+        book_label = 'Book & Dine' if s.get('event_page') else 'Book your seats'
         return f'''<div class="booking v-studio" data-session="{e(s['id'])}" data-format="{e(s['format'])}">
   <h2 class="h3">Book {e(s.get('theme') or s['name'])}</h2>
   <p class="book-for">{e(who)}{e(when)}</p>
-  <a class="btn block" href="{e(event_page_url(s))}" data-event-book data-session="{e(s['id'])}" data-format="{e(s['format'])}">Book your seats</a>
+  <a class="btn block" href="{e(event_page_url(s))}" data-event-book data-session="{e(s['id'])}" data-format="{e(s['format'])}">{e(book_label)}</a>
   <p class="note">Choose your seats and pay by card or FPX online banking.{meal} Your seat is booked as soon as you pay; see the policies below.</p>
   {WhatsAppButton(wa_studio(s), 'studio', 'Ask us on WhatsApp first', cls='btn ghost block', fmt=s['format'], session=s['id'])}
 </div>'''
     dine = WS['addons']['dine']
+    # The form's ticket options, total and WhatsApp message use the price charged today (early bird while it is open).
+    s = dict(s, price=charge_price(s), pair_price=charge_pair_price(s))
     if s.get('pair_price') and s.get('pair_word'):
         save = 2 * s['price'] - s['pair_price']
         pair_label = f"{s['pair_word']} · {rm(s['pair_price'])}" + (f" (save {rm(save)})" if save else '')
@@ -965,9 +1030,12 @@ EMPTY_WEEK = '<div class="empty">New workshop dates will be up shortly.</div>'
 DAY_FULL = {'Mon': 'Monday', 'Tue': 'Tuesday', 'Wed': 'Wednesday', 'Thu': 'Thursday', 'Fri': 'Friday', 'Sat': 'Saturday', 'Sun': 'Sunday'}
 
 
-def kl_today():
-    """Calendar date of this build in the studio's timezone."""
-    return dt.datetime.now(KL).date()
+def kl_today(now=None):
+    """Calendar date of this build in the studio's timezone.
+
+    `now` (an aware datetime) is for tests only; the build always reads the clock.
+    """
+    return (now or dt.datetime.now(KL)).astimezone(KL).date()
 
 
 def session_path_date(path):
@@ -1360,12 +1428,9 @@ def one_price_html(s):
     s = listed(s)
     if s.get('confirm') or not s.get('price'):
         return 'Ask us on WhatsApp'
-    if s.get('bundle'):
+    if s.get('bundle') and not early_bird_open(s):
         return f'{rm(s["price"])} <small>{e(s["bundle"]["name"])}, adult and child</small>'
-    if s.get('pair_word') and s.get('pair_price'):
-        return f'{rm(s["price"])} <small>per person · {e(s["pair_word"])} {rm(s["pair_price"])}</small>'
-    unit = f' {e(s["price_unit"])}' if s.get('price_unit') else ''
-    return f'{rm(s["price"])}{unit}'
+    return shown_price_html(s)
 
 
 def UpcomingBlock(sessions, ask, limit=3, show_format=False):
@@ -1379,11 +1444,16 @@ def UpcomingBlock(sessions, ask, limit=3, show_format=False):
         fmt_link = ''
         if show_format:
             fmt_link = f'<a class="fmt" href="/workshops/{s["format"]}/">{e(s["name"])}</a>'
+        if books_on_event_page(s):
+            book = (f'<a class="btn" href="{e(event_page_url(s))}" data-event-book data-session="{e(s["id"])}" '
+                    f'data-format="{e(s["format"])}">{e("Book & Dine" if s.get("event_page") else "Book your seats")}</a>')
+        else:
+            book = WhatsAppButton(wa_studio(s), "studio", "Ask us on WhatsApp" if s.get("confirm") or not s.get("price") else "Book on WhatsApp", cls="btn wa", fmt=s["format"], session=s["id"])
         items.append(
             f'<li class="next-date" data-start="{s["date"]}T{s["time"]}:00+08:00">'
             f'<div><b>{e(label)}</b><a class="theme" href="{link}">{e(theme)}</a>{fmt_link}'
             f'<span class="amt">{one_price_html(s)}</span></div>'
-            f'{WhatsAppButton(wa_studio(s), "studio", "Ask us on WhatsApp" if s.get("confirm") or not s.get("price") else "Book on WhatsApp", cls="btn wa", fmt=s["format"], session=s["id"])}'
+            f'{book}'
             f'</li>')
     none_hidden = '' if not rows else ' hidden'
     list_hidden = ' hidden' if not rows else ''
@@ -1511,7 +1581,7 @@ def event_ld(s, url):
              'eventStatus': 'https://schema.org/EventScheduled', 'eventAttendanceMode': 'https://schema.org/OfflineEventAttendanceMode',
              'location': loc, 'image': [SITE['url'] + '/' + PHOTOS[s['format']][0]] if s['format'] in PHOTOS and s['format'] not in STAND_INS else [],
              'organizer': {'@type': 'Organization', 'name': SITE['name'], 'url': SITE['url']}}
-    offers = session_offers(s, url)
+    offers = session_offer_list(s, url)
     if offers:
         event['offers'] = offers
     return event
@@ -1532,6 +1602,8 @@ def build_session_day(slots):
         v = listed(s)
         if s.get('confirm') or not s.get('price'):
             price_line = 'Ask us on WhatsApp'
+        elif early_bird_open(s):
+            price_line = dual_price_text(s)
         elif s.get('pair_word') and s.get('pair_price'):
             price_line = two_pax_price(v)
         else:
@@ -1544,7 +1616,8 @@ def build_session_day(slots):
             items.append(('Holiday', e(s['public_holiday']) + (' · no surcharge' if s.get('surcharge_waived') else '')))
         action = SoldOut(s) if s['seats_left'] == 0 else BookingEmbed(s)
         blocks.append(f'<div class="slot" id="t{s["time"].replace(":", "")}">{FactsBlock(items, price_line, "studio")}<div style="margin-top:16px">{action}</div></div>')
-    theme = next((s['theme'] for s in slots if s.get('theme')), None)
+    themes = list(dict.fromkeys(s['theme'] for s in slots if s.get('theme')))
+    theme = themes[0] if len(themes) == 1 else None
     blurb = next((s['summary'] for s in slots if s.get('summary')), f['summary'])
     t0 = fmt_time(s0['time']) if len(slots) == 1 else ' or '.join(fmt_time(s['time']) for s in slots)
     h1 = f"{d.strftime('%A')} {d.day} {d.strftime('%B')}, {t0}. <em>{e(theme or f['name'])}.</em>"
@@ -1572,11 +1645,11 @@ def build_session_day(slots):
         if len(title) > 60:
             raise SystemExit(f'seo title is {len(title)} characters: {title}')
     else:
-        keyword = theme or f['name']
+        keyword = (themes[0] if themes else None) or f['name']
         when = f"{day_date(s0['date'])} {t0}"
-        price = rm(listed(s0)['price'])
+        price = rm(charge_price(listed(s0)))
         options = []
-        if price and theme and theme != f['name']:
+        if price and keyword != f['name']:
             options.append(f"{keyword} · {f['name']} · {when} · {price} · Master Artist")
         if price:
             options += [
@@ -1595,7 +1668,7 @@ def build_session_day(slots):
         if len(desc) > 155:
             raise SystemExit(f'seo description is {len(desc)} characters: {desc}')
     else:
-        desc = f"{f['name']} on {long_date(s0['date'])} at {t0}, {s0['room']}, Desa Sri Hartamas. {rm(listed(s0)['price'])}. {blurb}"
+        desc = f"{f['name']} on {long_date(s0['date'])} at {t0}, {s0['room']}, Desa Sri Hartamas. {rm(charge_price(listed(s0)))}. {blurb}"
     past = past_session(d)
     page(url, title, desc,
          body, voice='studio', active='/workshops/', extra_head=head_ld + ('\n' if past else ''), noindex=past,
@@ -1902,7 +1975,7 @@ def build_programme(p):
 def build_sessions_feed():
     """/assets/sessions.json: the public sessions only, for the create-checkout function (prices and caps are
     read server-side from here) and the admin Bookings list. data/ itself stays off the public site."""
-    keep = ('id', 'format', 'date', 'day', 'time', 'end', 'name', 'theme', 'cap', 'cap_unit', 'price', 'early_price', 'pair_price', 'price_unit', 'public', 'type')
+    keep = ('id', 'format', 'date', 'day', 'time', 'end', 'name', 'theme', 'cap', 'cap_unit', 'price', 'early_price', 'early_until', 'early_pair_price', 'pair_price', 'price_unit', 'public', 'type')
     # Confirm dates have no sheet price. Leave them out of the checkout feed so a
     # missing price cannot be charged as RM0 (unit_amount is price × 100 sen).
     priced = [s for s in PUB if isinstance(s.get('price'), (int, float)) and s['price'] > 0]
@@ -2736,6 +2809,8 @@ REDIRECTS = {
 PAST_SESSION_REDIRECTS = {
     'workshops/textured-canvas/2026-11-25/index.html': '/workshops/textured-canvas/',
     'workshops/textured-canvas/2026-11-26/index.html': '/workshops/textured-canvas/',
+    # Thu 17 Dec 10am Kids Christmas Slime was cancelled and replaced by Bake Lab cupcakes.
+    'workshops/kids-slime/2026-12-17/index.html': '/workshops/bake-lab/2026-12-17/#t1000',
 }
 
 
