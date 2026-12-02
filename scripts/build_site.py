@@ -760,7 +760,7 @@ def head(title, desc, canonical, extra=''):
 <!-- Google Tag Manager -->
 <script>(function(w,d,s,l,i){{w[l]=w[l]||[];w[l].push({{'gtm.start':new Date().getTime(),event:'gtm.js'}});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);}})(window,document,'script','dataLayer','{t['gtm']}');</script>
 {DIRECT_TAGS if t.get('direct_tags', True) else ''}<script src="https://analytics.ahrefs.com/analytics.js" data-key="{t['ahrefs_key']}" async></script>
-{ld(BUSINESS)}
+{ld(HOME_BUSINESS if canonical == SITE['url'] + '/' else BUSINESS)}
 {extra}'''
 
 
@@ -784,6 +784,9 @@ BUSINESS = {'@context': 'https://schema.org', '@type': ['LocalBusiness', 'Educat
                 {'@type': 'OpeningHoursSpecification', 'dayOfWeek': d, 'opens': h['open'], 'closes': h['close']}
                 for h in SITE['hours'] if not h.get('closed')
                 for d in {'Sunday': ['Sunday'], 'Friday': ['Friday']}.get(h['days'], ['Monday', 'Tuesday', 'Wednesday', 'Thursday'])]}
+# Homepage only: the same #business node plus the areas it serves (named in the homepage hero copy).
+HOME_BUSINESS = {**BUSINESS, 'areaServed': [{'@type': 'Place', 'name': 'Desa Sri Hartamas'}, {'@type': 'Place', 'name': 'Mont Kiara'},
+                                            {'@type': 'City', 'name': 'Kuala Lumpur'}]}
 
 
 def wa_attrs(wa, voice, label, cls='btn wa'):
@@ -1357,7 +1360,7 @@ def build_home():
     body = hero_split(
         'Desa Sri Hartamas · Kuala Lumpur',
         'Workshops and classes, <em>taught by working artists</em>',
-        'Themed workshops in the room with the view, painting, candles, crochet and baking, and weekly classes for kids, teens and adults.',
+        'Our studio is in Desa Sri Hartamas, near Mont Kiara. Come up to the room with the view for themed workshops in painting, candles, crochet and baking, or join weekly classes for kids, teens and adults.',
         f'<span>Workshops from <b>{rm(min_ws)}</b></span><span>Classes from <b>{rm(min_cl)}</b>/month</span><span><b>{rm(TRIAL["price"])}</b> trial class</span>',
         f'<a class="btn" href="/workshops/">See all workshops</a><a class="btn ghost" href="/trial/">Book a {rm(TRIAL["price"])} trial</a>',
         '<img src="/hero-1.jpg" alt="A painting class at Master Artist" width="1200" height="1000" fetchpriority="high">')
@@ -1404,7 +1407,7 @@ def build_home():
   <div>{HoursBlock()}</div>
 </div></section>'''
     page('/', 'Art & Baking Workshops, Team Days & Classes in KL · Master Artist',
-         f'Art and baking workshops in Sri Hartamas, KL, and weekly classes taught by working artists. Workshops from {rm(min_ws)}; classes from {rm(min_cl)}/month; {rm(TRIAL["price"])} trial.',
+         f'Art and baking workshops and weekly classes in Desa Sri Hartamas, near Mont Kiara, KL, taught by working artists. Classes from {rm(min_cl)}/month; {rm(TRIAL["price"])} trial.',
          body + open_day + doors + this_week + made + reviews + visit, data_attrs=' data-page="home"')
 
 
