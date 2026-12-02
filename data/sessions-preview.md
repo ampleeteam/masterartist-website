@@ -1,11 +1,7 @@
 # Sessions preview
 
-Generated 2026-12-01 — public sessions to 2027-01-12.
+Generated 2026-12-02 — public sessions to 2027-01-13.
 
-
-## Tuesday 1 December 2026
-- **15:00–17:00** Watercolour · Watercolour Christmas Tree · L2 front room · RM80 · Dine add-on (after) · 16 of 16 seats left
-- **19:00–21:00** Glow-in-the-Dark Canvas · Galaxy Night Glow · L2 front room · RM89 · Dine add-on (before) · 18 of 18 seats left
 
 ## Wednesday 2 December 2026
 - **15:00–17:00** Acrylic Canvas · Silhouette Reindeer · L2 front room · RM80 · Dine add-on (after) · 18 of 18 seats left
