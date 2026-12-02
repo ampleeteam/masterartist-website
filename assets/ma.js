@@ -5,6 +5,7 @@
 import {
   STUDIO_WA, applyGoogleClick, buildWhatsAppHref, captureVisit, dispatchAdRef,
 } from '../attribution.mjs';
+import { seatsLeftFrom, seatsFewText } from '../seats-left.mjs';
 
 (function () {
   'use strict';
@@ -368,6 +369,22 @@ import {
         }).catch(function () {});
       } catch (err) {}
     });
+  });
+
+  /* ---------- "Last few seats" on price_step sessions (data-seats-few) ----------
+     seats_left comes from the public-sessions function (no key, as Book & Dine reads it). Shown only
+     when 1-5 seats are left; a missing field, a failed fetch or any other answer keeps it hidden. */
+  document.querySelectorAll('[data-seats-few]').forEach(function (el) {
+    var id = el.getAttribute('data-seats-few');
+    if (!id || !window.fetch) return;
+    fetch(SB_URL + '/functions/v1/public-sessions?id=' + encodeURIComponent(id), { cache: 'no-store' })
+      .then(function (res) { return res.ok ? res.json() : null; })
+      .then(function (j) {
+        var n = seatsLeftFrom(j);
+        if (n === null) return;
+        el.textContent = seatsFewText(n);
+        el.hidden = false;
+      }).catch(function () {});
   });
 
   /* ---------- after Stripe: show the booking's status, fire booking_paid once ---------- */

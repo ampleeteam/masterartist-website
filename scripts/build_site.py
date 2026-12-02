@@ -272,23 +272,42 @@ def early_bird_open(s):
     return kl_today() <= dt.date.fromisoformat(until)
 
 
+def stepped(s):
+    """price_step "after_early_minus_10" (new sessions, David Ng, 2 Dec 2026): early_price, shown as
+    "limited seats" with no seat cutoff, while the early bird is open (no early_until: no end date),
+    then standard_price (price - RM10) and standard_pair_price (pair_price - RM20) instead of the full
+    price. expand_sessions.py fills the standard prices. Sessions without the flag are unchanged."""
+    return s.get('price_step') == 'after_early_minus_10' and bool(s.get('early_price')) and bool(s.get('standard_price'))
+
+
+def after_early(s):
+    """The session with price / pair_price set to what is charged once the early bird has closed."""
+    if not stepped(s):
+        return s
+    return dict(s, price=s['standard_price'], pair_price=s.get('standard_pair_price') or s.get('pair_price'))
+
+
 def charge_price(s):
-    """The amount a seat costs today. Early bird through early_until, then price."""
+    """The amount a seat costs today. Early bird through early_until, then price
+    (standard_price for a price_step session)."""
     if early_bird_open(s):
         return s['early_price']
-    return s.get('price')
+    return after_early(s).get('price')
 
 
 def charge_pair_price(s):
-    """The 2 pax total charged today. Early bird pair price through early_until, then pair_price."""
+    """The 2 pax total charged today. Early bird pair price through early_until, then pair_price
+    (standard_pair_price for a price_step session)."""
     if early_bird_open(s) and s.get('early_pair_price'):
         return s['early_pair_price']
-    return s.get('pair_price')
+    return after_early(s).get('pair_price')
 
 
 def dual_price_text(s):
     """'RM120 early bird until 11 Dec · RM140 regular' while the early price applies (11 Dec included)."""
     early = f"{rm(s['early_price'])} early bird"
+    if stepped(s):
+        early += ' (limited seats)'
     if s.get('early_until'):
         day = dt.date.fromisoformat(s['early_until'])
         early += f" until {day.day} {day.strftime('%b')}"
@@ -303,6 +322,7 @@ def shown_price_html(s):
     """Price line for a card or a date row. Early bird shows both amounts."""
     if early_bird_open(s):
         return dual_price_text(s)
+    s = after_early(s)
     if s.get('pair_word') and s.get('pair_price'):
         return two_pax_price(s)
     unit = f" {e(s['price_unit'])}" if s.get('price_unit') else ''
@@ -332,9 +352,13 @@ def session_offers(s, url):
 def session_offer_list(s, url):
     """What Event.offers carries. While the early price is open and has a last day: an early Offer that
     ends on early_until and a regular Offer that starts the next day, as the page shows both prices.
+    A price_step session: one Offer at the price charged today (early bird, then standard_price), with
+    no validThrough and no Offer at the full price, which nobody is charged.
     Otherwise the single Offer from session_offers."""
     offer = session_offers(s, url)
     s = listed(s)
+    if offer and stepped(s):
+        return dict(offer, name='Early bird') if early_bird_open(s) else offer
     if offer and early_bird_open(s) and s.get('early_until') and s.get('price'):
         last = dt.date.fromisoformat(s['early_until'])
         nxt = last + dt.timedelta(days=1)
@@ -547,6 +571,8 @@ def BookingEmbed(s):
   {WhatsAppButton(wa_studio(s), 'studio', 'Ask us on WhatsApp first', cls='btn ghost block', fmt=s['format'], session=s['id'])}
 </div>'''
     dine = WS['addons']['dine']
+    # price_step sessions: ma.js fills "Last few seats" from public-sessions (seats_left 1-5); hidden otherwise.
+    seats_few = f'\n  <p class="seats nearly" data-seats-few="{e(s["id"])}" hidden></p>' if stepped(s) else ''
     # The form's ticket options, total and WhatsApp message use the price charged today (early bird while it is open).
     s = dict(s, price=charge_price(s), pair_price=charge_pair_price(s))
     if s.get('pair_price') and s.get('pair_word'):
@@ -578,7 +604,7 @@ def BookingEmbed(s):
   data-price="{s['price'] or 0}" data-pair="{s.get('pair_price') or 0}"{pair_attr} data-booking="whatsapp" data-unit="{msg_unit}" data-dine-url="{e(dine.get('order_url') or '')}"
   data-date="{s['date']}" data-cap="{s.get('cap') or ''}">
   <h2 class="h3">Book {e(s.get('theme') or s['name'])}</h2>
-  <p class="book-for">{e(s['name']) + ' · ' if s.get('theme') else ''}{e(when)}</p>
+  <p class="book-for">{e(s['name']) + ' · ' if s.get('theme') else ''}{e(when)}</p>{seats_few}
   <div class="row">
     <div><label for="qty">{unit}</label><input id="qty" name="qty" type="number" min="1" max="{s['seats_left'] or 1}" value="1"></div>
     {pair_opt}
@@ -1649,6 +1675,8 @@ def build_session_day(slots):
             price_line = 'Ask us on WhatsApp'
         elif early_bird_open(s):
             price_line = dual_price_text(s)
+        elif stepped(s):
+            price_line = shown_price_html(v)
         elif s.get('pair_word') and s.get('pair_price'):
             price_line = two_pax_price(v)
         else:
@@ -2157,7 +2185,7 @@ def build_programme(p):
 def build_sessions_feed():
     """/assets/sessions.json: the public sessions only, for the create-checkout function (prices and caps are
     read server-side from here) and the admin Bookings list. data/ itself stays off the public site."""
-    keep = ('id', 'format', 'date', 'day', 'time', 'end', 'name', 'theme', 'cap', 'cap_unit', 'price', 'early_price', 'early_until', 'early_pair_price', 'pair_price', 'price_unit', 'public', 'type')
+    keep = ('id', 'format', 'date', 'day', 'time', 'end', 'name', 'theme', 'cap', 'cap_unit', 'price', 'early_price', 'early_until', 'early_pair_price', 'price_step', 'standard_price', 'standard_pair_price', 'pair_price', 'price_unit', 'public', 'type')
     # Confirm dates have no sheet price. Leave them out of the checkout feed so a
     # missing price cannot be charged as RM0 (unit_amount is price × 100 sen).
     priced = [s for s in PUB if isinstance(s.get('price'), (int, float)) and s['price'] > 0]
