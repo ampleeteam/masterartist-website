@@ -257,32 +257,34 @@ def two_pax_price(s):
 
 
 def early_bird_open(s):
-    """True while today, in Kuala Lumpur, is still before early_until.
+    """True while today, in Kuala Lumpur, is on or before early_until.
 
-    early_until is the first day the regular price applies. A session with an
-    early_price and no cutoff stays on the early price.
+    early_until is the last day of the early price, that day included (the
+    same rule as Book & Dine checkout). The regular price starts at 00:00 KL
+    the next day. A session with an early_price and no cutoff stays on the
+    early price.
     """
     if not s.get('early_price'):
         return False
     until = s.get('early_until')
     if not until:
         return True
-    return kl_today() < dt.date.fromisoformat(until)
+    return kl_today() <= dt.date.fromisoformat(until)
 
 
 def charge_price(s):
-    """The amount a seat costs today. Early bird until early_until, then price."""
+    """The amount a seat costs today. Early bird through early_until, then price."""
     if early_bird_open(s):
         return s['early_price']
     return s.get('price')
 
 
 def dual_price_text(s):
-    """'RM120 early bird before 11 Dec · RM140 regular' while the early price applies."""
+    """'RM120 early bird until 11 Dec · RM140 regular' while the early price applies (11 Dec included)."""
     early = f"{rm(s['early_price'])} early bird"
     if s.get('early_until'):
         day = dt.date.fromisoformat(s['early_until'])
-        early += f" before {day.day} {day.strftime('%b')}"
+        early += f" until {day.day} {day.strftime('%b')}"
     return f"{early} · {rm(s['price'])} regular"
 
 
@@ -1001,9 +1003,12 @@ EMPTY_WEEK = '<div class="empty">New workshop dates will be up shortly.</div>'
 DAY_FULL = {'Mon': 'Monday', 'Tue': 'Tuesday', 'Wed': 'Wednesday', 'Thu': 'Thursday', 'Fri': 'Friday', 'Sat': 'Saturday', 'Sun': 'Sunday'}
 
 
-def kl_today():
-    """Calendar date of this build in the studio's timezone."""
-    return dt.datetime.now(KL).date()
+def kl_today(now=None):
+    """Calendar date of this build in the studio's timezone.
+
+    `now` (an aware datetime) is for tests only; the build always reads the clock.
+    """
+    return (now or dt.datetime.now(KL)).astimezone(KL).date()
 
 
 def session_path_date(path):

@@ -112,7 +112,7 @@ test('type pages list the next dates with one price and WhatsApp', () => {
   assert.match(cupcake, /data-session="bake-lab-2026-12-17-1000"/);
   assert.match(cupcake, /10am–11:30am/);
   assert.match(cupcake, /Savor Restaurant Level 1/);
-  assert.match(cupcake, /RM120 early bird before 11 Dec · RM140 regular/);
+  assert.match(cupcake, /RM120 early bird until 11 Dec · RM140 regular/);
   assert.match(cupcake, /Book &amp; Dine/);
   assert.match(cupcake, /https:\/\/event\.masterartist\.co\/bake-lab-2026-12-17-1000\?utm_source=masterartist\.co&amp;utm_medium=website&amp;utm_campaign=bake-lab/);
   assert.match(cupcake, /"price": 120/);
