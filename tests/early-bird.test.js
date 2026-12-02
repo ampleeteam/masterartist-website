@@ -34,7 +34,7 @@ test('early bird shows before the cutoff day', () => {
     assert.equal(r.open, true, when);
     assert.equal(r.charge, 120, when);
     assert.equal(r.offer, 120, when);
-    assert.equal(r.line, 'RM120 early bird until 11 Dec · RM140 regular', when);
+    assert.equal(r.line, 'RM120 early bird until 11 Dec · RM140 regular <small>per person · 2 pax RM230 early bird · RM270 regular</small>', when);
   }
 });
 
@@ -45,7 +45,7 @@ test('early bird still applies all of early_until in Kuala Lumpur (inclusive)', 
     assert.equal(r.open, true, when);
     assert.equal(r.charge, 120, when);
     assert.equal(r.offer, 120, when);
-    assert.equal(r.line, 'RM120 early bird until 11 Dec · RM140 regular', when);
+    assert.equal(r.line, 'RM120 early bird until 11 Dec · RM140 regular <small>per person · 2 pax RM230 early bird · RM270 regular</small>', when);
   }
 });
 
@@ -56,7 +56,7 @@ test('regular price from 00:00 KL the day after early_until', () => {
     assert.equal(r.open, false, when);
     assert.equal(r.charge, 140, when);
     assert.equal(r.offer, 140, when);
-    assert.equal(r.line, 'RM140', when);
+    assert.equal(r.line, 'RM140 <small>per person · 2 pax RM270 (save RM10)</small>', when);
     assert.doesNotMatch(r.line, /early bird/i, when);
   }
 });
