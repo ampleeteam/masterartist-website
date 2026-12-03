@@ -272,14 +272,19 @@ def main():
             errors.append(f'{home} answer block is {count} words')
         if 'art studio' not in answer.lower() and 'art and baking studio' not in answer.lower():
             errors.append(f'{home} answer block does not use art studio wording')
+    LIVE_HOME_TITLE = 'Art & Baking Workshops, Team Days & Classes in KL · Master Artist'
     title = re.search(r'<title>(.*?)</title>', html)
     title_text = unescape(title.group(1)) if title else ''
-    if len(title_text) > 60:
-        errors.append(f'{home} title is {len(title_text)} characters: {title_text}')
-    if not title_text.lower().startswith('workshops'):
-        errors.append(f'{home} title should lead with workshops: {title_text}')
-    if 'art studio' not in title_text.lower():
-        errors.append(f'{home} title missing art studio: {title_text}')
+    if title_text != LIVE_HOME_TITLE:
+        errors.append(f'{home} title must stay the live branded title: {title_text}')
+    og = re.search(r'<meta property="og:title" content="(.*?)">', html)
+    tw = re.search(r'<meta name="twitter:title" content="(.*?)">', html)
+    og_text = unescape(og.group(1)) if og else ''
+    tw_text = unescape(tw.group(1)) if tw else ''
+    if og_text != LIVE_HOME_TITLE:
+        errors.append(f'{home} og:title must stay the live branded title: {og_text}')
+    if tw_text != LIVE_HOME_TITLE:
+        errors.append(f'{home} twitter:title must stay the live branded title: {tw_text}')
     section = re.search(r'<section[^>]*id="faq"[^>]*>(.*?)</section>', html, re.S)
     if not section:
         errors.append(f'{home} missing Questions section')
