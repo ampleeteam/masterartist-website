@@ -1516,11 +1516,11 @@ def studio_hero_note():
 # Approved by David 23-24 Nov 2026. No prices in this FAQ.
 WORKSHOP_HUB_FAQS = [
     ('What workshops can I join in Kuala Lumpur at Master Artist?',
-     'Master Artist runs painting, candle making, chunky crochet and Bake Lab baking workshops at our studio in Desa Sri Hartamas, KL. There is a new theme every week. Each session is two hours, taught step by step by working artists, and beginners are welcome. Every date is listed on the workshops page, and you book your seat on WhatsApp.'),
+     'Master Artist runs painting, candle making, chunky crochet and Bake Lab baking workshops at our studio in Desa Sri Hartamas, KL. There is a new theme every week. Most workshops run about two hours; each date shows its exact time. Every one is taught step by step by working artists, and beginners are welcome. Every date is listed on the workshops page, and you book your seat on WhatsApp.'),
     ('What is included in a workshop?',
      'Your seat covers all the materials, a teacher who takes you through it step by step, and a drink on us. You take your piece home the same day, whether that is a finished canvas, your own candles, a small crochet bag or a boxed bake. You can add a meal at Savor downstairs too.'),
     ('How long is a workshop, and when do they run?',
-     'Every workshop is two hours. Sessions run on weeknight evenings and Sunday afternoons. On Sundays there are no workshops before 12pm, and on Fridays none after 12:30pm. The studio is closed from Friday 5pm and all day Saturday. Please arrive 15 minutes early so you can settle in before the start.'),
+     'Most workshops run about two hours; each date shows its exact time. Sessions run on weeknight evenings and Sunday afternoons. On Sundays there are no workshops before 12pm, and on Fridays none after 12:30pm. The studio is closed from Friday 5pm and all day Saturday. Please arrive 15 minutes early so you can settle in before the start.'),
     ('Where is the studio?',
      'We are at 38-2, Jalan 28/70A, Desa Sri Hartamas, 50480 Kuala Lumpur, upstairs above Savor. Painting and crochet run in the L2 front room. Bake Lab is in the L1 kitchen and candle making is in the L1 front room. Seats are prepaid, and we confirm your booking and payment details on WhatsApp.'),
     ('Can I come with a friend or bring a group?',
