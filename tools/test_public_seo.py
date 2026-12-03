@@ -259,6 +259,82 @@ def main():
             if urls != want:
                 errors.append(f'{rel} BreadcrumbList urls {urls}')
 
+    # Homepage: art studio wording, answer block, and FAQPage from the 4 Dec SEO brief.
+    home = 'index.html'
+    html = (ROOT / home).read_text()
+    lead = re.search(r'<section[^>]*id="about-studio"[^>]*>.*?<p class="lead">(.*?)</p>', html, re.S)
+    if not lead:
+        errors.append(f'{home} missing answer block under the hero')
+    else:
+        answer = unescape(re.sub(r'<[^>]+>', '', lead.group(1)))
+        count = word_count(answer)
+        if not 40 <= count <= 60:
+            errors.append(f'{home} answer block is {count} words')
+        if 'art studio' not in answer.lower() and 'art and baking studio' not in answer.lower():
+            errors.append(f'{home} answer block does not use art studio wording')
+    title = re.search(r'<title>(.*?)</title>', html)
+    title_text = unescape(title.group(1)) if title else ''
+    if len(title_text) > 60:
+        errors.append(f'{home} title is {len(title_text)} characters: {title_text}')
+    if not title_text.lower().startswith('workshops'):
+        errors.append(f'{home} title should lead with workshops: {title_text}')
+    if 'art studio' not in title_text.lower():
+        errors.append(f'{home} title missing art studio: {title_text}')
+    section = re.search(r'<section[^>]*id="faq"[^>]*>(.*?)</section>', html, re.S)
+    if not section:
+        errors.append(f'{home} missing Questions section')
+    else:
+        prose = re.search(r'<div class="prose">(.*?)</div>', section.group(1), re.S)
+        visible = []
+        for q, a in re.findall(r'<h3>(.*?)</h3>\s*<p>(.*?)</p>', prose.group(1) if prose else '', re.S):
+            visible.append((unescape(re.sub(r'<[^>]+>', '', q)), unescape(re.sub(r'<[^>]+>', '', a))))
+        new_copy = ''
+        for block in re.findall(r'<section[^>]*id="(?:about-studio|faq)"[^>]*>.*?</section>', html, re.S):
+            new_copy += ' ' + re.sub(r'<script\b[^>]*>.*?</script>', ' ', block, flags=re.S)
+        lowered = new_copy.lower()
+        for needle_word in ('book online', 'academy', 'plant-based', 'cheaper than', 'vegan', 'hrdc', 'sip and paint'):
+            if needle_word in lowered:
+                errors.append(f'{home} new copy contains {needle_word}')
+        for href in ('/groups/', '/birthdays/', '/classes/', '/trial/'):
+            if href not in (prose.group(1) if prose else ''):
+                errors.append(f'{home} FAQ missing internal link {href}')
+        if (prose.group(1) if prose else '').count('Weekly art classes') or html.count('>Weekly art classes<') > 1:
+            # The #62 classes door card should remain the only "Weekly art classes" heading.
+            if html.count('>Weekly art classes<') != 1:
+                errors.append(f'{home} should keep exactly one Weekly art classes card, found {html.count(">Weekly art classes<")}')
+        blocks = [json.loads(raw) for raw in re.findall(r'<script type="application/ld\+json">(.*?)</script>', html, re.S)]
+        faq = next((b for b in blocks if b.get('@type') == 'FAQPage'), None)
+        biz = next((b for b in blocks if 'LocalBusiness' in (b.get('@type') or [])), None)
+        if not faq:
+            errors.append(f'{home} missing FAQPage JSON-LD')
+        else:
+            if faq.get('@context') != 'https://schema.org':
+                errors.append(f'{home} FAQPage missing schema.org context')
+            entities = faq.get('mainEntity') or []
+            schema_pairs = []
+            for q in entities:
+                if q.get('@type') != 'Question' or not q.get('name'):
+                    errors.append(f'{home} FAQPage has a Question missing name or type')
+                    continue
+                ans = q.get('acceptedAnswer') or {}
+                if ans.get('@type') != 'Answer' or 'text' not in ans:
+                    errors.append(f'{home} FAQPage Question missing Answer text')
+                    continue
+                schema_pairs.append((q['name'], ans['text']))
+                count = word_count(ans['text'])
+                if not 40 <= count <= 60:
+                    errors.append(f'{home} FAQ answer length {count}: {q["name"]}')
+            if schema_pairs != visible:
+                errors.append(f'{home} FAQPage does not match the visible FAQ')
+            if not 4 <= len(schema_pairs) <= 5:
+                errors.append(f'{home} FAQ count {len(schema_pairs)}')
+        if not biz:
+            errors.append(f'{home} missing LocalBusiness JSON-LD')
+        else:
+            desc = biz.get('description') or ''
+            if 'art studio' not in desc.lower() and 'art and baking studio' not in desc.lower():
+                errors.append(f'{home} LocalBusiness description missing art studio wording')
+
     banned = ('plant' + '-based', 'plant based', 'cheaper than', 'vegan', 'hrdc', 'hrd corp')
     for rel in pages + ['404.html']:
         visible = re.sub(r'<script\b[^>]*>.*?</script>', ' ', (ROOT / rel).read_text(), flags=re.S).lower()
