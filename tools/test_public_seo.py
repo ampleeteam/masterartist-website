@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Checks canonicals, the sitemap, lead SQL, and local blog drafts."""
 import json, pathlib, re, sys
+from html import unescape
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SITE = 'https://masterartist.co'
@@ -78,7 +79,7 @@ def main():
     import build_blog
     local = build_blog.load_local_posts()
     slugs = {p['slug'] for p in local}
-    expected = {'art-workshop-kl', 'choosing-piano-or-vocal-lessons-mont-kiara', 'benefits-of-kids-art-classes', 'creative-workshops-kl-this-week', 'team-building-activities-kl'}
+    expected = {'art-workshop-kl', 'choosing-piano-or-vocal-lessons-mont-kiara', 'benefits-of-kids-art-classes', 'creative-workshops-kl-this-week', 'team-building-activities-kl', 'christmas-year-end-team-party-ideas-kl'}
     if slugs != expected:
         errors.append(f'unexpected local posts: {slugs}')
     merged = build_blog.merge_posts([{'slug': 'remote-only', 'published_at': '2026-01-01'}], local)
@@ -179,6 +180,84 @@ def main():
                 errors.append(f'{rel} AggregateOffer prices {offer.get("lowPrice")}/{offer.get("highPrice")}, expected {price}/{high}')
         elif offer.get('price') != price:
             errors.append(f'{rel} Offer price {offer.get("price")}, expected {price}')
+
+    # FAQ + BreadcrumbList on the three format pages from the 3 Dec SEO brief.
+    format_faq_pages = {
+        'workshops/acrylic-canvas/index.html': 'Acrylic Canvas',
+        'workshops/textured-canvas/index.html': 'Textured & Impasto Canvas',
+        'workshops/candle-making/index.html': 'Candle Making',
+    }
+    def word_count(text):
+        return len(re.findall(r"[A-Za-z0-9’']+", text or ''))
+    for rel, page_name in format_faq_pages.items():
+        html = (ROOT / rel).read_text()
+        new_copy = ''
+        for block in re.findall(r'<section[^>]*id="(?:about-workshop|faq)"[^>]*>.*?</section>', html, re.S):
+            new_copy += ' ' + re.sub(r'<script\b[^>]*>.*?</script>', ' ', block, flags=re.S)
+        lowered = new_copy.lower()
+        for needle in ('book online', 'academy', 'plant-based', 'cheaper than', 'vegan', 'hrdc'):
+            if needle in lowered:
+                errors.append(f'{rel} new copy contains {needle}')
+        for href in ('/groups/', '/birthdays/'):
+            if href not in html:
+                errors.append(f'{rel} missing internal link {href}')
+        lead = re.search(r'<section[^>]*id="about-workshop"[^>]*>.*?<p class="lead">(.*?)</p>', html, re.S)
+        if not lead:
+            errors.append(f'{rel} missing answer block under the hero')
+        else:
+            answer = unescape(re.sub(r'<[^>]+>', '', lead.group(1)))
+            count = word_count(answer)
+            if not 40 <= count <= 60:
+                errors.append(f'{rel} answer block is {count} words')
+        section = re.search(r'<section[^>]*id="faq"[^>]*>(.*?)</section>', html, re.S)
+        if not section:
+            errors.append(f'{rel} missing Questions section')
+            continue
+        prose = re.search(r'<div class="prose">(.*?)</div>', section.group(1), re.S)
+        visible = [(unescape(q), unescape(a)) for q, a in re.findall(r'<h3>(.*?)</h3>\s*<p>(.*?)</p>', prose.group(1) if prose else '', re.S)] if prose else []
+        blocks = [json.loads(raw) for raw in re.findall(r'<script type="application/ld\+json">(.*?)</script>', html, re.S)]
+        faq = next((b for b in blocks if b.get('@type') == 'FAQPage'), None)
+        crumbs = next((b for b in blocks if b.get('@type') == 'BreadcrumbList'), None)
+        if not faq:
+            errors.append(f'{rel} missing FAQPage JSON-LD')
+        else:
+            if faq.get('@context') != 'https://schema.org':
+                errors.append(f'{rel} FAQPage missing schema.org context')
+            entities = faq.get('mainEntity') or []
+            schema_pairs = []
+            for q in entities:
+                if q.get('@type') != 'Question' or not q.get('name'):
+                    errors.append(f'{rel} FAQPage has a Question missing name or type')
+                    continue
+                ans = q.get('acceptedAnswer') or {}
+                if ans.get('@type') != 'Answer' or 'text' not in ans:
+                    errors.append(f'{rel} FAQPage Question missing Answer text')
+                    continue
+                schema_pairs.append((q['name'], ans['text']))
+                count = word_count(ans['text'])
+                if not 40 <= count <= 60:
+                    errors.append(f'{rel} FAQ answer length {count}: {q["name"]}')
+            if schema_pairs != visible:
+                errors.append(f'{rel} FAQPage does not match the visible FAQ')
+            if len(schema_pairs) != 4:
+                errors.append(f'{rel} FAQ count {len(schema_pairs)}')
+        if not crumbs:
+            errors.append(f'{rel} missing BreadcrumbList JSON-LD')
+        else:
+            items = crumbs.get('itemListElement') or []
+            names = [i.get('name') for i in items]
+            urls = [i.get('item') for i in items]
+            types = {i.get('@type') for i in items}
+            positions = [i.get('position') for i in items]
+            if crumbs.get('@context') != 'https://schema.org':
+                errors.append(f'{rel} BreadcrumbList missing schema.org context')
+            if types != {'ListItem'} or positions != [1, 2, 3]:
+                errors.append(f'{rel} BreadcrumbList items are not Home / Workshops / page')
+            if names != ['Home', 'Workshops', page_name]:
+                errors.append(f'{rel} BreadcrumbList names {names}')
+            want = [f'{SITE}/', f'{SITE}/workshops/', f'{SITE}/{rel[:-len("index.html")]}']
+            if urls != want:
+                errors.append(f'{rel} BreadcrumbList urls {urls}')
 
     banned = ('plant' + '-based', 'plant based', 'cheaper than', 'vegan', 'hrdc', 'hrd corp')
     for rel in pages + ['404.html']:
