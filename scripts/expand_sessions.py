@@ -19,7 +19,8 @@ Rules (handoff 02-SITE-SPEC §2):
   post_launch_prices set, so the site switches on the date without page edits;
 - early bird: early_price through early_until (that day included), then price;
   with price_step "after_early_minus_10" the price after the early bird is
-  standard_price (price - RM10, pair price - RM20 unless the row sets them),
+  standard_price (price - RM10, pair price - RM20 unless the row sets them;
+  it may equal price when the row sets it),
   and with no early_until the early price has no end date;
 - early_seats (a whole number): the first N people pay early_price (early_pair_price). The live count comes from
   the public-sessions function (CRM docs/early-seats.md), read by the page in the browser; the static page shows
@@ -257,8 +258,10 @@ def expand(seed, themes, bookings, holidays, today, days):
             s.setdefault('standard_price', s['price'] - STEP_OFF)
             if s.get('pair_price'):
                 s.setdefault('standard_pair_price', s['pair_price'] - 2 * STEP_OFF)
-            if not (s['early_price'] <= s['standard_price'] < s['price']):
-                raise SystemExit(f"{sid}: standard_price {s['standard_price']} must be from early_price up to below price")
+            # standard_price may equal the listed price when the listed regular is the after-early price
+            # (Brownies 17 Dec: RM170 listed and charged, David Ng, 3 Dec 2026); keep it set explicitly then.
+            if not (s['early_price'] <= s['standard_price'] <= s['price']):
+                raise SystemExit(f"{sid}: standard_price {s['standard_price']} must be from early_price up to price")
         # early_seats: the first N people pay the early price (CRM docs/early-seats.md). A bad value would
         # leave the page and checkout disagreeing, so it fails the build rather than guessing.
         if s.get('early_seats') is not None:
@@ -308,7 +311,8 @@ def preview(sessions, until):
             price = f"RM{s['early_price']} early bird · RM{s['price']} regular"
             if s.get('price_step'):
                 price = (f"RM{s['early_price']} early bird (limited seats)"
-                         + (f" to {s['early_until']}, then RM{s['standard_price']}" if s.get('early_until') else ', no end date')
+                         + ((f" to {s['early_until']}" + (f", then RM{s['standard_price']}" if s['standard_price'] != s['price'] else ''))
+                            if s.get('early_until') else ', no end date')
                          + f" · RM{s['price']} regular")
         if s.get('bundle'):
             price = f"Family Sunday RM{s['price']} (+RM{s['bundle']['extra_child']} per extra child)"
