@@ -2864,23 +2864,58 @@ def build_gift_vouchers():
                       '', '<a class="btn" href="#buy">Buy a voucher</a><a class="btn ghost" href="/workshops/">See the workshops</a>',
                       '<img src="/golden-shores-workshop-5.jpg" alt="A teacher holding up a finished seascape canvas" width="1200" height="1000" fetchpriority="high">',
                       crumbs(('/', 'Home'), ('/workshops/', 'Workshops'), (None, 'Gift vouchers')))
-    body += f'''<section class="sec v-studio" id="buy"><div class="wrap listing book">
+    inc = POL['included']
+    early = POL['arrive_early_min']
+    answer = (f'Looking for a Christmas gift in KL? Give an art and baking workshop gift voucher from Master Artist. '
+              f'Choose an {amounts} voucher, or a seat at a chosen workshop: painting, candle making, crochet or baking, '
+              f'with {inc} included. Buy it on WhatsApp and we send you the voucher to pass on.')
+    gift_faqs = [
+        ('Can they choose the workshop?',
+         f'Yes. An {amounts} voucher works for any workshop, so they can pick painting, candle making, crochet or baking. '
+         'If you already know what they would love, choose a seat at that workshop instead, for one person or for two. '
+         'They then pick a date that suits them on the workshops page.'),
+        ('How do I buy a Christmas gift voucher?',
+         'Choose a voucher in the form on this page, tell us who it is for and add a message if you like. '
+         'Tap Buy on WhatsApp. We confirm on WhatsApp, send payment details, and send you the voucher to pass on. '
+         'Vouchers are paid in advance.'),
+        ('How do they use the voucher?',
+         'They pick a date on the workshops page and book on WhatsApp, quoting the voucher. '
+         f'Workshops are at our studio in Desa Sri Hartamas, KL, a short drive from Mont Kiara, with {inc} included. '
+         f'Please arrive {early} minutes early.'),
+        ('Can I give it for a team or group?',
+         'Yes. For a team, a group of friends or a year-end get-together, see our group packages, or ask us on WhatsApp '
+         'and we will help you choose. For a child, our birthday parties page has the party packages and what is included.'),
+    ]
+    body += f'''<section class="sec v-studio" id="christmas"><div class="wrap" style="max-width:820px">
+  <h2>Christmas gifts: <em>art and baking workshop vouchers</em> in KL</h2>
+  <p class="lead">{e(answer)}</p>
+</div></section>
+<section class="sec v-studio" id="buy"><div class="wrap listing book">
   <div class="aside">{form}</div>
   <div class="prose"><h2 style="margin-top:0">How it <em>works</em></h2>
     <p class="lead">Choose a voucher and tell us who it is for. We confirm on WhatsApp, send payment details, and send you the voucher to pass on.</p>
-    <p>They pick a date on the workshops page and book on WhatsApp, quoting the voucher.</p>
-    <h2>Good to <em>know</em></h2>{Accordion([
-        ('Can they choose the workshop?', 'Yes. An amount voucher works for any workshop.'),
-        ('Can I give it for a team or group?', 'Yes. <a href="/groups/">See group packages</a> or ask us on WhatsApp.'),
-    ])}</div>
+    <p>They pick a date on the <a href="/workshops/">workshops page</a> and book on WhatsApp, quoting the voucher.</p>
+  </div>
+</div></section>
+<section class="sec v-studio" id="faq"><div class="wrap" style="max-width:820px"><div class="sec-head"><h2>Questions</h2></div>{FaqList(gift_faqs)}
+  <p><a href="/workshops/">See all workshops</a> · <a href="/birthdays/">Birthday parties</a> · <a href="/groups/">Group packages</a></p>
 </div></section>'''
-    page('/gift-vouchers/', clip_title([
-             'Workshop gift vouchers in KL · painting and baking · Master Artist',
-             'Workshop gift vouchers in KL · painting and baking',
-             'Workshop gift vouchers in KL · Master Artist',
-         ]),
-         f'Gift vouchers for painting, candle making, crochet and baking workshops in Desa Sri Hartamas, KL: {amounts} or a seat at a chosen workshop.',
-         body, voice='studio', active='/workshops/', data_attrs=' data-page="gift-vouchers"', wa={'msg': "Hi, I'd like to buy a gift voucher. Source: {source}.", 'fmt': 'gift-voucher'})
+    title = 'Art & baking workshop gift vouchers in KL · Christmas gifts'
+    values = ', '.join(rm(a) for a in gv.get('amounts', []))
+    desc = (f'Art and baking workshop gift vouchers in KL for Christmas: {values} or a seat at a workshop. '
+            'Painting, candles, crochet or baking in Desa Sri Hartamas.')
+    if len(title) > 60 or len(desc) > 155:
+        raise SystemExit(f'gift vouchers title {len(title)} / description {len(desc)} too long')
+    for needle in ('plant-based', 'plant based', 'vegan', 'cheaper than', 'hrdc', 'hrd corp'):
+        if needle in body.lower() or needle in desc.lower() or needle in title.lower():
+            raise SystemExit(f'gift vouchers copy contains {needle}')
+    schema = ld(faq_ld(gift_faqs)) + '\n' + ld(breadcrumb_ld([
+        ('Home', 'https://masterartist.co/'),
+        ('Workshops', 'https://masterartist.co/workshops/'),
+        ('Gift vouchers', 'https://masterartist.co/gift-vouchers/'),
+    ]))
+    page('/gift-vouchers/', title, desc,
+         body, voice='studio', active='/workshops/', extra_head=schema, data_attrs=' data-page="gift-vouchers"', wa={'msg': "Hi, I'd like to buy a gift voucher. Source: {source}.", 'fmt': 'gift-voucher'})
 
 
 # --- Birthdays ------------------------------------------------------------------
