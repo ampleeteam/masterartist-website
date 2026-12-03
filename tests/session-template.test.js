@@ -71,10 +71,15 @@ const NONE = 'Nothing is open on the calendar right now';
 
 test('the empty-calendar sentence is not in the page text while dates are listed', () => {
   for (const rel of ['index.html', 'workshops/index.html', 'workshops/candle-making/index.html',
-    'workshops/acrylic-canvas/index.html', ...sessionPages()]) {
+    'workshops/acrylic-canvas/index.html']) {
     const html = text(rel);
     assert.ok(html.includes('data-start='), `${rel} lists dates`);
     assert.ok(!html.includes(NONE), `${rel} still carries the empty-calendar sentence`);
+  }
+  // A session page is itself a listed date (it may have no other dates to list, e.g. Candle 20 Dec
+  // once 23 Dec left the schedule on 3 Dec), so it never carries the empty-calendar sentence.
+  for (const rel of sessionPages()) {
+    assert.ok(!text(rel).includes(NONE), `${rel} still carries the empty-calendar sentence`);
   }
 });
 
@@ -118,7 +123,8 @@ test('20 Dec candle making runs 3pm to 5:30pm, 2.5 hours, on the page, in its Ev
   assert.equal(event.startDate, '2026-12-20T15:00:00+08:00');
   assert.equal(event.endDate, '2026-12-20T17:30:00+08:00');
   const hub = text('workshops/candle-making/index.html');
-  assert.ok(hub.includes('<span>2 to 2.5 hours</span>'), 'hub names the range its dates run');
+  // 20 Dec is the only candle date since 23 Dec left the schedule (3 Dec), so the hub shows its one length.
+  assert.ok(hub.includes('<span>2.5 hours</span>'), 'hub names the length its dates run');
 });
 
 test('listed_length: one shared length is used as is, mixed lengths read as a range, no dates keep the format length', () => {
