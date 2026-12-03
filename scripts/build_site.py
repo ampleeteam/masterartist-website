@@ -3151,7 +3151,8 @@ def build_privacy():
             'For children: the child\'s name and age, allergies or needs, the adult collecting, and the parent or guardian\'s consent and photo choice.',
             'For baking sessions: allergies and dietary needs, and your confirmation of the kitchen notice.',
             'The page you arrived on and campaign details in that address (such as utm fields, gclid or fbclid), so we can see which visit led to a booking.',
-            'Enrolment and billing details for students in weekly classes, and messages you send us on WhatsApp or email.']),
+            'Enrolment and billing details for students in weekly classes, and messages you send us on WhatsApp or email.',
+            'Messages you send our Facebook Page or Instagram account, and comments on our posts there, with your Facebook or Instagram name and the ID Meta gives us for you, so our staff can reply from our customer system. We do not get your phone number or email from Facebook or Instagram.']),
         ('Why we collect it', [
             'To confirm bookings, arrange trial classes and run classes and workshops safely, including knowing about allergies.',
             'To manage enrolment, billing and attendance for weekly classes, and to tell you about your classes.',
@@ -3160,8 +3161,10 @@ def build_privacy():
             'To publish photographs of sessions and work, only with the photo choice made when booking.',
             'To measure our advertising, using Google Analytics, Google Ads and the Meta pixel through Google Tag Manager. These record which pages are viewed and which buttons are pressed, not the contents of your messages.']),
         ('Photographs of children', ['We never publish a photograph or video that identifies a child without consent from a parent or guardian, and we never publish a child\'s name. You can withdraw consent at any time by messaging us, and the photo will be taken down.']),
-        ('Who we share data with', ['We do not sell personal data. It is shared only with the service providers that run our website, data storage (Supabase), online payment (Stripe, which handles your card or bank details; we never see them), email (Resend), messaging (WhatsApp) and advertising measurement (Google and Meta), and only as far as needed to run the studio.']),
+        ('Who we share data with', ['We do not sell personal data. It is shared only with the service providers that run our website, data storage (Supabase), online payment (Stripe, which handles your card or bank details; we never see them), email (Resend), messaging (WhatsApp, Facebook Messenger and Instagram, run by Meta) and advertising measurement (Google and Meta), and only as far as needed to run the studio.']),
         ('How long we keep it', ['We keep enquiries for as long as reasonably useful for following up, and student records for the time a student is with us plus a reasonable period afterwards for accounting. Consent records are kept for as long as the related photo is in use.']),
+        ('Deleting your data', ['You can ask us to delete the personal data we hold about you, including your messages and comments from Facebook, Instagram or WhatsApp. Message us on any of those, or email us, with your name and the account you used. We will delete it and confirm when it is done. If the law requires us to keep something, such as payment records for accounting, we will tell you what and for how long.',
+                                'Deleting your data with us does not delete it from Facebook or Instagram. You can delete your messages and comments there yourself, and remove Master Artist from your Facebook or Instagram settings under apps and websites.']),
         ('Your rights', ['Under the PDPA you can ask to see the personal data we hold about you or your child, ask us to correct it, or withdraw consent (including photo consent) at any time. Contact us using the details below.']),
         ('Contact', [contact]),
     ]
