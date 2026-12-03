@@ -30,7 +30,7 @@ print(json.dumps({'open': b.early_bird_open(s), 'stepped': b.stepped(s), 'charge
   return JSON.parse(execFileSync('python3', ['-c', py, utcIso, id, JSON.stringify(patch || {})], { cwd: root, encoding: 'utf8', env }));
 }
 
-const BROWNIES = 'bake-lab-2026-12-17-1500';   // now price_step: RM150 / RM290 until 11 Dec, then standard RM170 / RM330 (full RM180 / RM350 shown)
+const BROWNIES = 'bake-lab-2026-12-17-1500';   // price_step: RM150 / RM290 until 11 Dec, then standard RM170 / RM330; listed regular RM170 / RM330 too (David Ng, 3 Dec 2026)
 const CUPCAKE = 'bake-lab-2026-12-17-1000';   // still date-based: RM120 / RM230 until 11 Dec, then RM140 / RM270
 const STEP = { price_step: 'after_early_minus_10', standard_price: 170, standard_pair_price: 330 };
 const OPEN = { ...STEP, early_until: null };    // no end date
@@ -40,7 +40,7 @@ test('price_step, early bird open: "limited seats" line, early and early pair pr
   assert.equal(r.stepped, true);
   assert.equal(r.charge, 150);
   assert.equal(r.pair, 290);
-  assert.equal(r.line, 'RM150 early bird (limited seats) until 11 Dec · RM180 regular <small>per person · 2 pax RM290 early bird · RM350 regular</small>');
+  assert.equal(r.line, 'RM150 early bird (limited seats) until 11 Dec · RM170 regular <small>per person · 2 pax RM290 early bird · RM330 regular</small>');
   assert.match(r.form, /data-price="150"/);
   assert.match(r.form, /data-pair="290"/);
 });
@@ -51,7 +51,7 @@ test('price_step, no early_until: the early price never ends', () => {
     assert.equal(r.open, true, when);
     assert.equal(r.charge, 150, when);
     assert.equal(r.pair, 290, when);
-    assert.equal(r.line, 'RM150 early bird (limited seats) · RM180 regular <small>per person · 2 pax RM290 early bird · RM350 regular</small>', when);
+    assert.equal(r.line, 'RM150 early bird (limited seats) · RM170 regular <small>per person · 2 pax RM290 early bird · RM330 regular</small>', when);
   }
 });
 
@@ -67,7 +67,7 @@ test('price_step: one Offer at the price charged, no validThrough, no full-price
   assert.equal('validThrough' in after.offers, false);
 });
 
-test('price_step after early_until: standard price (full minus RM10), pair minus RM20', () => {
+test('price_step after early_until: the standard price is charged (Brownies sets RM170 / RM330 explicitly)', () => {
   const r = at('2026-12-11T16:00:00Z', BROWNIES, STEP);
   assert.equal(r.open, false);
   assert.equal(r.charge, 170);
@@ -88,7 +88,7 @@ test('live Brownies seed is price_step: early today with limited-seats copy, one
   assert.equal(before.stepped, true);
   assert.equal(before.charge, 150);
   assert.equal(before.pair, 290);
-  assert.equal(before.line, 'RM150 early bird (limited seats) until 11 Dec · RM180 regular <small>per person · 2 pax RM290 early bird · RM350 regular</small>');
+  assert.equal(before.line, 'RM150 early bird (limited seats) until 11 Dec · RM170 regular <small>per person · 2 pax RM290 early bird · RM330 regular</small>');
   assert.equal(Array.isArray(before.offers), false);
   assert.equal(before.offers.price, 150);
   assert.equal(before.offers.name, 'Early bird');
@@ -149,6 +149,12 @@ test('expand: a row may set its own standard prices; bad values fail loudly', ()
   assert.match(expandWith({ ...ROW, price_step: 'minus_20' }, '2026-12-02').error, /price_step must be/);
   assert.match(expandWith({ ...ROW, early_price: null }, '2026-12-02').error, /needs an early_price/);
   assert.match(expandWith({ ...ROW, standard_price: 140 }, '2026-12-02').error, /standard_price 140/);
+  assert.match(expandWith({ ...ROW, standard_price: 190 }, '2026-12-02').error, /standard_price 190/);
+  // standard_price may equal the listed price (Brownies 17 Dec: RM170 listed, RM170 after the early bird).
+  const same = expandWith({ ...ROW, price: 170, pair_price: 330, standard_price: 170, standard_pair_price: 330 }, '2026-12-02');
+  assert.equal(same.error, undefined);
+  assert.equal(same.standard_price, 170);
+  assert.equal(same.standard_pair_price, 330);
 });
 
 test('expand: price_step fails if price is missing', () => {

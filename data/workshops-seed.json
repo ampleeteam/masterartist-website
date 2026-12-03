@@ -867,13 +867,15 @@
         "format": "bake-lab",
         "theme": "Brownies",
         "room": "l1-kitchen",
-        "price": 180,
+        "price": 170,
         "early_price": 150,
         "early_until": "2026-12-11",
-        "pair_price": 350,
+        "pair_price": 330,
         "pair_word": "2 pax",
         "early_pair_price": 290,
-        "price_step": "after_early_minus_10"
+        "price_step": "after_early_minus_10",
+        "standard_price": 170,
+        "standard_pair_price": 330
       },
       {
         "date": "2026-12-20",
