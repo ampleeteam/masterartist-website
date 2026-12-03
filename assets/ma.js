@@ -633,20 +633,28 @@ import { earlyFrom, earlySeatsText, formTotal, offersFor, priceLineHtml } from '
       var t = Date.parse(el.getAttribute('data-start'));
       if (!isNaN(t) && t <= now) el.hidden = true;
     });
+    /* The empty-state sentence is not in the static HTML while dates are listed (build_site.py NoneText);
+       it is written here only when every date has passed. Keep the wording in step with NO_DATES_TEXT. */
+    var NONE_TEXT = 'Nothing is open on the calendar right now. Message us and we will send the next date.';
+    function showNone(none, show) {
+      if (!none) return;
+      var p = none.querySelector('[data-none-text]');
+      if (p && show && !p.textContent) p.textContent = NONE_TEXT;
+      none.hidden = !show;
+    }
     document.querySelectorAll('[data-next-dates]').forEach(function (box) {
       var left = stillOn(box.querySelectorAll('[data-start]'));
       var list = box.querySelector('.next-list');
       var none = box.querySelector('.next-none');
       if (list) list.hidden = left === 0;
-      if (none) none.hidden = left > 0;
+      showNone(none, left === 0);
     });
     document.querySelectorAll('[data-schedule]').forEach(function (sched) {
       sched.querySelectorAll('.wk').forEach(function (wk) {
         var cards = wk.querySelectorAll('[data-start]');
         if (cards.length && stillOn(cards) === 0) wk.hidden = true;
       });
-      var none = sched.querySelector('.next-none');
-      if (none) none.hidden = stillOn(sched.querySelectorAll('.wk')) > 0;
+      showNone(sched.querySelector('.next-none'), stillOn(sched.querySelectorAll('.wk')) === 0);
     });
   })();
 })();

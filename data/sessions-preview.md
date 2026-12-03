@@ -1,11 +1,7 @@
 # Sessions preview
 
-Generated 2026-12-02 — public sessions to 2027-01-13.
+Generated 2026-12-03 — public sessions to 2027-01-14.
 
-
-## Wednesday 2 December 2026
-- **15:00–17:00** Acrylic Canvas · Silhouette Reindeer · L2 front room · RM80 · Dine add-on (after) · 18 of 18 seats left
-- **19:00–21:00** Acrylic Canvas · Silhouette Reindeer · L2 front room · RM80 · Dine add-on (before) · 18 of 18 seats left
 
 ## Thursday 3 December 2026
 - **15:00–17:00** Acrylic Canvas · Aurora Christmas Night · L2 front room · RM89 · Dine add-on (after) · 18 of 18 seats left
@@ -41,7 +37,6 @@ Generated 2026-12-02 — public sessions to 2027-01-13.
 - **19:00–21:00** Textured & Impasto Canvas · Christmas Tree · L2 front room · RM89 early bird · RM109 regular · 2 pax RM168 early bird · RM208 regular · Dine add-on (before) · 18 of 18 seats left
 
 ## Wednesday 16 December 2026
-- **10:00–12:00** Acrylic Canvas · Silhouette Reindeer · L2 front room · RM89 · Dine add-on (after) · 18 of 18 seats left
 - **15:00–17:00** Acrylic Canvas · Beary Christmas Tree · L2 front room · RM97 early bird · RM115 regular · 2 pax RM184 early bird · RM220 regular · Dine add-on (after) · 18 of 18 seats left
 - **19:00–21:00** Acrylic Canvas · Winter Berry Cardinal · L2 front room · RM85 early bird · RM99 regular · 2 pax RM160 early bird · RM188 regular · Dine add-on (before) · 18 of 18 seats left
 
@@ -50,15 +45,7 @@ Generated 2026-12-02 — public sessions to 2027-01-13.
 - **15:00–17:00** Bake Lab · Brownies · L1 kitchen (Savor) · RM150 early bird (limited seats) to 2026-12-11, then RM170 · RM180 regular · 2 pax RM290 early bird · RM350 regular · Dine add-on (after) · 24 of 24 seats left
 
 ## Sunday 20 December 2026
-- **10:00–12:00** Acrylic Canvas · Silhouette Reindeer · L2 front room · RM89 · Dine add-on (after) · 18 of 18 seats left
 - **15:00–17:30** Candle Making · Candle Making · L1 front room (Savor) · TODO price · Dine add-on (after) · 16 of 16 seats left
-
-## Tuesday 22 December 2026
-- **15:00–17:00** Watercolour · Christmas Ornaments · L2 front room · TODO price · Dine add-on (after) · 16 of 16 seats left
-
-## Wednesday 23 December 2026
-- **15:00–17:00** Acrylic Canvas · Aurora Christmas Night · L2 front room · RM89 · Dine add-on (after) · 18 of 18 seats left
-- **19:00–21:00** Candle Making · Scented Candle · L1 front room (Savor) · TODO price · Dine add-on (before) · 16 of 16 seats left
 
 ## Monday 11 January 2027
 - **15:00–17:30** Baking Course (6 weeks) · L1 kitchen (Savor) · RM450 · 20 of 20 seats left

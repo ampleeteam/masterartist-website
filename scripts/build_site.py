@@ -670,6 +670,15 @@ def CalDate(iso):
             f'<b>{d.day}</b><span class="mon">{d.strftime("%b")}</span></time>')
 
 
+NO_DATES_TEXT = 'Nothing is open on the calendar right now. Message us and we will send the next date.'
+
+
+def NoneText(dates_listed):
+    """The empty-state paragraph. With dates listed the sentence stays out of the page text (it is filled in
+    by assets/ma.js if every date passes); with none listed it is written out."""
+    return f'<p data-none-text>{"" if dates_listed else NO_DATES_TEXT}</p>'
+
+
 def WeekStrip(sessions):
     """Sessions as a schedule: one heading per week (Mon–Sun), then that week's tiles."""
     start = dt.date.fromisoformat(START)
@@ -685,7 +694,9 @@ def WeekStrip(sessions):
         tag = {0: 'This week', 1: 'Next week'}.get(ahead, '')
         out.append(f'<div class="wk"><h3 class="wk-head">{f"<span>{tag}</span>" if tag else ""}{span}</h3>'
                    f'<div class="week-strip">{"".join(SessionCard(x) for x in ss)}</div></div>')
-    empty = ('<div class="next-none light" hidden><p>Nothing is open on the calendar right now. Message us and we will send the next date.</p>'
+    # The empty-state sentence is not in the static page while dates are listed: ma.js writes it into the empty <p>
+    # only when every date has passed. A page with no dates at all keeps the sentence in its HTML.
+    empty = ('<div class="next-none light" hidden>' + NoneText(bool(out))
              + WhatsAppButton("Hi, what's the next workshop date? Source: {source}.", 'studio', 'WhatsApp us')
              + '</div>')
     return '<div class="schedule" data-schedule>' + ''.join(out) + empty + '</div>'
@@ -1208,16 +1219,36 @@ def session_minutes(s):
     return FORMATS[s['format']].get('duration_min', 0)
 
 
+def minutes_text(mins):
+    """150 -> '2.5 hours', 120 -> '2 hours', 90 -> '1.5 hours', 30 -> '30 minutes'."""
+    h, m = divmod(mins, 60)
+    if m == 30:
+        return f"{h}.5 hours" if h else "30 minutes"
+    return length({'duration_min': h * 60 + m})
+
+
 def session_length(s):
     """Length of one dated session, as the schedule sheet writes a half hour.
 
     150 minutes is '2.5 hours' (Gingerbread). Whole hours stay '2 hours'.
     Birthday packages keep length(), which still writes 150 minutes as '2h30'.
     """
-    h, m = divmod(session_minutes(s), 60)
-    if m == 30:
-        return f"{h}.5 hours" if h else "30 minutes"
-    return length({'duration_min': h * 60 + m})
+    return minutes_text(session_minutes(s))
+
+
+def listed_length(fmt, sessions):
+    """Length named on a format page: what its listed dates really run.
+
+    One shared length is used as is. Mixed lengths read '2 to 2.5 hours' (the smallest and the
+    largest). With no dates listed, the format's usual length.
+    """
+    mins = sorted({session_minutes(s) for s in sessions})
+    if not mins:
+        return length(fmt)
+    if len(mins) == 1:
+        return minutes_text(mins[0])
+    lo, hi = minutes_text(mins[0]), minutes_text(mins[-1])
+    return f"{lo.rsplit(' ', 1)[0]} to {hi}" if lo.split(' ')[-1] == hi.split(' ')[-1] else f"{lo} to {hi}"
 
 
 def listed_cap(fmt, sessions):
@@ -1485,11 +1516,11 @@ def studio_hero_note():
 # Approved by David 23-24 Nov 2026. No prices in this FAQ.
 WORKSHOP_HUB_FAQS = [
     ('What workshops can I join in Kuala Lumpur at Master Artist?',
-     'Master Artist runs painting, candle making, chunky crochet and Bake Lab baking workshops at our studio in Desa Sri Hartamas, KL. There is a new theme every week. Each session is two hours, taught step by step by working artists, and beginners are welcome. Every date is listed on the workshops page, and you book your seat on WhatsApp.'),
+     'Master Artist runs painting, candle making, chunky crochet and Bake Lab baking workshops at our studio in Desa Sri Hartamas, KL. There is a new theme every week. Most workshops run about two hours; each date shows its exact time. Every one is taught step by step by working artists, and beginners are welcome. Every date is listed on the workshops page, and you book your seat on WhatsApp.'),
     ('What is included in a workshop?',
      'Your seat covers all the materials, a teacher who takes you through it step by step, and a drink on us. You take your piece home the same day, whether that is a finished canvas, your own candles, a small crochet bag or a boxed bake. You can add a meal at Savor downstairs too.'),
     ('How long is a workshop, and when do they run?',
-     'Every workshop is two hours. Sessions run on weeknight evenings and Sunday afternoons. On Sundays there are no workshops before 12pm, and on Fridays none after 12:30pm. The studio is closed from Friday 5pm and all day Saturday. Please arrive 15 minutes early so you can settle in before the start.'),
+     'Most workshops run about two hours; each date shows its exact time. Sessions run on weeknight evenings and Sunday afternoons. On Sundays there are no workshops before 12pm, and on Fridays none after 12:30pm. The studio is closed from Friday 5pm and all day Saturday. Please arrive 15 minutes early so you can settle in before the start.'),
     ('Where is the studio?',
      'We are at 38-2, Jalan 28/70A, Desa Sri Hartamas, 50480 Kuala Lumpur, upstairs above Savor. Painting and crochet run in the L2 front room. Bake Lab is in the L1 kitchen and candle making is in the L1 front room. Seats are prepaid, and we confirm your booking and payment details on WhatsApp.'),
     ('Can I come with a friend or bring a group?',
@@ -1567,7 +1598,7 @@ def UpcomingBlock(sessions, ask, limit=3, show_format=False):
     return f'''<div class="next-dates" data-next-dates>
   <h2>Next dates</h2>
   <ul class="next-list"{list_hidden}>{''.join(items)}</ul>
-  <div class="next-none"{none_hidden}><p>Nothing is open on the calendar right now. Message us and we will send the next date.</p>
+  <div class="next-none"{none_hidden}>{NoneText(bool(rows))}
   {WhatsAppButton(ask["msg"], "studio", "WhatsApp us", cls="btn wa", fmt=ask["id"])}</div>
 </div>'''
 
@@ -1701,7 +1732,8 @@ def build_format(f):
     sessions = by_format(f['id'])
     rest = sessions[3:]
     msg = f"Hi, I'd like to book {f['name']}. Which dates have seats? Source: {{source}}."
-    facts = f'<span>{e(length(f))}</span><span>{e(f["room"])}</span>'
+    shown_length = listed_length(f, sessions)   # the listed dates' own lengths, not the format's usual two hours
+    facts = f'<span>{e(shown_length)}</span><span>{e(f["room"])}</span>'
     if not sessions and f.get('bundle'):
         facts = f'<span>{e(f["bundle"]["name"])} <b>{rm(f["bundle"]["price"])}</b></span>' + facts
     elif not sessions and f.get('price'):
@@ -1720,7 +1752,7 @@ def build_format(f):
     if rest:
         more = ('<details class="acc" style="margin-top:20px"><summary>More dates</summary><div><div class="grid-cards">'
                 + ''.join(SessionCard(s) for s in rest) + '</div></div></details>')
-    make = [('clock', f"{e(length(f))} · {e(f['room'])}"),
+    make = [('clock', f"{e(shown_length)} · {e(f['room'])}"),
              ('palette', f"{e(POL['included'].capitalize())} included"),
              ('users', f"Two of you get {int(POL['pair_discount'] * 100)}% off" if any(s.get('pair_price') for s in sessions) else ''),
              ('star', 'Beginners welcome: a teacher takes you through it step by step'),
@@ -1824,19 +1856,58 @@ def event_ld(s, url):
     if s.get('summary') and s.get('theme'):
         name, desc = s['theme'], s['summary']
     else:
-        name = f"{s['name']}" + (f" · {s['theme']}" if s.get('theme') else '')
+        theme = (s.get('theme') or '').strip()
+        name = f"{s['name']}" + (f" · {theme}" if theme and theme != s['name'] else '')   # 'Candle Making', not 'Candle Making · Candle Making'
         desc = f['summary']
     event = {'@context': 'https://schema.org', '@type': 'Event', 'name': name,
              'description': desc, 'startDate': f"{s['date']}T{s['time']}:00+08:00", 'endDate': f"{s['date']}T{s['end']}:00+08:00",
              'eventStatus': 'https://schema.org/EventScheduled', 'eventAttendanceMode': 'https://schema.org/OfflineEventAttendanceMode',
              'location': loc, 'image': [SITE['url'] + '/' + PHOTOS[s['format']][0]] if s['format'] in PHOTOS and s['format'] not in STAND_INS else [],
              'organizer': {'@type': 'Organization', 'name': SITE['name'], 'url': SITE['url']}}
+    if not event['image']:
+        del event['image']   # an empty image list is not valid; leave the field out
     offers = session_offer_list(s, url)
     if offers:
         event['offers'] = offers
     if early_seats_mode(s):
         event['identifier'] = s['id']   # ma.js finds this Event's offers by it
     return event
+
+
+def session_description(f, slots, blurb):
+    """Meta description of a dated session page, 155 characters or fewer.
+
+    '{Format} on {date}, {time}, Desa Sri Hartamas, KL. {what you do}. {price}. Book on WhatsApp.'
+    A part that is missing (no price yet, no summary) is left out whole, so the text never carries an empty
+    sentence such as '. .'. When it is too long the long date becomes 'Sun 20 Dec' first, then the price goes.
+    The format's meta_hook (seed) is the short 'what you do' line; without one, the first sentence of the blurb.
+    """
+    s0 = slots[0]
+    listed0 = listed(s0)
+    amount = None if listed0.get('confirm') else charge_price(listed0)
+    if len(slots) == 1:
+        when = fmt_range(f"{s0['time']}-{s0['end']}")
+    else:
+        starts = [fmt_time(s['time']) for s in slots]
+        when = ', '.join(starts[:-1]) + ' or ' + starts[-1]
+    hook = (f.get('meta_hook') or first_sentence(blurb) or '').strip()
+    if hook and hook[-1] not in '.!?':
+        hook += '.'
+    price = f"{rm(amount)} a person." if amount and not listed0.get('bundle') else (f"{rm(amount)}." if amount else '')
+    tail = 'Book here or on WhatsApp.' if books_on_event_page(s0) else 'Book on WhatsApp.'
+
+    def build(date_text, *parts):
+        head = f"{f['name']} on {date_text}, {when}, Desa Sri Hartamas, KL."
+        return ' '.join(x for x in (head,) + parts if x)
+
+    long_d, short_d = long_date(s0['date']), day_date(s0['date'])
+    options = [build(long_d, hook, price, tail), build(short_d, hook, price, tail),
+               build(long_d, hook, tail), build(short_d, hook, tail),
+               build(long_d, price, tail), build(long_d, tail), build(short_d, tail)]
+    desc = next((o for o in options if len(o) <= 155), options[-1])
+    if '. .' in desc or '..' in desc or len(desc) > 155:
+        raise SystemExit(f'session description is malformed or over 155 characters: {desc}')
+    return desc
 
 
 def build_session_day(slots):
@@ -1928,7 +1999,7 @@ def build_session_day(slots):
         if len(desc) > 155:
             raise SystemExit(f'seo description is {len(desc)} characters: {desc}')
     else:
-        desc = f"{f['name']} on {long_date(s0['date'])} at {t0}, {s0['room']}, Desa Sri Hartamas. {rm(charge_price(listed(s0)))}. {blurb}"
+        desc = session_description(f, slots, blurb)
     past = past_session(d)
     page(url, title, desc,
          body, voice='studio', active='/workshops/', extra_head=head_ld + ('\n' if past else ''), noindex=past,
