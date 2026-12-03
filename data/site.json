@@ -71,5 +71,10 @@
   "payments": {
     "stripe": false,
     "note": "Set stripe to true once STRIPE_SECRET_KEY and the webhook are set in Supabase (docs/bookings-setup.md); until then bookings go through WhatsApp."
+  },
+  "booking": {
+    "event_page": false,
+    "event_url": "https://event.masterartist.co/",
+    "note": "event_page true: adult workshop session pages send Book to the event page (seats, a Savor meal per guest, Stripe). Baking, kids and pair-priced sessions keep the WhatsApp form until the event page collects their consents and pair prices. Switch on after a real paid test booking on the event page."
   }
 }
