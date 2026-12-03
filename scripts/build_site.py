@@ -1603,6 +1603,131 @@ def UpcomingBlock(sessions, ask, limit=3, show_format=False):
 </div>'''
 
 
+
+FORMAT_FAQ_PAGES = ('acrylic-canvas', 'textured-canvas', 'candle-making')
+
+
+def format_answer_copy(f):
+    """40–60 word direct answer under the hero on selected format pages."""
+    if f['id'] == 'acrylic-canvas':
+        return (
+            "Paint one brush-on acrylic canvas, 30x40cm, from a guided theme in Desa Sri Hartamas, "
+            "the easiest format for a first visit. Beginners are welcome, and a teacher takes you through it step by step. "
+            "A drink and all materials are included, and you take your canvas home the same day. "
+            "Each date lists its early bird and regular price."
+        )
+    if f['id'] == 'textured-canvas':
+        return (
+            "Build one canvas with texture paste or thick impasto paint and palette knives, from a guided theme, in Desa Sri Hartamas. "
+            "It is beginner-friendly, and a teacher takes you through it step by step. "
+            "A drink and all materials are included, and you take your canvas home the same day. "
+            "Each date lists its early bird and regular price."
+        )
+    if f['id'] == 'candle-making':
+        return (
+            "Pour, scent and decorate candles in gift-ready jars, from a seasonal theme, in the L1 front room at Savor. "
+            "A drink and all materials are included, and boxed to take home the same day. "
+            "Beginners are welcome. A teacher takes you through it step by step. "
+            "Check each date for its price, or message us if none is shown."
+        )
+    raise ValueError(f"no answer copy for {f['id']}")
+
+
+def format_faqs(f, sessions):
+    """Visible Questions, also used word for word in the FAQPage schema."""
+    cap = listed_cap(f, sessions)
+    if f['id'] == 'acrylic-canvas':
+        experience = (
+            "No. Beginners are welcome, and a teacher takes you through it step by step. "
+            "You work from a guided theme in the L2 front room at our studio in Desa Sri Hartamas, upstairs above Savor. "
+            "You do not need experience or your own materials. Please arrive 15 minutes early. "
+            "You take your finished canvas home the same day."
+        )
+        included = (
+            "A drink and all materials are included, and you take your piece home the same day. "
+            "Here that is one brush-on acrylic canvas, 30x40cm, from a guided theme. "
+            "You can add a meal at Savor downstairs, from RM25, chosen from the menu. "
+            "Each date lists its early bird and regular price."
+        )
+        book = (
+            f"Message us on WhatsApp to book a seat. Seats are prepaid and non-refundable. "
+            f"We confirm your booking on WhatsApp and send payment details there. "
+            f"Pick a date from the list on this page. Each date lists its early bird and regular price. "
+            f"Seats are limited to {cap} a session, and each session needs at least {POL['minimum_to_run']} people to run."
+        )
+    elif f['id'] == 'textured-canvas':
+        experience = (
+            "No. Beginners are welcome, and a teacher takes you through it step by step. "
+            "You build the canvas from a guided theme in the L2 front room at our studio in Desa Sri Hartamas, upstairs above Savor. "
+            "You do not need experience or your own materials. Please arrive 15 minutes early. "
+            "You take your finished canvas home the same day."
+        )
+        included = (
+            "A drink and all materials are included, and you take your piece home the same day. "
+            "Here that is one canvas built up with texture paste or thick impasto paint and palette knives. "
+            "You can add a meal at Savor downstairs, from RM25, chosen from the menu. "
+            "Each date lists its early bird and regular price."
+        )
+        book = (
+            f"Message us on WhatsApp to book a seat. Seats are prepaid and non-refundable. "
+            f"We confirm your booking on WhatsApp and send payment details there. "
+            f"Pick a date from the list on this page. Each date lists its early bird and regular price. "
+            f"Seats are limited to {cap} a session, and each session needs at least {POL['minimum_to_run']} people to run."
+        )
+    elif f['id'] == 'candle-making':
+        experience = (
+            "No. Beginners are welcome, and a teacher takes you through it step by step. "
+            "You work from a seasonal theme in the L1 front room at Savor, in Desa Sri Hartamas. "
+            "Dates are open to all ages. You do not need experience or your own materials. "
+            "Please arrive 15 minutes early, and take your candles home the same day."
+        )
+        included = (
+            "A drink and all materials are included, and you take your piece home the same day. "
+            "You pour, scent and decorate your own candles in gift-ready jars, boxed to take home. "
+            "You can add a meal at Savor downstairs, from RM25, chosen from the menu. "
+            "Check each date for its listed price, or message us if none is shown."
+        )
+        book = (
+            "Message us on WhatsApp to book a seat. Seats are prepaid and non-refundable. "
+            "We confirm on WhatsApp and send payment details there. "
+            "Pick a date on this page. Check each date for its listed price, or message us if none is shown. "
+            f"Seats are limited to {cap} a session, and each session needs at least {POL['minimum_to_run']} people to run."
+        )
+    else:
+        raise ValueError(f"no FAQs for {f['id']}")
+    change = (
+        "Yes. Reschedules are free within 24 hours of booking, then RM10 per person after that. "
+        "Please give us 48 hours' notice. Message us on WhatsApp to change your date. "
+        "Seats are prepaid and non-refundable, and we confirm the change and any payment details there."
+    )
+    return [
+        ('Do I need experience?', experience),
+        ("What's included?", included),
+        ('How do I book?', book),
+        ('Can I change my date?', change),
+    ]
+
+
+def format_related_links(f):
+    """Contextual links to groups, birthdays and the Christmas hub."""
+    if f['id'] == 'acrylic-canvas':
+        lead = ('Planning a team day with painting? See <a href="/groups/">group packages</a>. '
+                'For a kids or adult party, see <a href="/birthdays/">birthday parties</a>.')
+        xmas = ' December acrylic dates are also listed on <a href="/christmas-workshops-kl/">Christmas workshops in KL</a>.'
+    elif f['id'] == 'textured-canvas':
+        lead = ('A private Textured Canvas session is how we run teen and adult canvas birthdays: see <a href="/birthdays/">birthday parties</a>. '
+                'For a team day, see <a href="/groups/">group packages</a>.')
+        xmas = ' December textured dates are also listed on <a href="/christmas-workshops-kl/">Christmas workshops in KL</a>.'
+    else:
+        lead = ('Candle making is booked as a public seat, not as a team-day stream. '
+                'For a team day in art or baking, see <a href="/groups/">group packages</a>. '
+                'Planning a party? See <a href="/birthdays/">birthday parties</a>.')
+        xmas = ' December candle dates are also listed on <a href="/christmas-workshops-kl/">Christmas workshops in KL</a>.'
+    if not christmas_sessions():
+        xmas = ''
+    return f'<p>{lead}{xmas}</p>'
+
+
 def build_format(f):
     sessions = by_format(f['id'])
     rest = sessions[3:]
@@ -1618,6 +1743,11 @@ def build_format(f):
                       WhatsAppButton(msg, "studio", "Ask on WhatsApp", cls="btn ghost", fmt=f["id"]),
                       photo(f['id'], eager=True), crumbs(('/', 'Home'), ('/workshops/', 'Workshops'), (None, f['name'])),
                       extra=upcoming)
+    faqs = format_faqs(f, sessions) if f['id'] in FORMAT_FAQ_PAGES else []
+    if faqs:
+        body += f'''<section class="sec v-studio" id="about-workshop"><div class="wrap" style="max-width:820px">
+  <div class="prose"><p class="lead">{e(format_answer_copy(f))}</p></div>
+</div></section>'''
     more = ''
     if rest:
         more = ('<details class="acc" style="margin-top:20px"><summary>More dates</summary><div><div class="grid-cards">'
@@ -1653,6 +1783,11 @@ def build_format(f):
     {f'<h2>Who runs <em>it</em></h2><p>Taught by working artists from the Master Artist team.</p>{team}' if team else ''}</div>
   <div class="aside"><h2 style="font-size:26px">Good to <em>know</em></h2>{Accordion(policy_items())}</div>
 </div></section>'''
+    if faqs:
+        body += f'''<section class="sec alt v-studio" id="faq"><div class="wrap" style="max-width:820px">
+  <div class="sec-head"><h2>Questions</h2></div>{FaqList(faqs)}
+  {format_related_links(f)}
+</div></section>'''
     price = money_from(f)
     # /workshops/bake-lab/ has its own title from main. Do not shorten that one.
     titled = [
@@ -1677,6 +1812,14 @@ def build_format(f):
             raise SystemExit(f'expected one Bake Lab h1, found {body.count(marker)}')
         body = body.replace(marker, f'<h1>{e(h1)}</h1>', 1)
         extra_head = '\n'.join(ld(event_ld(s, f"/workshops/{s['format']}/{s['date']}/")) for s in sessions)
+    if faqs:
+        url = SITE['url'] + f"/workshops/{f['id']}/"
+        schema = ld(faq_ld(faqs)) + '\n' + ld(breadcrumb_ld([
+            ('Home', SITE['url'] + '/'),
+            ('Workshops', SITE['url'] + '/workshops/'),
+            (f['name'], url),
+        ]))
+        extra_head = (extra_head + '\n' + schema).strip()
     page(f"/workshops/{f['id']}/", title, desc, body, voice='studio', active='/workshops/', extra_head=extra_head,
          data_attrs=f' data-page="format" data-format="{e(f["id"])}"', wa={'msg': msg, 'fmt': f['id']})
 
