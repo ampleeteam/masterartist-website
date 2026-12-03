@@ -22,6 +22,16 @@
       "url": "/workshops/acrylic-canvas/2026-12-02/"
     },
     {
+      "format": "acrylic-canvas",
+      "date": "2026-12-20",
+      "url": "/workshops/acrylic-canvas/2026-12-20/"
+    },
+    {
+      "format": "acrylic-canvas",
+      "date": "2026-12-23",
+      "url": "/workshops/acrylic-canvas/2026-12-23/"
+    },
+    {
       "format": "adult-art-class",
       "date": "2026-11-12",
       "url": "/workshops/adult-art-class/2026-11-12/"
@@ -210,6 +220,11 @@
       "format": "candle-making",
       "date": "2026-11-15",
       "url": "/workshops/candle-making/2026-11-15/"
+    },
+    {
+      "format": "candle-making",
+      "date": "2026-12-23",
+      "url": "/workshops/candle-making/2026-12-23/"
     },
     {
       "format": "crochet-bag",
@@ -450,6 +465,11 @@
       "format": "watercolour-botanicals",
       "date": "2026-12-08",
       "url": "/workshops/watercolour-botanicals/2026-12-08/"
+    },
+    {
+      "format": "watercolour-botanicals",
+      "date": "2026-12-22",
+      "url": "/workshops/watercolour-botanicals/2026-12-22/"
     }
   ]
 }
