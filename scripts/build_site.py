@@ -1458,7 +1458,7 @@ def christmas_link_line(anchor, attrs=''):
 
 
 # --- Home -------------------------------------------------------------------
-HOME_TITLE = 'Workshops, Team Days & Classes at a KL art studio'
+HOME_TITLE = 'Art & Baking Workshops, Team Days & Classes in KL · Master Artist'
 
 
 def home_answer_copy():
