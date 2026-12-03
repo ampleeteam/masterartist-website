@@ -1,11 +1,7 @@
 # Sessions preview
 
-Generated 2026-12-03 — public sessions to 2027-01-14.
+Generated 2026-12-04 — public sessions to 2027-01-15.
 
-
-## Thursday 3 December 2026
-- **15:00–17:00** Acrylic Canvas · Aurora Christmas Night · L2 front room · RM89 · Dine add-on (after) · 18 of 18 seats left
-- **19:00–21:00** Watercolour · Watercolour Christmas Tree · L2 front room · RM80 · Dine add-on (before) · 16 of 16 seats left
 
 ## Friday 4 December 2026
 - **14:00–16:00** Acrylic Canvas · Glowing Christmas Baubles · L2 front room · RM85 · 2 pax RM160 · Dine add-on (after) · 18 of 18 seats left
