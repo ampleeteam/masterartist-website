@@ -76,18 +76,38 @@ import { earlyFrom, earlySeatsText, formTotal, offersFor, priceLineHtml } from '
   window.dataLayer = window.dataLayer || [];
   var META_NAMES = { whatsapp_click: 'Contact', booking_started: 'InitiateCheckout', booking_paid: 'Purchase', trial_requested: 'Lead', view_format: 'ViewContent' };
   function cookie(n) { var m = document.cookie.match('(?:^|; )' + n + '=([^;]*)'); return m ? decodeURIComponent(m[1]) : ''; }
-  function track(name, params) {
-    // event_id is shared by the browser pixel and the Conversions API so Meta counts each event once
-    var eventId = name + '.' + Date.now().toString(36) + '.' + Math.random().toString(36).slice(2, 8);
+  /* GA4 is not sent from a developer's own machine, so test clicks never reach the property. */
+  var LOCAL_HOST = /^(localhost|127(\.\d+){3}|\[?::1\]?|.*\.localhost)$/i.test(location.hostname);
+  function ga4(name, params) {
+    if (LOCAL_HOST || document.documentElement.getAttribute('data-direct-tags') !== '1') return;
+    try { window.gtag && gtag('event', name, params); } catch (e) {}
+  }
+  function utmParams() {
+    var out = {};
+    ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content'].forEach(function (k) { if (utm[k]) out[k] = String(utm[k]).slice(0, 100); });
+    return out;
+  }
+  /* session_picked / form_submitted: page_path, session_id (when there is one) and the visit's utm_* */
+  function ga4Step(name, sessionId, extra) {
+    var p = Object.assign({ page_path: location.pathname }, utmParams(), extra || {});
+    if (sessionId) p.session_id = sessionId;
+    ga4(name, p);
+  }
+  // The server owns Purchase (the CRM sends it when a booking turns paid), so the browser never relays it to meta-capi.
+  var SERVER_OWNED = { booking_paid: true };
+  function track(name, params, opts) {
+    // event_id is shared by the browser pixel and the Conversions API so Meta counts each event once.
+    // Purchase uses purchase.<booking_id>, the id the CRM puts on its server event, so Meta dedups the pair.
+    var eventId = (opts && opts.eventId) || name + '.' + Date.now().toString(36) + '.' + Math.random().toString(36).slice(2, 8);
     params = Object.assign({ source: source }, params || {});
     window.dataLayer.push(Object.assign({ event: name, event_id: eventId, meta_event: META_NAMES[name] || '' }, params));
     var html = document.documentElement;
     if (html.getAttribute('data-direct-tags') === '1') {
-      try { window.gtag && gtag('event', name, params); } catch (e) {}
+      ga4(name, params);
       try { window.fbq && fbq('trackCustom', name, params); if (META_NAMES[name]) fbq('track', META_NAMES[name], params, { eventID: eventId }); } catch (e) {}
     }
     if (html.getAttribute('data-direct-tags') === '1' && name === 'whatsapp_click') adsConversion('whatsapp');
-    if (html.getAttribute('data-capi') === '1' && META_NAMES[name]) {
+    if (html.getAttribute('data-capi') === '1' && META_NAMES[name] && !SERVER_OWNED[name]) {
       try {
         fetch(SB_URL + '/functions/v1/meta-capi', {
           method: 'POST', keepalive: true,
@@ -226,6 +246,7 @@ import { earlyFrom, earlySeatsText, formTotal, offersFor, priceLineHtml } from '
      utm_* and click id instead, so the booking on event.masterartist.co is credited to it. */
   [].forEach.call(document.querySelectorAll('a[data-event-book]'), function (a) {
     a.addEventListener('click', function () {
+      ga4Step('session_picked', a.getAttribute('data-session'));
       try {
         var u = new URL(a.href);
         if (utm.utm_source || utm.fbclid || utm.gclid) {
@@ -264,6 +285,8 @@ import { earlyFrom, earlySeatsText, formTotal, offersFor, priceLineHtml } from '
       ev.preventDefault();
       history.replaceState(null, '', '#' + a.getAttribute('data-slot'));
       showSlot(a.getAttribute('data-slot'));
+      var picked = document.querySelector('#' + a.getAttribute('data-slot') + ' form.booking[data-session]');
+      ga4Step('session_picked', picked && picked.dataset.session);
     });
   });
   if (slots.length > 1) showSlot(location.hash.slice(1));
@@ -306,6 +329,7 @@ import { earlyFrom, earlySeatsText, formTotal, offersFor, priceLineHtml } from '
         ph.addEventListener('input', function () { ph.setCustomValidity(''); }, { once: true });
         return;
       }
+      ga4Step('form_submitted', d.session, { form: 'booking', value: t.sum, currency: 'MYR' });
       var lines = [
         'Hi, I\'d like to book ' + d.name + ' on ' + d.when + '.',
         (t.isPair ? (d.pairLabel ? (t.people + ' pax — RM' + t.sum) : (t.qty + ' pair ticket(s) — RM' + t.sum)) : (t.qty + ' ' + (d.unit || 'seat(s)') + ' — RM' + t.sum)) + '.' + (f.get('dine') === 'yes' ? ' Plus a meal at Savor for ' + t.people + (d.dineUrl ? ' (I\'ll order from the menu link).' : ': please send me Savor\'s menu link.') : '')
@@ -461,7 +485,12 @@ import { earlyFrom, earlySeatsText, formTotal, offersFor, priceLineHtml } from '
           statusBox.querySelector('[data-when]').textContent = bk.session_when + ' · RM' + bk.amount + ' paid';
           var key = 'ma_paid_' + bid;
           try { if (localStorage.getItem(key)) return; localStorage.setItem(key, '1'); } catch (e) {}
-          track('booking_paid', { voice: 'studio', format: bk.format, session_id: bk.session_id, value: bk.amount, currency: 'MYR', transaction_id: bid });
+          track('booking_paid', { voice: 'studio', format: bk.format, session_id: bk.session_id, value: bk.amount, currency: 'MYR', transaction_id: bid },
+            { eventId: 'purchase.' + bid });
+          ga4('purchase', {
+            transaction_id: bid, value: bk.amount, currency: 'MYR',
+            items: [{ item_id: bk.session_id, item_name: bk.session_name, item_category: bk.format, quantity: bk.people || 1 }]
+          });
         } else if (bk.status === 'pending' && tries++ < 20) { show('wait'); if (lede) lede.textContent = ''; setTimeout(check, 3000); }
         else { show(bk.status === 'pending' ? 'wait' : 'fail'); if (lede) lede.textContent = ''; }
       }).catch(function () { show('wait'); if (lede) lede.textContent = ''; });
@@ -479,6 +508,7 @@ import { earlyFrom, earlySeatsText, formTotal, offersFor, priceLineHtml } from '
     form.addEventListener('submit', function (ev) {
       ev.preventDefault();
       if (!form.reportValidity()) return;
+      ga4Step('form_submitted', '', { form: form.getAttribute('data-format') || 'whatsapp' });
       var f = new FormData(form);
       var msg = form.getAttribute('data-msg').replace(/\{(\w+)\}/g, function (m, k) {
         if (k === 'source') return source;
@@ -571,6 +601,7 @@ import { earlyFrom, earlySeatsText, formTotal, offersFor, priceLineHtml } from '
       var list = who() === 'self' ? [] : kids.list();
       if (list.some(function (k) { return !k.name || !k.age; })) return fail("Please add each child's name and age, or remove the empty one.");
       errEl.hidden = true;
+      ga4Step('form_submitted', '', { form: 'trial' });
       var selfLabel = selfSel.options[selfSel.selectedIndex].text;
       var studentsList = (who() === 'child' ? [] : [{ self: true, programme: selfSel.value, programmeLabel: selfLabel }]).concat(list);
       var n = studentsList.length, blank = function (v) { return v ? v : null; }, extra = [];
