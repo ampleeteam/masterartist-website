@@ -264,6 +264,12 @@ section.sec.tight { padding-top: 0; }
 .booking .total { display: flex; justify-content: space-between; align-items: baseline; border-top: 1px solid var(--rule); padding-top: var(--s3); margin: var(--s3) 0; font-weight: 600; }
 .booking .total b { font-size: 24px; color: var(--purple); }
 .booking .note { font-size: 13.5px; color: var(--muted); margin: var(--s2) 0 0; }
+.booking .change-note { margin: 0 0 var(--s3); }
+.booking label.check.change-check { margin: var(--s3) 0; }
+.booking .change-note a { color: var(--purple); text-decoration: underline; text-underline-offset: 2px; }
+.next-change[hidden] { display: none !important; }
+.next-change .change-note { margin: 10px 0 0; font-size: 13.5px; color: rgba(246, 241, 232, .88); }
+.next-change .change-note a { color: var(--gold); text-decoration: underline; text-underline-offset: 2px; }
 .booking .done { display: none; margin-top: var(--s3); background: var(--gold-pale); border-radius: var(--radius-sm); padding: 14px 16px; font-size: 14.5px; }
 .booking.sent .done { display: block; }
 @media (max-width: 520px) { .booking .row { grid-template-columns: 1fr; } }
