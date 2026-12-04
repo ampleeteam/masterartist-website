@@ -1340,7 +1340,7 @@ def policy_items():
     waived = ', '.join(long_date(d) for d in future)
     return [
         ('Payment and refunds', f"Seats are {e(POL['refunds'])}. We confirm on WhatsApp and send payment details there."),
-        ('Changing your date', f"Reschedules are {e(POL['reschedule'])}. Please give us {POL['cancel_notice_hours']} hours' notice."),
+        ('Changing your date', "You can change your date once, free of charge. WhatsApp us at least 2 days before your original session. Changes are subject to seat availability. Changes requested less than 2 days before cannot be accepted."),
         ('Minimum numbers', f"Each session runs with a minimum of {POL['minimum_to_run']} people. If one doesn't reach it, we'll message you to move to another date."),
         ('Arriving', f"Please arrive {POL['arrive_early_min']} minutes early. We're upstairs, above Savor, at {e(SITE['address']['street'])}."),
         ('Public holidays', f"Public holiday sessions are {int(POL['public_holiday_surcharge'] * 100)}% more" + (f", except {waived}." if waived else '.')),
@@ -3153,7 +3153,6 @@ def build_terms():
     sections = [
         ('Workshops (Master Artist Studio Sessions)', [
             f"Workshop seats are {e(POL['refunds'])}. We confirm your seat on WhatsApp and send payment details there.",
-            f"Reschedules are {e(POL['reschedule'])}. Please give us {POL['cancel_notice_hours']} hours' notice of any change.",
             f"<b>Change of booking.</b> You can change your date once, free of charge. Please WhatsApp us at least 2 days before your original session to request a change, with your Name, Original Date, and New Date. Changes are subject to seat availability, and we will confirm if a seat is available on the new date. Changes requested less than 2 days before cannot be accepted.",
             f"Each session runs with a minimum of {POL['minimum_to_run']} people. If a session doesn't reach it, we will offer you another date.",
             f"Sessions on public holidays are {int(POL['public_holiday_surcharge'] * 100)}% more, unless the page says otherwise.",
