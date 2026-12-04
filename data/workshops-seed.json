@@ -461,8 +461,7 @@
       }
     },
     "minimum_to_run": 6,
-    "cancel_notice_hours": 48,
-    "reschedule": "free within 24h of booking, RM10 per person after",
+    "reschedule": "one free date change. WhatsApp us at least 2 days before your original session, subject to seat availability. Changes requested less than 2 days before cannot be accepted",
     "public_holiday_surcharge": 0.1,
     "refunds": "prepaid, non-refundable",
     "arrive_early_min": 15,

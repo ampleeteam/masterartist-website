@@ -108,7 +108,7 @@ for f in ws_seed['formats']:
                   f.get('room', ''), cap, now, pair, dine_txt, later, WHY.get(fid, '')], kind))
 rows.append(([f"Every workshop: minimum {pol['minimum_to_run']} to run; adult floor {rm(pol['pricing_window']['floor_adult'])}; "
               f"public holidays +{int(pol['public_holiday_surcharge'] * 100)}% (waived on Deepavali, 8 Nov); "
-              f"prepaid, {pol['refunds'].split(',')[-1].strip()}; reschedule {pol['reschedule']}."], 'note'))
+              f"prepaid, {pol['refunds'].split(',')[-1].strip()}; change of booking: {pol['reschedule']}."], 'note'))
 rows.append(([], 'blank'))
 
 # Add-ons, passes, vouchers

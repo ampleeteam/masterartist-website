@@ -552,6 +552,23 @@ def CountryCodeSelect():
 
 NEWS_OPTIN = ('<label class="check news"><input type="checkbox" name="news" value="yes"> Send me news of new workshops and classes. '
               'Unsubscribe any time.</label>')
+CHANGE_WA_MSG = "Hi, I'd like to change my booking date. Name: . Original date: . New date: . Source: {source}."
+
+
+def ChangeNote(voice='studio'):
+    """Change of Booking policy, shown right under a date selection."""
+    href = f"https://wa.me/{SITE['whatsapp']}?text={urllib.parse.quote(CHANGE_WA_MSG.replace('{source}', 'site'))}"
+    return (f'<p class="note change-note"><b>Change of Booking:</b> You can change your date once, free of charge. '
+            f'Please <a href="{e(href)}" data-wa-msg="{e(CHANGE_WA_MSG)}" data-voice="{voice}" target="_blank" rel="noopener">WhatsApp us</a> '
+            f'at least <b>2 days before</b> your original session to request a change. Changes are subject to seat availability. '
+            f'Changes requested less than 2 days before cannot be accepted.</p>')
+
+
+def ChangePolicyCheck():
+    return ('<label class="check change-check"><input type="checkbox" name="change_policy" required> I understand changes must be requested '
+            'at least 2 days before my session via WhatsApp, and are subject to availability.</label>')
+
+
 PAY = bool(SITE.get('payments', {}).get('stripe'))   # online payment through Stripe; WhatsApp booking until it is switched on
 EVENT_BOOKING = SITE.get('booking', {})   # event.masterartist.co: seats, a Savor meal per guest, Stripe
 
@@ -582,6 +599,7 @@ def BookingEmbed(s):
         when = f"{day_date(s['date'])} at {fmt_time(s['time'])}"
         return f'''<div class="booking v-studio"><h2 class="h3">Book {e(s.get('theme') or s['name'])}</h2>
   <p class="book-for">{e(who)} · {e(when)}</p>
+  {ChangeNote()}
   {WhatsAppButton(wa_studio(s), 'studio', 'Ask us on WhatsApp', cls='btn wa block', fmt=s['format'], session=s['id'])}
   <p class="note">The price for this date is not on the page yet. Message us and we will confirm it with your seat.</p></div>'''
     if books_on_event_page(s):
@@ -592,6 +610,7 @@ def BookingEmbed(s):
         return f'''<div class="booking v-studio" data-session="{e(s['id'])}" data-format="{e(s['format'])}">
   <h2 class="h3">Book {e(s.get('theme') or s['name'])}</h2>
   <p class="book-for">{e(who)}{e(when)}</p>
+  {ChangeNote()}
   <a class="btn block" href="{e(event_page_url(s))}" data-event-book data-session="{e(s['id'])}" data-format="{e(s['format'])}">{e(book_label)}</a>
   <p class="note">Choose your seats and pay by card or FPX online banking.{meal} Your seat is booked as soon as you pay; see the policies below.</p>
   {WhatsAppButton(wa_studio(s), 'studio', 'Ask us on WhatsApp first', cls='btn ghost block', fmt=s['format'], session=s['id'])}
@@ -637,6 +656,7 @@ def BookingEmbed(s):
   data-date="{s['date']}" data-cap="{s.get('cap') or ''}">
   <h2 class="h3">Book {e(s.get('theme') or s['name'])}</h2>
   <p class="book-for">{e(s['name']) + ' · ' if s.get('theme') else ''}{e(when)}</p>{seats_few}
+  {ChangeNote()}
   <div class="row">
     <div><label for="qty">{unit}</label><input id="qty" name="qty" type="number" min="1" max="{s['seats_left'] or 1}" value="1"></div>
     {pair_opt}
@@ -651,6 +671,7 @@ def BookingEmbed(s):
     <div><label for="em">Email</label><input id="em" name="email" type="email" autocomplete="email" maxlength="320" required></div>
   </div>
   {ConsentFields(consent_kind(s))}
+  {ChangePolicyCheck()}
   {NEWS_OPTIN}
   <div class="total"><span>Total</span><b data-total>{rm(s['price'])}</b></div>
   <p class="err" role="alert" hidden></p>
@@ -1297,6 +1318,11 @@ def FaqList(items):
     return '<div class="prose">' + ''.join(f'<h3>{e(q)}</h3><p>{e(a)}</p>' for q, a in items) + '</div>'
 
 
+CHANGE_FAQ = ('Can I change my booking date?',
+              'Yes. Message us on WhatsApp at least 2 days before your original session with your Name, Original Date, and New Date. '
+              'We will confirm if a seat is available on the new date. 1 free change per booking.')
+
+
 def faq_ld(items):
     return {'@context': 'https://schema.org', '@type': 'FAQPage', 'mainEntity': [
         {'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': a}} for q, a in items]}
@@ -1314,7 +1340,7 @@ def policy_items():
     waived = ', '.join(long_date(d) for d in future)
     return [
         ('Payment and refunds', f"Seats are {e(POL['refunds'])}. We confirm on WhatsApp and send payment details there."),
-        ('Changing your date', f"Reschedules are {e(POL['reschedule'])}. Please give us {POL['cancel_notice_hours']} hours' notice."),
+        ('Changing your date', "You can change your date once, free of charge. WhatsApp us at least 2 days before your original session. Changes are subject to seat availability. Changes requested less than 2 days before cannot be accepted."),
         ('Minimum numbers', f"Each session runs with a minimum of {POL['minimum_to_run']} people. If one doesn't reach it, we'll message you to move to another date."),
         ('Arriving', f"Please arrive {POL['arrive_early_min']} minutes early. We're upstairs, above Savor, at {e(SITE['address']['street'])}."),
         ('Public holidays', f"Public holiday sessions are {int(POL['public_holiday_surcharge'] * 100)}% more" + (f", except {waived}." if waived else '.')),
@@ -1530,6 +1556,7 @@ WORKSHOP_HUB_FAQS = [
      'We are at 38-2, Jalan 28/70A, Desa Sri Hartamas, 50480 Kuala Lumpur, upstairs above Savor. Painting and crochet run in the L2 front room. Bake Lab is in the L1 kitchen and candle making is in the L1 front room. Seats are prepaid, and we confirm your booking and payment details on WhatsApp.'),
     ('Can I come with a friend or bring a group?',
      'Yes. Book two seats together and you both get 10% off, shown as the pair price on each date. Each workshop shows its own seat limit, and each session needs at least 6 people to run. For a team or private group, our team days run art, baking or a mix, with rooms side by side, from 6 people.'),
+    CHANGE_FAQ,
 ]
 
 
@@ -1603,6 +1630,7 @@ def UpcomingBlock(sessions, ask, limit=3, show_format=False):
     return f'''<div class="next-dates" data-next-dates>
   <h2>Next dates</h2>
   <ul class="next-list"{list_hidden}>{''.join(items)}</ul>
+  <div class="next-change"{list_hidden}>{ChangeNote()}</div>
   <div class="next-none"{none_hidden}>{NoneText(bool(rows))}
   {WhatsAppButton(ask["msg"], "studio", "WhatsApp us", cls="btn wa", fmt=ask["id"])}</div>
 </div>'''
@@ -1700,16 +1728,11 @@ def format_faqs(f, sessions):
         )
     else:
         raise ValueError(f"no FAQs for {f['id']}")
-    change = (
-        "Yes. Reschedules are free within 24 hours of booking, then RM10 per person after that. "
-        "Please give us 48 hours' notice. Message us on WhatsApp to change your date. "
-        "Seats are prepaid and non-refundable, and we confirm the change and any payment details there."
-    )
     return [
         ('Do I need experience?', experience),
         ("What's included?", included),
         ('How do I book?', book),
-        ('Can I change my date?', change),
+        CHANGE_FAQ,
     ]
 
 
@@ -2121,7 +2144,7 @@ def build_christmas_hub():
     pk = {p['name']: p for p in WS['groups']['packages']}
     art, bake, mixed, dinner = (pk['Art team day'], pk['Baking team day'],
                                 next(p for n, p in pk.items() if n.startswith('Mixed team day')), pk['Team dinner + evening workshop'])
-    faqs = christmas_faqs(rows)
+    faqs = christmas_faqs(rows) + [CHANGE_FAQ]
 
     trs = ''.join(
         f'<tr><td><b>{e(day_date(s["date"]))} · {e(fmt_range(s["time"] + "-" + s["end"]))}</b><br>'
@@ -2263,7 +2286,7 @@ def class_faqs():
         n = len(a.split())
         if not 40 <= n <= 60:
             raise SystemExit(f'answer block for "{q}" is {n} words, wanted 40 to 60')
-    return items
+    return items + [CHANGE_FAQ]
 
 
 def classes_itemlist_ld():
@@ -2549,7 +2572,9 @@ def build_trial():
     <button type="button" class="btn ghost sm add-kid">+ Add another child</button>
     <p class="trial-total small"><b data-trial-total>1 trial · {rm(TRIAL['price'])}</b></p>
     <div><label for="td">Preferred day</label><select id="td" name="day">{days}</select></div>
+    {ChangeNote('academy')}
     <div><label for="tm">Anything we should know? <span class="muted">(optional)</span></label><textarea id="tm" name="message" rows="2" maxlength="1000"></textarea></div>
+    {ChangePolicyCheck()}
     {NEWS_OPTIN}
     <p class="small muted">How we use your details: <a href="/privacy/">PDPA notice</a>.</p>
     <p class="err" role="alert" hidden></p>
@@ -2606,9 +2631,10 @@ def build_classes():
 
 
 # --- Groups, Prices, Gift vouchers --------------------------------------------
-def WaForm(msg, fields, button, voice='studio', fmt='', done='we will reply with a quote'):
+def WaForm(msg, fields, button, voice='studio', fmt='', done='we will reply with a quote', change_policy=False):
     """A short form that opens WhatsApp with the answers filled into `msg` ({field} placeholders)."""
     return (f'<form class="booking form wa-form v-{voice}" data-msg="{e(msg)}" data-voice="{voice}" data-format="{e(fmt)}">{fields}'
+            f'{ChangePolicyCheck() if change_policy else ""}'
             f'<p class="small muted">How we use your details: <a href="/privacy/">PDPA notice</a>.</p>'
             f'<button class="btn wa block" type="submit">{WA_ICON}<span>{e(button)}</span></button>'
             f'<div class="done" role="status"><b>Thanks.</b> Send the WhatsApp message and {e(done)}.</div></form>')
@@ -2645,8 +2671,9 @@ def build_groups():
   <div><label for="gp">Package</label><select id="gp" name="package">{opts}</select></div>
   <div class="row"><div><label for="gx">People</label><input id="gx" name="n" type="number" min="6" max="200" required></div>
     <div><label for="gd">Preferred date</label><input id="gd" name="date" type="date" min="{START}" required></div></div>
+  {ChangeNote()}
   <div><label for="gm">Anything else? <span class="muted">(optional)</span></label><textarea id="gm" name="notes" rows="2" maxlength="600"></textarea></div>'''
-    form = WaForm("Hi, I'd like a quote for a {package} for {n} people on {date}.{company}{notes} Name: {name}. Source: {source}.", fields, 'Send on WhatsApp', fmt='groups')
+    form = WaForm("Hi, I'd like a quote for a {package} for {n} people on {date}.{company}{notes} Name: {name}. Source: {source}.", fields, 'Send on WhatsApp', fmt='groups', change_policy=True)
     friday = fmt_time(g['friday_hard_stop'])
     # Package prices below are the groups.packages figures (not the suggested birthday prices).
     by_name = {pk['name']: pk for pk in g['packages']}
@@ -2714,6 +2741,7 @@ def build_groups():
         count = len(re.findall(r"[A-Za-z0-9’']+", answer))
         if not 40 <= count <= 60:
             raise SystemExit(f'groups FAQ answer is {count} words: {question}')
+    group_faqs.append(CHANGE_FAQ)
     # Title test (1 Dec 2026): year-end party wording. The brief's 'workshops in KL' version is 62 characters, so 'in' is dropped.
     title = 'Team building & year-end party workshops KL · Master Artist'
     desc = f'Team building & year-end party workshops in KL: art, baking or mixed team days in Desa Sri Hartamas, near Mont Kiara, from {rm(by_name["Art team day"]["price"])}.'
@@ -2915,9 +2943,10 @@ def build_birthdays():
     <div><label for="ba">Birthday child's age <span class="muted">(or "adult")</span></label><input id="ba" name="age" required maxlength="20"></div></div>
   <div class="row"><div><label for="bx">Guests</label><input id="bx" name="n" type="number" min="4" max="30" required></div>
     <div><label for="bd">Preferred date</label><input id="bd" name="date" type="date" min="{START}" required></div></div>
+  {ChangeNote()}
   <div><label for="bm">Anything else? <span class="muted">(optional)</span></label><textarea id="bm" name="notes" rows="2" maxlength="600"></textarea></div>'''
     form = WaForm("Hi, I'd like to book a {package} for {n} guests on {date} (birthday: {age}).{notes} Name: {name}. Source: {source}.", fields,
-                  'Send on WhatsApp', fmt='birthday', done='we will check the date and reply')
+                  'Send on WhatsApp', fmt='birthday', done='we will check the date and reply', change_policy=True)
     body = hero_band('Master Artist Studio Sessions', 'Birthday parties in KL: <em>art, clay and baking</em>',
                      'Painting, air-dry clay or baking in Desa Sri Hartamas, with a teacher, all materials and time for cake. Everyone takes their piece home.',
                      '<a class="btn" href="#quote">Plan a birthday</a><a class="btn ghost" href="#parties">See the parties</a>',
@@ -2962,6 +2991,7 @@ def build_birthdays():
         for needle in ('plant-based', 'plant based', 'vegan', 'cheaper than', 'hrdc', 'hrd corp'):
             if needle in text.lower():
                 raise SystemExit(f'birthdays copy contains {needle}')
+    bday_faqs.append(CHANGE_FAQ)
     answer_html = f'''<section class="sec tight v-studio" id="answer"><div class="wrap" style="max-width:820px"><div class="prose">
   <h2 style="margin-top:0">Kids birthday party in <em>KL</em></h2>
   <p class="lead">{e(answer_block)}</p>
@@ -3123,7 +3153,7 @@ def build_terms():
     sections = [
         ('Workshops (Master Artist Studio Sessions)', [
             f"Workshop seats are {e(POL['refunds'])}. We confirm your seat on WhatsApp and send payment details there.",
-            f"Reschedules are {e(POL['reschedule'])}. Please give us {POL['cancel_notice_hours']} hours' notice of any change.",
+            f"<b>Change of booking.</b> You can change your date once, free of charge. Please WhatsApp us at least 2 days before your original session to request a change, with your Name, Original Date, and New Date. Changes are subject to seat availability, and we will confirm if a seat is available on the new date. Changes requested less than 2 days before cannot be accepted.",
             f"Each session runs with a minimum of {POL['minimum_to_run']} people. If a session doesn't reach it, we will offer you another date.",
             f"Sessions on public holidays are {int(POL['public_holiday_surcharge'] * 100)}% more, unless the page says otherwise.",
             f"Please arrive {POL['arrive_early_min']} minutes early. Prices shown are {e(pw['name'])} prices until {until.day} {until.strftime('%B %Y')}.",
