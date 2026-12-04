@@ -973,6 +973,10 @@ def social_tags(title, desc, canonical, image):
     ])
 
 
+# Ryze Pixel: goes immediately before </head> on every page, including redirect stubs.
+RYZE_PIXEL = '<script src="https://px.get-ryze.ai/px.js?key=rz_pk_4da04e3deb9a5a343f28a2c599468b2d"></script>'
+
+
 def page(path, title, desc, body, voice='both', active='', data_attrs='', extra_head='', noindex=False, wa=None):
     limit = 65 if path == '/' else 60
     if path not in TITLE_UNTOUCHED and len(title) > limit:
@@ -985,6 +989,7 @@ def page(path, title, desc, body, voice='both', active='', data_attrs='', extra_
 <html lang="en-MY" data-wa="{SITE['whatsapp']}" data-direct-tags="{1 if SITE['tracking'].get('direct_tags', True) else 0}" data-capi="{1 if SITE['tracking'].get('capi') else 0}" data-ads-trial="{SITE['tracking']['ads_labels']['trial_form']}" data-ads-whatsapp="{SITE['tracking']['ads_labels']['whatsapp']}" data-trial-price="{CL['trial']['price']}" data-pay="{1 if PAY else 0}">
 <head>
 {head(title, desc, canonical, extra_head + robots)}
+{RYZE_PIXEL}
 </head>
 <body class="{'v-academy' if voice == 'academy' else 'v-studio' if voice == 'studio' else ''}" data-voice="{voice}"{data_attrs}>
 <noscript><iframe src="https://www.googletagmanager.com/ns.html?id={SITE['tracking']['gtm']}" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
@@ -3412,6 +3417,7 @@ def redirect_stub(new, title='Moved · Master Artist'):
 <link rel="canonical" href="{url}"><meta name="robots" content="noindex">
 <script>location.replace({json.dumps(path)} + location.search + ({hash_expr}));</script>
 <meta http-equiv="refresh" content="0; url={new}">
+{RYZE_PIXEL}
 </head><body><p>This page has moved to <a href="{new}">{url}</a>.</p></body></html>
 '''
 
