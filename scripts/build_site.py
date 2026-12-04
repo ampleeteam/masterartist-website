@@ -1514,6 +1514,7 @@ def home_faqs():
 def build_home():
     min_ws = min(f['price'] for f in WORKSHOP_FORMATS if f.get('price') and not f.get('price_unit') and f.get('type') != 'class')
     min_cl = min(p['price_month'] for p in PROGS if p.get('price_month'))
+    art_month = art_class_month_price()
     groups_from = min(g['price'] for g in WS['groups']['packages'] if g.get('price'))
     msg = "Hi, I have a question about Master Artist. Source: {source}."
     sunday = coming_sunday()
@@ -1521,7 +1522,7 @@ def build_home():
         'Desa Sri Hartamas · Kuala Lumpur',
         'Workshops and classes, <em>taught by working artists</em>',
         'Our studio is in Desa Sri Hartamas, near Mont Kiara. Come up to the room with the view for themed workshops in painting, candles, crochet and baking, or join weekly classes for kids, teens and adults.',
-        f'<span>Workshops from <b>{rm(min_ws)}</b></span><span>Classes from <b>{rm(min_cl)}</b>/month</span><span><b>{rm(TRIAL["price"])}</b> trial class</span>',
+        f'<span>Workshops from <b>{rm(min_ws)}</b></span><span>Classes from <b>{rm(art_month)}</b>/month</span><span><b>{rm(TRIAL["price"])}</b> trial class</span>',
         f'<a class="btn" href="/workshops/">See all workshops</a><a class="btn ghost" href="/trial/">Book a {rm(TRIAL["price"])} trial</a>',
         '<img src="/hero-1.jpg" alt="A painting class at Master Artist" width="1200" height="1000" fetchpriority="high">')
     body += f'''<section class="sec v-studio" id="about-studio"><div class="wrap" style="max-width:820px">
@@ -1574,7 +1575,7 @@ def build_home():
   <div class="sec-head"><h2>Questions</h2></div>{FaqList(faqs, html_answers=True)}
 </div></section>'''
     page('/', HOME_TITLE,
-         f'Art and baking workshops and weekly classes in Desa Sri Hartamas, near Mont Kiara, KL, taught by working artists. Classes from {rm(min_cl)}/month; {rm(TRIAL["price"])} trial.',
+         f'Art and baking workshops and weekly classes in Desa Sri Hartamas, near Mont Kiara, KL, taught by working artists. Classes from {rm(art_month)}/month; {rm(TRIAL["price"])} trial.',
          body + open_day + doors + this_week + made + reviews + visit + questions,
          extra_head=ld(faq_ld(faqs)), data_attrs=' data-page="home"')
 
