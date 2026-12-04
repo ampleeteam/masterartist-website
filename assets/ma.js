@@ -346,7 +346,7 @@ import { earlyFrom, earlySeatsText, formTotal, offersFor, priceLineHtml } from '
       Object.keys(CONSENTS).forEach(function (k) { if (f.get(k)) lines.push(CONSENTS[k]); });
       lines.push('Session: ' + d.session + '. Source: ' + source + '.');
       var blank = function (v) { return v ? v : null; };
-      var consents = ['parent', 'kitchen', 'terms'].filter(function (k) { return f.get(k); });
+      var consents = ['parent', 'kitchen', 'terms', 'change_policy'].filter(function (k) { return f.get(k); });
       var row = {
         session_id: d.session, format: d.format, session_name: d.name, session_when: d.when, session_date: d.date,
         cap: d.cap ? Number(d.cap) : null, first_name: get('first_name'), last_name: get('last_name'),
@@ -595,6 +595,7 @@ import { earlyFrom, earlySeatsText, formTotal, offersFor, priceLineHtml } from '
       if (form.dataset.sending === '1') return;
       var f = new FormData(form), get = function (k) { return String(f.get(k) || '').trim(); };
       var first = get('first_name'), last = get('last_name'), name = (first + ' ' + last).trim(), phone = intlPhone(f), email = get('email');
+      if (!f.get('change_policy')) return fail('Please tick the box to confirm you understand the change policy.');
       if (!first || !last) return fail('Please add your first and last name.');
       if (!phone) return fail('Please add a phone number we can WhatsApp.');
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return fail('Please add your email address.');
