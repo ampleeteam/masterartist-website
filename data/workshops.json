@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-04T18:59:40",
+ "generated": "2026-12-05T11:33:48",
  "currency": "MYR",
  "formats": [
   {
@@ -485,41 +485,10 @@
   "note": "Spec 03-PROMPTS step 7: RM100, RM200 and any-workshop. Validity period TODO."
  },
  "window": {
-  "from": "2026-12-04",
+  "from": "2026-12-05",
   "days": 42
  },
  "sessions": [
-  {
-   "id": "acrylic-canvas-2026-12-04-1400",
-   "format": "acrylic-canvas",
-   "name": "Acrylic Canvas",
-   "variant": null,
-   "discipline": "art",
-   "date": "2026-12-04",
-   "day": "Fri",
-   "time": "14:00",
-   "end": "16:00",
-   "label": "Fri 4 Dec · 2pm",
-   "room": "L2 front room",
-   "price": 85,
-   "pair_price": 160,
-   "price_set": "launch",
-   "price_unit": null,
-   "cap": 18,
-   "cap_unit": null,
-   "booked": 0,
-   "seats_left": 18,
-   "dine": true,
-   "dine_timing": "after",
-   "theme": "Glowing Christmas Baubles",
-   "public_holiday": null,
-   "surcharge_waived": false,
-   "type": "workshop",
-   "confirm": false,
-   "pair_word": "2 pax",
-   "public": true,
-   "next_session": "acrylic-canvas-2026-12-07-1900"
-  },
   {
    "id": "textured-canvas-2026-12-06-1000",
    "format": "textured-canvas",

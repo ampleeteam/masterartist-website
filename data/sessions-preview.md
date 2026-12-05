@@ -1,10 +1,7 @@
 # Sessions preview
 
-Generated 2026-12-04 — public sessions to 2027-01-15.
+Generated 2026-12-05 — public sessions to 2027-01-16.
 
-
-## Friday 4 December 2026
-- **14:00–16:00** Acrylic Canvas · Glowing Christmas Baubles · L2 front room · RM85 · 2 pax RM160 · Dine add-on (after) · 18 of 18 seats left
 
 ## Sunday 6 December 2026
 - **10:00–12:00** Textured & Impasto Canvas · Floral Impasto · L2 front room · RM89 · 2 pax RM168 · Dine add-on (after) · 18 of 18 seats left
