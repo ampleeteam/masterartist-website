@@ -1,5 +1,10 @@
 # Connecting an AI blog tool
 
+> **Scheduled blog agent (Mac job):** since 6 Dec 2026 `blog_agent_list` and
+> `blog_agent_submit` are service_role only and cannot be called with the anon key.
+> The agent must use the CRM's `bot-api` Edge Function (actions `blog_list` and
+> `blog_submit`, header `x-bot-key: <BLOG_AGENT_KEY>`). See `supabase/blog-agent.sql`.
+
 Blog posts live in the Supabase table `blog_posts`. The website shows every row
 where `published = true` on **/blog/** (list) and **/blog/<slug>/** (article). A post published
 before the next static build also opens from **post.html?slug=…**.
