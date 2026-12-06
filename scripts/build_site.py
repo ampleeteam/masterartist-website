@@ -874,8 +874,13 @@ BUSINESS = {'@context': 'https://schema.org', '@type': ['LocalBusiness', 'Educat
                 {'@type': 'OpeningHoursSpecification', 'dayOfWeek': d, 'opens': h['open'], 'closes': h['close']}
                 for h in SITE['hours'] if not h.get('closed')
                 for d in {'Sunday': ['Sunday'], 'Friday': ['Friday']}.get(h['days'], ['Monday', 'Tuesday', 'Wednesday', 'Thursday'])]}
-# Homepage only: the same #business node plus the areas it serves (named in the homepage hero copy).
-HOME_BUSINESS = {**BUSINESS, 'areaServed': [{'@type': 'Place', 'name': 'Desa Sri Hartamas'}, {'@type': 'Place', 'name': 'Mont Kiara'},
+# Homepage only: the same #business node plus the areas it serves (named in the homepage hero copy),
+# and a description that includes 'art studio' for the art studio near me query.
+HOME_BUSINESS = {**BUSINESS,
+                 'description': ('Master Artist is an art and baking studio in Desa Sri Hartamas, '
+                                 'near Mont Kiara, Kuala Lumpur. Workshops, team days, birthday parties '
+                                 'and weekly classes, taught by working artists.'),
+                 'areaServed': [{'@type': 'Place', 'name': 'Desa Sri Hartamas'}, {'@type': 'Place', 'name': 'Mont Kiara'},
                                             {'@type': 'City', 'name': 'Kuala Lumpur'}]}
 
 
@@ -1313,9 +1318,18 @@ def Accordion(items):
     return '<div class="acc-list">' + ''.join(f'<details class="acc"><summary>{e(q)}</summary><div><p>{a}</p></div></details>' for q, a in items) + '</div>'
 
 
-def FaqList(items):
+def faq_visible_text(answer):
+    """Plain wording of a visible FAQ answer, used word for word in FAQPage schema."""
+    return html.unescape(re.sub(r'<[^>]+>', '', answer or ''))
+
+
+def FaqList(items, html_answers=False):
     """Questions and answers shown on the page, matching the FAQPage schema text."""
-    return '<div class="prose">' + ''.join(f'<h3>{e(q)}</h3><p>{e(a)}</p>' for q, a in items) + '</div>'
+    parts = []
+    for q, a in items:
+        body = a if html_answers else e(a)
+        parts.append(f'<h3>{e(q)}</h3><p>{body}</p>')
+    return '<div class="prose">' + ''.join(parts) + '</div>'
 
 
 CHANGE_FAQ = ('Can I change my booking date?',
@@ -1325,7 +1339,7 @@ CHANGE_FAQ = ('Can I change my booking date?',
 
 def faq_ld(items):
     return {'@context': 'https://schema.org', '@type': 'FAQPage', 'mainEntity': [
-        {'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': a}} for q, a in items]}
+        {'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': faq_visible_text(a)}} for q, a in items]}
 
 
 def breadcrumb_ld(items):
@@ -1475,9 +1489,63 @@ def christmas_link_line(anchor, attrs=''):
 
 
 # --- Home -------------------------------------------------------------------
+HOME_TITLE = 'Art & Baking Workshops, Team Days & Classes in KL · Master Artist'
+
+
+def home_answer_copy():
+    """40–60 word direct answer under the homepage hero."""
+    return (
+        "Master Artist is an art and baking studio in Desa Sri Hartamas, KL, near Mont Kiara. "
+        "Join a painting, Bake Lab, candle making or crochet workshop, book a team day or kids birthday party, "
+        "or sign up for weekly art classes. Beginners welcome, a drink and all materials included. Book on WhatsApp."
+    )
+
+
+def art_class_month_price():
+    """Monthly price for weekly art classes; kids and adult art must match the classes pages."""
+    prices = {p['price_month'] for p in PROGS if p['id'] in ('kids-art-younger', 'kids-art-older', 'adult-art') and p.get('price_month')}
+    if len(prices) != 1:
+        raise SystemExit(f'weekly art class month prices are not the same: {prices}')
+    return prices.pop()
+
+
+def home_faqs():
+    """Visible Questions on the homepage, also used word for word in the FAQPage schema."""
+    a = SITE['address']
+    groups_from = min(g['price'] for g in WS['groups']['packages'] if g.get('price'))
+    return [
+        ('Where is the studio?',
+         f"The studio is at {a['street']}, {a['postcode']} {a['city']}, {a['note']}, near Mont Kiara. "
+         "Painting and crochet run in the L2 front room, the room with the view. "
+         "Bake Lab is in the L1 kitchen and candle making is in the L1 front room. "
+         "Message us on WhatsApp if you need directions."),
+        ('What workshops do you run?',
+         "We run painting, Bake Lab baking, candle making and chunky crochet workshops at our studio in Desa Sri Hartamas, KL. "
+         "There is a new theme every week. Most workshops run about two hours; each date shows its exact time. "
+         "Beginners are welcome, and a teacher takes you through it step by step. Book your seat on WhatsApp."),
+        ('Do I need experience?',
+         "No. Beginners are welcome at our workshops and weekly art classes. "
+         "A teacher takes you through it step by step, and you do not need experience or your own materials. "
+         "A drink and all materials are included, and you take your piece home the same day. "
+         "Message us on WhatsApp to book a seat."),
+        ('Can I book a team day or birthday party?',
+         "Yes. Team days run from 6 people, in art, baking or a mix, with rooms side by side. "
+         f"Packages start from {rm(groups_from)}. Birthday parties are for kids, teens and adults, in art, clay or baking. "
+         "Message us on WhatsApp to check a date and numbers. See "
+         '<a href="/groups/">team days</a> and <a href="/birthdays/">birthday parties</a>.'),
+        ('Do you run weekly classes?',
+         f"Yes. Weekly art classes for ages 5–9, 10–15 and adults are {rm(art_class_month_price())} a month, "
+         "with the same teacher every week. "
+         f"The {rm(TRIAL['price'])} trial is one class, credited in full against the first month. "
+         "Photo, video and baking, plus one-to-one music lessons, are on the "
+         '<a href="/classes/">classes page</a>. Book a trial on WhatsApp or the <a href="/trial/">trial page</a>.'),
+    ]
+
+
 def build_home():
     min_ws = min(f['price'] for f in WORKSHOP_FORMATS if f.get('price') and not f.get('price_unit') and f.get('type') != 'class')
     min_cl = min(p['price_month'] for p in PROGS if p.get('price_month'))
+    art_month = art_class_month_price()
     groups_from = min(g['price'] for g in WS['groups']['packages'] if g.get('price'))
     msg = "Hi, I have a question about Master Artist. Source: {source}."
     sunday = coming_sunday()
@@ -1485,9 +1553,12 @@ def build_home():
         'Desa Sri Hartamas · Kuala Lumpur',
         'Workshops and classes, <em>taught by working artists</em>',
         'Our studio is in Desa Sri Hartamas, near Mont Kiara. Come up to the room with the view for themed workshops in painting, candles, crochet and baking, or join weekly classes for kids, teens and adults.',
-        f'<span>Workshops from <b>{rm(min_ws)}</b></span><span>Classes from <b>{rm(min_cl)}</b>/month</span><span><b>{rm(TRIAL["price"])}</b> trial class</span>',
+        f'<span>Workshops from <b>{rm(min_ws)}</b></span><span>Classes from <b>{rm(art_month)}</b>/month</span><span><b>{rm(TRIAL["price"])}</b> trial class</span>',
         f'<a class="btn" href="/workshops/">See all workshops</a><a class="btn ghost" href="/trial/">Book a {rm(TRIAL["price"])} trial</a>',
         '<img src="/hero-1.jpg" alt="A painting class at Master Artist" width="1200" height="1000" fetchpriority="high">')
+    body += f'''<section class="sec v-studio" id="about-studio"><div class="wrap" style="max-width:820px">
+  <div class="prose"><p class="lead">{e(home_answer_copy())}</p></div>
+</div></section>'''
     od = WS.get('launch', {}).get('open_day')
     open_day = ''
     if od and od['date'] >= TODAY.isoformat():
@@ -1530,9 +1601,14 @@ def build_home():
     <div class="hero-cta"><a class="btn ghost" href="{e(SITE['google']['maps_url'])}" target="_blank" rel="noopener">Open in Google Maps</a>{WhatsAppButton(msg, 'both')}</div></div>
   <div>{HoursBlock()}</div>
 </div></section>'''
-    page('/', 'Art & Baking Workshops, Team Days & Classes in KL · Master Artist',
-         f'Art and baking workshops and weekly classes in Desa Sri Hartamas, near Mont Kiara, KL, taught by working artists. Classes from {rm(min_cl)}/month; {rm(TRIAL["price"])} trial.',
-         body + open_day + doors + this_week + made + reviews + visit, data_attrs=' data-page="home"')
+    faqs = home_faqs()
+    questions = f'''<section class="sec alt v-studio" id="faq"><div class="wrap" style="max-width:820px">
+  <div class="sec-head"><h2>Questions</h2></div>{FaqList(faqs, html_answers=True)}
+</div></section>'''
+    page('/', HOME_TITLE,
+         f'Art and baking workshops and weekly classes in Desa Sri Hartamas, near Mont Kiara, KL, taught by working artists. Classes from {rm(art_month)}/month; {rm(TRIAL["price"])} trial.',
+         body + open_day + doors + this_week + made + reviews + visit + questions,
+         extra_head=ld(faq_ld(faqs)), data_attrs=' data-page="home"')
 
 
 # --- Workshops ----------------------------------------------------------------
