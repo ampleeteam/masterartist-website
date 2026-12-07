@@ -2423,6 +2423,12 @@ def adult_art_faqs():
          'Book one Monday class for RM50 on the trial page, or message us on WhatsApp. You join a real class, with materials included. If you decide to continue, the full RM50 is credited against your first month of RM320. Ask us anything on WhatsApp before you book.'),
         ('Do I need to bring materials?',
          'No. Materials are included, so you can come straight from work with nothing in hand. That covers whichever medium you choose, whether drawing, acrylic or watercolour. Class runs on Monday evenings, 7:30pm to 9:30pm, so wear clothes you do not mind getting a little paint on.'),
+        # Class size and referral, restored from the earlier page. The sibling discount is left out on purpose:
+        # it is written for families, and the site data does not say how it applies to an adult class.
+        ('How big are the classes?',
+         "Up to 8 adults, so the teacher sees everyone's work every week. With a small group, you get one-to-one guidance on your own project in every class. Seats are capped at 8, so message us on WhatsApp or use the trial page to check there is space before you come."),
+        ('Are there discounts?',
+         'Yes, for referrals. Refer a friend and you get RM100 credit; they get RM50 off their first month. A 12-class term is RM840, which works out to RM70 a class instead of RM80. If you continue after your RM50 trial, that RM50 is credited in full against your first month.'),
     ]
     for q, a in items:
         n = len(re.findall(r"[A-Za-z0-9’']+", a))
@@ -2582,11 +2588,15 @@ def build_programme(p):
     if adult:
         faqs = adult_art_faqs()
         # The copy is written out, so check every price in it against classes-seed.json on each build.
-        allowed = {rm(p['price_month']), rm(p['term_price']), rm(TRIAL['price'])}
+        ref = CL['discounts']['referral']
+        allowed = {rm(p['price_month']), rm(p['term_price']), rm(p['term_price'] / p['term_classes']), rm(p['per_session']),
+                   rm(TRIAL['price']), rm(ref['referrer_credit']), rm(ref['new_student_first_month_off'])}
         copy_text = ' '.join([ADULT_ART_DESC, adult_art_answer_copy()] + [q + ' ' + a for q, a in faqs])
-        stale = set(re.findall(r'RM\d[\d,]*', copy_text)) - allowed
+        stale = set(re.findall(r'RM\d+(?:,\d{3})*', copy_text)) - allowed
         if stale or rm(p['price_month']) not in adult_art_answer_copy() or rm(TRIAL['price']) not in adult_art_answer_copy():
             raise SystemExit(f'adult art copy no longer matches classes-seed.json prices: {sorted(stale)}')
+        if f"Up to {p['cap']} adults" not in copy_text or set(re.findall(r'capped at (\d+)', copy_text)) != {str(p['cap'])}:
+            raise SystemExit(f"adult art copy no longer matches the class cap of {p['cap']} in classes-seed.json")
     team = TeacherCards(p['id'])
     body += f'''<section class="sec v-academy"><div class="wrap listing">
   <div class="prose"><p class="lead">{e(intro)}</p>{glance}

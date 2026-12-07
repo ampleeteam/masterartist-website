@@ -382,8 +382,8 @@ def main():
                  if q.get('@type') == 'Question' and (q.get('acceptedAnswer') or {}).get('@type') == 'Answer']
         if faq.get('@context') != 'https://schema.org' or pairs != visible:
             errors.append(f'{adult} FAQPage does not match the visible FAQ')
-        if not 4 <= len(pairs) <= 5:
-            errors.append(f'{adult} FAQ count {len(pairs)}')
+        if len(pairs) != 7:
+            errors.append(f'{adult} FAQ count {len(pairs)}, expected 7 (5 new plus class size and discounts)')
         for q, a in pairs:
             if not 40 <= word_count(a) <= 60:
                 errors.append(f'{adult} FAQ answer length {word_count(a)}: {q}')
