@@ -1727,7 +1727,44 @@ def UpcomingBlock(sessions, ask, limit=3, show_format=False):
 
 
 
-FORMAT_FAQ_PAGES = ('acrylic-canvas', 'textured-canvas', 'candle-making')
+FORMAT_FAQ_PAGES = ('acrylic-canvas', 'textured-canvas', 'candle-making', 'bake-lab')
+
+
+def bake_lab_live_prices():
+    """Every seat price a listed Bake Lab date shows, lowest first.
+
+    Read from the dated sessions (workshops.json, the same data as assets/sessions.json),
+    never from the format's fixed numbers, so copy follows the live dates.
+    """
+    amounts = set()
+    for s in by_format('bake-lab'):
+        shown = listed(s)
+        if shown.get('confirm') or not shown.get('price'):
+            continue
+        amounts.add(shown['price'])
+        if shown.get('early_price'):
+            amounts.add(shown['early_price'])
+    return sorted(amounts)
+
+
+def bake_lab_price_text():
+    """'RM120 a person' when every listed date shares one price, 'from RMx a person' when
+    they differ, '' when no date shows a price. No pair price: it differs between dates."""
+    amounts = bake_lab_live_prices()
+    if not amounts:
+        return ''
+    return (rm(amounts[0]) if len(amounts) == 1 else f"from {rm(amounts[0])}") + ' a person'
+
+
+def count_words(text):
+    return len(re.findall(r"[A-Za-z0-9’']+", faq_visible_text(text)))
+
+
+def check_words(label, text, lo=40, hi=60):
+    n = count_words(text)
+    if not lo <= n <= hi:
+        raise SystemExit(f'{label} is {n} words, wanted {lo} to {hi}: {text[:60]}')
+    return text
 
 
 def format_answer_copy(f):
@@ -1753,6 +1790,16 @@ def format_answer_copy(f):
             "Beginners are welcome. A teacher takes you through it step by step. "
             "Check each date for its price, or message us if none is shown."
         )
+    if f['id'] == 'bake-lab':
+        price = bake_lab_price_text()
+        cost = (f"A seat is {price}, with {POL['included']} included. " if price
+                else f"{POL['included'].capitalize()} are included, and each date shows its price. ")
+        return check_words('Bake Lab answer block', (
+            "Bake Lab is our baking class in KL, in the L1 kitchen at Savor, below our studio in Desa Sri Hartamas. "
+            "Each date has its own bake, boxed to take home. "
+            + cost +
+            "Beginners are welcome. Each date shows its exact time. You book on WhatsApp."
+        ), 45, 60)
     raise ValueError(f"no answer copy for {f['id']}")
 
 
@@ -1816,6 +1863,50 @@ def format_faqs(f, sessions):
             "Pick a date on this page. Check each date for its listed price, or message us if none is shown. "
             f"Seats are limited to {cap} a session, and each session needs at least {POL['minimum_to_run']} people to run."
         )
+    elif f['id'] == 'bake-lab':
+        # Facts: price from the listed dates, length from each date's own times, room and
+        # ages from workshops-seed.json (audience "all", as on the Christmas page), the rest from policies.
+        price = bake_lab_price_text()
+        cost = f"A seat is {price}. " if price else "Each date shows its price. "
+        experience = (
+            "No. Beginners are welcome, and a teacher takes you through the bake step by step. "
+            f"You do not need experience or your own tools, because {POL['included']} are included. "
+            "Bake Lab runs in the L1 kitchen at Savor, in Desa Sri Hartamas, KL. "
+            f"Please arrive {POL['arrive_early_min']} minutes early."
+        )
+        ages = (
+            "Bake Lab dates are open to all ages. Bringing a child? "
+            "Message us on WhatsApp with their age before you book, and we will check that the date and the bake suit them. "
+            "Beginners are welcome, and a teacher takes you through it step by step."
+        )
+        take_home = (
+            "You take your own bake home, boxed, the same day. Each date has its own bake, named on its date card on this page. "
+            f"{POL['included'].capitalize()} are included in the seat. "
+            f"You can also add a meal at Savor, from {rm(WS['addons']['dine']['price_from'])}, chosen from the menu."
+        )
+        how_long = (
+            f"The dates listed now run {listed_length(f, sessions)}. Each date shows its exact time, "
+            "so check the start and end time on the date card before you book. "
+            f"Please arrive {POL['arrive_early_min']} minutes early. "
+            f"If you add a meal at Savor, from {rm(WS['addons']['dine']['price_from'])}, plan a little extra time."
+        )
+        book = (
+            "Message us on WhatsApp, or tap Book on a date and send the form on WhatsApp. "
+            "We confirm your seat on WhatsApp and send payment details there. "
+            f"Seats are prepaid and non-refundable. {cost}"
+            f"Each session needs at least {POL['minimum_to_run']} people to run."
+        )
+        items = [
+            ('Do I need baking experience?', experience),
+            ('Is Bake Lab for kids or adults?', ages),
+            ('What do I take home?', take_home),
+            ('How long is a Bake Lab class?', how_long),
+            ('How do I book on WhatsApp?', book),
+        ]
+        for q, a in items:
+            check_words(f'Bake Lab FAQ "{q}"', a)
+        # Five questions; the date-change rule stays in "Good to know" on this page.
+        return items
     else:
         raise ValueError(f"no FAQs for {f['id']}")
     return [
@@ -1836,6 +1927,11 @@ def format_related_links(f):
         lead = ('A private Textured Canvas session is how we run teen and adult canvas birthdays: see <a href="/birthdays/">birthday parties</a>. '
                 'For a team day, see <a href="/groups/">group packages</a>.')
         xmas = ' December textured dates are also listed on <a href="/christmas-workshops-kl/">Christmas workshops in KL</a>.'
+    elif f['id'] == 'bake-lab':
+        lead = ('Planning a team day with baking? See <a href="/groups/">group packages</a>.')
+        xmas = ' December Bake Lab dates are also listed on <a href="/christmas-workshops-kl/">Christmas workshops in KL</a>.'
+        if not any(s['format'] == 'bake-lab' for s in christmas_sessions()):
+            xmas = ''
     else:
         lead = ('Candle making is booked as a public seat, not as a team-day stream. '
                 'For a team day in art or baking, see <a href="/groups/">group packages</a>. '
@@ -1949,15 +2045,17 @@ def SoldOut(s):
 
 
 def bake_lab_seo(f):
-    """Title, H1 and meta for /workshops/bake-lab/. Price and length come from the format.
+    """Title, H1 and meta for /workshops/bake-lab/.
 
-    A dated session can cost something else (the Gingerbread workshop is one). That price
-    belongs on the session card and its Event, not in this page's meta.
+    The price comes from the listed dates (bake_lab_price_text), not the format's fixed
+    numbers. No pair price and no fixed length: both differ between dates.
     """
     title = 'Baking Class KL · Bake Lab Workshop · Master Artist'
     h1 = 'Baking workshop in Sri Hartamas, KL'
-    desc = (f"Baking class in KL. Bake Lab workshop, {money_from(f)}, {length(f)} in Desa Sri Hartamas. "
-            f"{first_sentence(f['summary'])}")
+    price = bake_lab_price_text()
+    desc = ("Baking class in KL: Bake Lab in the L1 kitchen, Desa Sri Hartamas. "
+            + (f"{price}, with {POL['included']}. " if price else f"{POL['included'].capitalize()} included. ")
+            + "One bake, boxed to take home.")
     if len(title) > 60:
         raise SystemExit(f'Bake Lab title is {len(title)} characters: {title}')
     if len(desc) > 155:
@@ -2802,7 +2900,6 @@ def build_groups():
         'watercolour-botanicals': (80, 144, 16),
         'candle-making': (89, 160, 16),
         'crochet-bag': (95, 171, 14),
-        'bake-lab': (95, 171, 24),
     }
     for fid, (price, pair, cap) in seat.items():
         f = FORMATS[fid]
@@ -2810,9 +2907,20 @@ def build_groups():
             raise SystemExit(f'workshop facts drifted for {fid}')
     if FORMATS['bake-lab'].get('price_specialty') != 85 or FORMATS['bake-lab'].get('cap_specialty') != 20:
         raise SystemExit('bake lab specialty facts drifted')
+    # Bake Lab follows its listed dates, not fixed numbers: the price shown here is the dated
+    # sessions' price (one price, or 'from' the lowest), with no pair price because it differs
+    # between dates. The cap line stays the format's, so no listed date may seat more.
+    bake_fmt = FORMATS['bake-lab']
+    if bake_fmt.get('status') == 'paused':
+        raise SystemExit('workshop facts drifted for bake-lab')
+    over = [s['id'] for s in by_format('bake-lab') if (s.get('cap') or 0) > bake_fmt['cap']]
+    if over:
+        raise SystemExit(f'Bake Lab dates seat more than the format cap {bake_fmt["cap"]}: {over}')
     def activity_line(fid, name_room):
         f = FORMATS[fid]
         bits = [f'{rm(f["price"])} a person', f'pair {rm(f["pair_price"])}']
+        if fid == 'bake-lab':
+            bits = [bake_lab_price_text() or 'Each date shows its price']
         cap = f'Up to {f["cap"]} seats'
         if f.get('cap_specialty'):
             cap += f' ({f["cap_specialty"]} for a specialty bake)'
