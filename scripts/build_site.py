@@ -196,6 +196,20 @@ def photo(key, cls='', label=None, eager=False):
     return f'<div class="ph{" " + cls if cls else ""}" data-todo="photo: {e(key)}">{icon(ph_icon(key))}<span>{e(name)}</span></div>'
 
 
+def own_label(s):
+    """A dated session can wear a different label from its format (the id and URL stay)."""
+    f = FORMATS.get(s.get('format')) or {}
+    return bool(s.get('name') and s['name'] != f.get('name'))
+
+
+def session_photo(s, cls='', eager=False):
+    """Format photo, or a labelled placeholder when this session is not that format's usual piece."""
+    if own_label(s):
+        key = re.sub(r'[^a-z0-9]+', '-', s['name'].lower()).strip('-')
+        return photo(key, cls=cls, label=s['name'], eager=eager)
+    return photo(s['format'], cls=cls, eager=eager)
+
+
 def fmt_time(t):
     h, m = map(int, t.split(':'))
     return f"{h % 12 or 12}{f':{m:02d}' if m else ''}{'am' if h < 12 else 'pm'}"
@@ -433,7 +447,7 @@ def SessionCard(s, link=True):
     else:
         action = f'<a class="btn block" href="/workshops/{s["format"]}/{s["date"]}/">Book</a>' if link else ''
     return f'''<article class="card v-studio" data-start="{s['date']}T{s['time']}:00+08:00">
-  <div class="card-photo">{photo(s['format'])}{CalDate(s['date'])}</div>
+  <div class="card-photo">{session_photo(s)}{CalDate(s['date'])}</div>
   <div class="body">
     <div class="when">{fmt_time(s['time'])}–{fmt_time(s['end'])}</div>
     <h3>{e(title)}</h3>{theme}
@@ -1966,7 +1980,7 @@ def event_ld(s, url):
     event = {'@context': 'https://schema.org', '@type': 'Event', 'name': name,
              'description': desc, 'startDate': f"{s['date']}T{s['time']}:00+08:00", 'endDate': f"{s['date']}T{s['end']}:00+08:00",
              'eventStatus': 'https://schema.org/EventScheduled', 'eventAttendanceMode': 'https://schema.org/OfflineEventAttendanceMode',
-             'location': loc, 'image': [SITE['url'] + '/' + PHOTOS[s['format']][0]] if s['format'] in PHOTOS and s['format'] not in STAND_INS else [],
+             'location': loc, 'image': [SITE['url'] + '/' + PHOTOS[s['format']][0]] if s['format'] in PHOTOS and s['format'] not in STAND_INS and not own_label(s) else [],
              'organizer': {'@type': 'Organization', 'name': SITE['name'], 'url': SITE['url']}}
     if not event['image']:
         del event['image']   # an empty image list is not valid; leave the field out
@@ -2053,19 +2067,36 @@ def build_session_day(slots):
         blocks.append(f'<div class="slot" id="t{s["time"].replace(":", "")}">{FactsBlock(items, price_line, "studio", price_attrs=price_attrs)}<div style="margin-top:16px">{action}</div></div>')
     themes = list(dict.fromkeys(s['theme'] for s in slots if s.get('theme')))
     theme = themes[0] if len(themes) == 1 else None
-    blurb = next((s['summary'] for s in slots if s.get('summary')), f['summary'])
+    blurb_s = next((s for s in slots if s.get('summary')), None)
+    blurb = blurb_s['summary'] if blurb_s else f['summary']
     t0 = fmt_time(s0['time']) if len(slots) == 1 else ' or '.join(fmt_time(s['time']) for s in slots)
-    h1 = f"{d.strftime('%A')} {d.day} {d.strftime('%B')}, {t0}. <em>{e(theme or f['name'])}.</em>"
+    if theme:
+        headline = theme
+    elif own_label(s0) and s0.get('theme'):
+        headline = s0['theme']
+    elif own_label(s0):
+        headline = s0['name']
+    else:
+        headline = f['name']
+    if own_label(s0) and s0.get('discipline') and s0.get('discipline') != f.get('discipline'):
+        eyebrow = s0['discipline'].capitalize()
+    elif own_label(s0):
+        eyebrow = s0['name']
+    else:
+        eyebrow = f['name']
+    h1 = f"{d.strftime('%A')} {d.day} {d.strftime('%B')}, {t0}. <em>{e(headline)}.</em>"
     lede = e(blurb)
     if any(s.get('dine') for s in slots):
         lede += f" Add a meal at Savor downstairs, from {rm(WS['addons']['dine']['price_from'])}."
     more = [x for x in week_from(s0['date']) if x['format'] != f['id']][:8]
     team = TeacherCards(f['id'])
-    body = hero_band(e(f['name']), h1, lede, '', crumbs(('/', 'Home'), ('/workshops/', 'Workshops'), (f'/workshops/{f["id"]}/', f['name']), (None, day_date(s0['date']))),
-                     img=PHOTOS.get(f['id']), compact=True)
+    hero_img = None if own_label(s0) else PHOTOS.get(f['id'])
+    prose_pic = session_photo(blurb_s, cls='rounded') if blurb_s and own_label(blurb_s) else photo(f['id'], cls='rounded')
+    body = hero_band(e(eyebrow), h1, lede, '', crumbs(('/', 'Home'), ('/workshops/', 'Workshops'), (f'/workshops/{f["id"]}/', f['name']), (None, day_date(s0['date']))),
+                     img=hero_img, compact=True)
     body += f'''<section class="sec v-studio"><div class="wrap listing book">
   <div class="aside">{times}{''.join(blocks)}</div>
-  <div class="prose">{photo(f['id'], cls='rounded')}
+  <div class="prose">{prose_pic}
     <h2>What you'll <em>make</em></h2><p class="lead">{e(blurb)}</p>
     {IconFacts([('palette', f"{e(POL['included'].capitalize())} included"), ('star', 'Beginners welcome'), ('bag', 'Take it home the same day')])}
     {f'<h2>Who runs <em>it</em></h2><p>Taught by working artists from the Master Artist team.</p>{team}' if team else ''}
@@ -2103,7 +2134,8 @@ def build_session_day(slots):
         if len(desc) > 155:
             raise SystemExit(f'seo description is {len(desc)} characters: {desc}')
     else:
-        desc = session_description(f, slots, blurb)
+        desc_fmt = dict(f, name=s0['name']) if own_label(s0) else f
+        desc = session_description(desc_fmt, slots, blurb)
     past = past_session(d)
     page(url, title, desc,
          body, voice='studio', active='/workshops/', extra_head=head_ld + ('\n' if past else ''), noindex=past,
@@ -2262,7 +2294,7 @@ def build_christmas_hub():
 
 def build_painting():
     """Umbrella page for every painting format. Dates link through to the format page and the day."""
-    sessions = [s for s in PUB if s['format'] in PAINTING_IDS]
+    sessions = [s for s in PUB if s['format'] in PAINTING_IDS and s.get('discipline', 'art') == 'art']
     formats = [FORMATS[i] for i in PAINTING_IDS]
     msg = "Hi, I'd like to book a painting workshop. Which date is next? Source: {source}."
     links = ''.join(f'<a class="btn ghost" href="/workshops/{f["id"]}/">{e(f["name"])}</a>' for f in formats)

@@ -74,6 +74,7 @@ test('sessions feed keeps checkout prices in ringgit', () => {
   for (const [id, [theme, price]] of Object.entries(posters)) {
     expectSession(id, { theme, price });
   }
+  expectSession('acrylic-canvas-2026-12-16-1500', { name: 'Pipe Cleaner Craft', format: 'acrylic-canvas', type: 'workshop' });
   assert.equal(byId['kids-slime-2026-12-17-1000'], undefined);
   expectSession('bake-lab-2026-12-17-1000', { end: '11:30', time: '10:00', cap: 20 });
   if (stillListed('bake-lab-2026-12-17-1000')) {
@@ -223,10 +224,6 @@ test('type pages list the next dates with one price and WhatsApp', () => {
   assert.match(read('index.html'), /RM109 <small>per person · 2 pax RM208 \(save RM10\)<\/small> <small class="first-n">· Early bird for the first 15 people/);
   assert.match(read('workshops/acrylic-canvas/index.html'), /Early bird for the first 10 people/);
   assert.match(read('workshops/textured-canvas/index.html'), /Early bird for the first 15 people/);
-  const beary = read('workshops/acrylic-canvas/2026-12-16/index.html');
-  assert.match(beary, /data-session="acrylic-canvas-2026-12-16-1500"/);
-  assert.match(beary, /data-price="97"/);
-
   const movedBrownies = read('workshops/bake-lab/2026-12-16/index.html');
   assert.match(movedBrownies, /url=\/workshops\/bake-lab\/2026-12-17\/#t1500/);
   assert.match(movedBrownies, /noindex/);
@@ -249,6 +246,26 @@ test('type pages list the next dates with one price and WhatsApp', () => {
   assert.match(crochet, /Nothing is open on the calendar right now/);
   assert.match(crochet, /60102779426/);
   assert.doesNotMatch(crochet, /New dates are on the way/);
+});
+
+test('Beary Christmas Tree on 16 Dec 3pm is labelled a pipe cleaner craft and keeps its id and URL', () => {
+  const page = read('workshops/acrylic-canvas/2026-12-16/index.html');
+  assert.match(page, /data-session="acrylic-canvas-2026-12-16-1500"/);
+  assert.match(page, /data-price="97"/);
+  assert.match(page, /Pipe Cleaner Craft · Wed 16 Dec at 3pm/);
+  assert.match(page, /Acrylic Canvas · Wed 16 Dec at 7pm/);
+  assert.match(page, /data-session="acrylic-canvas-2026-12-16-1900"/);
+  const bearyCard = read('workshops/index.html').split('data-start="2026-12-16T15:00:00+08:00"')[1].split('</article>')[0];
+  assert.match(bearyCard, /<h3>Beary Christmas Tree<\/h3><div class="sub">Pipe Cleaner Craft<\/div>/);
+  assert.match(bearyCard, /data-todo="photo: pipe-cleaner-craft"/);
+  assert.match(bearyCard, /<span>Pipe Cleaner Craft<\/span>/);
+  assert.match(bearyCard, /href="\/workshops\/acrylic-canvas\/2026-12-16\/"/);
+  assert.doesNotMatch(bearyCard, /Acrylic Canvas|painting canvases|golden-shores/i);
+  const feed = JSON.parse(read('assets/sessions.json'));
+  const beary = feed.sessions.find((s) => s.id === 'acrylic-canvas-2026-12-16-1500');
+  assert.equal(beary.name, 'Pipe Cleaner Craft');
+  assert.equal(beary.format, 'acrylic-canvas');
+  assert.equal(beary.theme, 'Beary Christmas Tree');
 });
 
 test('painting and kids pages, and the classes link both ways', () => {

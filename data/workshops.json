@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-07T22:55:13",
+ "generated": "2026-12-07T14:57:07",
  "currency": "MYR",
  "formats": [
   {
@@ -825,9 +825,9 @@
   {
    "id": "acrylic-canvas-2026-12-16-1500",
    "format": "acrylic-canvas",
-   "name": "Acrylic Canvas",
+   "name": "Pipe Cleaner Craft",
    "variant": null,
-   "discipline": "art",
+   "discipline": "craft",
    "date": "2026-12-16",
    "day": "Wed",
    "time": "15:00",

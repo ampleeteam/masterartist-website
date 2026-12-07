@@ -815,6 +815,8 @@
         "time": "15:00",
         "end": "17:00",
         "format": "acrylic-canvas",
+        "name": "Pipe Cleaner Craft",
+        "discipline": "craft",
         "theme": "Beary Christmas Tree",
         "summary": "A pipe cleaner Christmas craft: make a Beary Christmas Tree to take home. A drink and all materials included.",
         "room": "l2-front",
