@@ -169,6 +169,19 @@
       "live_from": "2026-12-01"
     },
     {
+      "id": "pipe-cleaner",
+      "name": "Pipe Cleaner Craft",
+      "discipline": "craft",
+      "duration_min": 120,
+      "price": null,
+      "cap": 18,
+      "room": "L2 front room",
+      "audience": "adults",
+      "summary": "Make a pipe cleaner craft from a guided theme and take it home the same day. A drink and all materials included. No experience needed.",
+      "dine_addon": true,
+      "live_from": "2026-12-01"
+    },
+    {
       "id": "kids",
       "name": "Kids workshops",
       "discipline": "baking",
@@ -817,7 +830,7 @@
         "date": "2026-12-16",
         "time": "15:00",
         "end": "17:00",
-        "format": "acrylic-canvas",
+        "format": "pipe-cleaner",
         "theme": "Beary Christmas Tree",
         "summary": "A pipe cleaner Christmas craft: make a Beary Christmas Tree to take home. A drink and all materials included.",
         "room": "l2-front",

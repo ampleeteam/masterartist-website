@@ -26,7 +26,7 @@ Generated 2026-12-07 — public sessions to 2027-01-18.
 - **19:00–21:00** Textured & Impasto Canvas · Christmas Tree · L2 front room · RM89 early bird · RM109 regular · 2 pax RM168 early bird · RM208 regular · Dine add-on (before) · 18 of 18 seats left
 
 ## Wednesday 16 December 2026
-- **15:00–17:00** Acrylic Canvas · Beary Christmas Tree · L2 front room · RM97 early bird · RM115 regular · 2 pax RM184 early bird · RM220 regular · Dine add-on (after) · 18 of 18 seats left
+- **15:00–17:00** Pipe Cleaner Craft · Beary Christmas Tree · L2 front room · RM97 early bird · RM115 regular · 2 pax RM184 early bird · RM220 regular · Dine add-on (after) · 18 of 18 seats left
 - **19:00–21:00** Acrylic Canvas · Winter Berry Cardinal · L2 front room · RM85 early bird · RM99 regular · 2 pax RM160 early bird · RM188 regular · Dine add-on (before) · 18 of 18 seats left
 
 ## Thursday 17 December 2026

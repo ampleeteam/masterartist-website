@@ -67,6 +67,12 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://masterartist.co/workshops/pipe-cleaner/</loc>
+    <lastmod>2026-12-07</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://masterartist.co/workshops/kids/</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>daily</changefreq>
@@ -122,6 +128,12 @@
   </url>
   <url>
     <loc>https://masterartist.co/workshops/textured-canvas/2026-12-15/</loc>
+    <lastmod>2026-12-07</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://masterartist.co/workshops/pipe-cleaner/2026-12-16/</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.5</priority>

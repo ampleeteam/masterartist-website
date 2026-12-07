@@ -66,7 +66,7 @@ test('sessions feed keeps checkout prices in ringgit', () => {
     'acrylic-canvas-2026-12-10-1000': ['Winter Berry Cardinal', 85],
     'bake-lab-2026-12-13-1500': ['Cranberry Rolls', 180],
     'wood-slices-2026-12-14-1500': ['Winter Wood Slices', 109],
-    'acrylic-canvas-2026-12-16-1500': ['Beary Christmas Tree', 115],
+    'pipe-cleaner-2026-12-16-1500': ['Beary Christmas Tree', 115],
     'acrylic-canvas-2026-12-16-1900': ['Winter Berry Cardinal', 99],
     'watercolour-botanicals-2026-12-03-1900': ['Watercolour Christmas Tree', 80],
     'bake-lab-2026-12-17-1000': ['Vanilla Cupcake Decorating Workshop', 109],
@@ -74,6 +74,8 @@ test('sessions feed keeps checkout prices in ringgit', () => {
   for (const [id, [theme, price]] of Object.entries(posters)) {
     expectSession(id, { theme, price });
   }
+  expectSession('pipe-cleaner-2026-12-16-1500', { name: 'Pipe Cleaner Craft', format: 'pipe-cleaner', type: 'workshop' });
+  assert.equal(byId['acrylic-canvas-2026-12-16-1500'], undefined);
   assert.equal(byId['kids-slime-2026-12-17-1000'], undefined);
   expectSession('bake-lab-2026-12-17-1000', { end: '11:30', time: '10:00', cap: 20 });
   if (stillListed('bake-lab-2026-12-17-1000')) {
@@ -92,7 +94,7 @@ test('sessions feed keeps checkout prices in ringgit', () => {
     'wood-slices-2026-12-14-1500': [89, 168, 109, 208, '2026-12-08'],
     'acrylic-canvas-2026-12-15-1500': [85, 160, 99, 188, '2026-12-15'],
     'textured-canvas-2026-12-15-1900': [89, 168, 109, 208, '2026-12-15'],
-    'acrylic-canvas-2026-12-16-1500': [97, 184, 115, 220, '2026-12-10'],
+    'pipe-cleaner-2026-12-16-1500': [97, 184, 115, 220, '2026-12-10'],
     'acrylic-canvas-2026-12-16-1900': [85, 160, 99, 188, '2026-12-10'],
     'bake-lab-2026-12-17-1500': [150, 290, 170, 330, '2026-12-11'],
   };
@@ -197,10 +199,6 @@ test('type pages list the next dates with one price and WhatsApp', () => {
   assert.match(read('index.html'), /RM109 <small>per person · 2 pax RM208 \(save RM10\)<\/small> <small class="first-n">· Early bird for the first 15 people/);
   assert.match(read('workshops/acrylic-canvas/index.html'), /Early bird for the first 10 people/);
   assert.match(read('workshops/textured-canvas/index.html'), /Early bird for the first 15 people/);
-  const beary = read('workshops/acrylic-canvas/2026-12-16/index.html');
-  assert.match(beary, /data-session="acrylic-canvas-2026-12-16-1500"/);
-  assert.match(beary, /data-price="97"/);
-
   const movedBrownies = read('workshops/bake-lab/2026-12-16/index.html');
   assert.match(movedBrownies, /url=\/workshops\/bake-lab\/2026-12-17\/#t1500/);
   assert.match(movedBrownies, /noindex/);
@@ -223,6 +221,24 @@ test('type pages list the next dates with one price and WhatsApp', () => {
   assert.match(crochet, /Nothing is open on the calendar right now/);
   assert.match(crochet, /60102779426/);
   assert.doesNotMatch(crochet, /New dates are on the way/);
+});
+
+test('Beary Christmas Tree on 16 Dec 3pm is a pipe cleaner craft, not acrylic canvas', () => {
+  const beary = read('workshops/pipe-cleaner/2026-12-16/index.html');
+  const bearyOwn = beary.split('More this')[0];
+  assert.match(beary, /data-session="pipe-cleaner-2026-12-16-1500"/);
+  assert.match(beary, /data-price="97"/);
+  assert.match(bearyOwn, /Pipe Cleaner Craft/);
+  assert.doesNotMatch(bearyOwn, /Acrylic Canvas|acrylic canvas|painting canvases/i);
+  const bearyCard = read('workshops/index.html').split('data-start="2026-12-16T15:00:00+08:00"')[1].split('</article>')[0];
+  assert.match(bearyCard, /<h3>Beary Christmas Tree<\/h3><div class="sub">Pipe Cleaner Craft<\/div>/);
+  assert.match(bearyCard, /data-todo="photo: pipe-cleaner"/);
+  assert.match(bearyCard, /<span>Pipe Cleaner Craft<\/span>/);
+  assert.doesNotMatch(bearyCard, /Acrylic|painting|golden-shores/i);
+  const cardinalOwn = read('workshops/acrylic-canvas/2026-12-16/index.html').split('More this')[0];
+  assert.match(cardinalOwn, /data-session="acrylic-canvas-2026-12-16-1900"/);
+  assert.match(cardinalOwn, /Winter Berry Cardinal/);
+  assert.doesNotMatch(cardinalOwn, /Beary Christmas Tree/);
 });
 
 test('painting and kids pages, and the classes link both ways', () => {
