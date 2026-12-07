@@ -30,9 +30,9 @@ print(json.dumps({'open': b.early_bird_open(s), 'stepped': b.stepped(s), 'charge
   return JSON.parse(execFileSync('python3', ['-c', py, utcIso, id, JSON.stringify(patch || {})], { cwd: root, encoding: 'utf8', env }));
 }
 
-const BROWNIES = 'bake-lab-2026-12-17-1500';   // price_step: RM150 / RM290 until 11 Dec, then standard RM170 / RM330; listed regular RM170 / RM330 too (David Ng, 3 Dec 2026)
+const BROWNIES = 'bake-lab-2026-12-17-1500';   // price_step: RM150 / RM290 through the class (early_until 17 Dec), then standard RM170 / RM330; listed regular RM170 / RM330 too (David Ng, 3 Dec 2026)
 const CUPCAKE = 'bake-lab-2026-12-17-1000';   // still date-based: RM120 / RM230 until 11 Dec, then RM140 / RM270
-const STEP = { price_step: 'after_early_minus_10', standard_price: 170, standard_pair_price: 330 };
+const STEP = { price_step: 'after_early_minus_10', standard_price: 170, standard_pair_price: 330, early_until: '2026-12-11' };   // a mid-run cutoff, to exercise the step
 const OPEN = { ...STEP, early_until: null };    // no end date
 
 test('price_step, early bird open: "limited seats" line, early and early pair price charged', () => {
@@ -83,17 +83,23 @@ test('price_step sessions carry a hidden "last few seats" line; date-based ones 
   assert.doesNotMatch(at('2026-12-05T02:00:00Z', CUPCAKE).form, /data-seats-few/);
 });
 
-test('live Brownies seed is price_step: early today with limited-seats copy, one Offer at 150, then RM170', () => {
-  const before = at('2026-12-05T02:00:00Z', BROWNIES);
-  assert.equal(before.stepped, true);
-  assert.equal(before.charge, 150);
-  assert.equal(before.pair, 290);
-  assert.equal(before.line, 'RM150 early bird (limited seats) until 11 Dec · RM170 regular <small>per person · 2 pax RM290 early bird · RM330 regular</small>');
-  assert.equal(Array.isArray(before.offers), false);
-  assert.equal(before.offers.price, 150);
-  assert.equal(before.offers.name, 'Early bird');
-  assert.equal('validThrough' in before.offers, false);
-  const after = at('2026-12-11T16:00:00Z', BROWNIES);
+test('live Brownies seed is price_step held to the class: RM150 / RM290 through 17 Dec, no regular price or expiry shown', () => {
+  for (const when of ['2026-12-05T02:00:00Z', '2026-12-12T02:00:00Z', '2026-12-17T15:59:59Z']) {
+    const r = at(when, BROWNIES);
+    assert.equal(r.stepped, true, when);
+    assert.equal(r.open, true, when);
+    assert.equal(r.charge, 150, when);
+    assert.equal(r.pair, 290, when);
+    assert.equal(r.line, 'RM150 early bird (limited seats) <small>per person · 2 pax RM290 early bird</small>', when);
+    assert.doesNotMatch(r.line, /regular|until|RM170|RM330/, when);
+    assert.equal(Array.isArray(r.offers), false, when);
+    assert.equal(r.offers.price, 150, when);
+    assert.equal(r.offers.name, 'Early bird', when);
+    assert.equal('validThrough' in r.offers, false, when);
+    assert.match(r.form, /data-price="150"/, when);
+    assert.match(r.form, /data-pair="290"/, when);
+  }
+  const after = at('2026-12-17T16:00:00Z', BROWNIES);
   assert.equal(after.charge, 170);
   assert.equal(after.pair, 330);
   assert.match(after.form, /data-price="170"/);
@@ -101,19 +107,42 @@ test('live Brownies seed is price_step: early today with limited-seats copy, one
 });
 
 test('date-based sessions are unchanged: two Offers, then the full price the day after early_until', () => {
-  // Wood Slices 14 Dec keeps its dated early bird (8 Dec) and books on the WhatsApp form.
+  // A mid-run cutoff (patched: the live Wood Slices row is held to its class date) keeps the dated early bird.
   const slices = 'wood-slices-2026-12-14-1500';
-  const before = at('2026-12-08T04:00:00Z', slices);
+  const cutoff = { early_until: '2026-12-08' };
+  const before = at('2026-12-08T04:00:00Z', slices, cutoff);
   assert.equal(before.stepped, false);
   assert.equal(before.line, 'RM89 early bird until 8 Dec · RM109 regular <small>per person · 2 pax RM168 early bird · RM208 regular</small>');
   assert.equal(before.offers.length, 2);
   assert.equal(before.offers[0].validThrough, '2026-12-08T23:59:59+08:00');
   assert.equal(before.offers[1].price, 109);
-  const after = at('2026-12-08T16:00:00Z', slices);
+  const after = at('2026-12-08T16:00:00Z', slices, cutoff);
   assert.equal(after.charge, 109);
   assert.equal(after.pair, 208);
   assert.match(after.form, /data-price="109"/);
   assert.doesNotMatch(after.form, /data-seats-few/);
+});
+
+test('early bird held to the class date (Wood Slices 14 Dec): early price only, no regular price or expiry, one Offer', () => {
+  const slices = 'wood-slices-2026-12-14-1500';
+  for (const when of ['2026-12-07T02:00:00Z', '2026-12-09T02:00:00Z', '2026-12-14T15:59:59Z']) {
+    const r = at(when, slices);
+    assert.equal(r.stepped, false, when);
+    assert.equal(r.open, true, when);
+    assert.equal(r.charge, 89, when);
+    assert.equal(r.pair, 168, when);
+    assert.equal(r.line, 'RM89 early bird <small>per person · 2 pax RM168 early bird</small>', when);
+    assert.doesNotMatch(r.line, /regular|until|RM109|RM208/, when);
+    assert.equal(Array.isArray(r.offers), false, when);
+    assert.equal(r.offers.price, 89, when);
+    assert.equal('validThrough' in r.offers, false, when);
+    assert.equal('validFrom' in r.offers, false, when);
+    assert.match(r.form, /data-price="89"/, when);
+    assert.match(r.form, /data-pair="168"/, when);
+  }
+  const after = at('2026-12-14T16:00:00Z', slices);
+  assert.equal(after.charge, 109);
+  assert.equal(after.pair, 208);
 });
 
 // expand_sessions.py: fields reach workshops.json / sessions.json, standard prices are filled, bad rows fail.

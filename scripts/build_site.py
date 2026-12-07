@@ -320,11 +320,24 @@ def first_n_text(s):
     return f"First {s['early_seats']} people"
 
 
+def early_held(s):
+    """True when the early price runs to the class itself (early_until on or after the session date).
+    No regular price or expiry is shown before the class: the page and the schema carry the early price only."""
+    until, date = s.get('early_until'), s.get('date')
+    return bool(s.get('early_price') and until and date and until >= date)
+
+
 def dual_price_text(s):
-    """'RM120 early bird until 11 Dec · RM140 regular' while the early price applies (11 Dec included)."""
+    """'RM120 early bird until 11 Dec · RM140 regular' while the early price applies (11 Dec included).
+    An early bird held to the class date shows only the early price."""
     early = f"{rm(s['early_price'])} early bird"
     if stepped(s):
         early += ' (limited seats)'
+    if early_held(s):
+        text = early
+        if s.get('pair_word') and s.get('early_pair_price'):
+            text += f" <small>per person · {e(s['pair_word'])} {rm(s['early_pair_price'])} early bird</small>"
+        return text
     if s.get('early_until'):
         day = dt.date.fromisoformat(s['early_until'])
         early += f" until {day.day} {day.strftime('%b')}"
@@ -376,6 +389,7 @@ def session_offers(s, url):
 def session_offer_list(s, url):
     """What Event.offers carries. While the early price is open and has a last day: an early Offer that
     ends on early_until and a regular Offer that starts the next day, as the page shows both prices.
+    An early bird held to the class date (early_held): one early Offer, no validThrough, no regular Offer.
     A price_step session: one Offer at the price charged today (early bird, then standard_price), with
     no validThrough and no Offer at the full price, which nobody is charged.
     An early_seats session: one Offer at the listed price (the seat count is not known when the page is built;
@@ -385,6 +399,8 @@ def session_offer_list(s, url):
     s = listed(s)
     if offer and stepped(s):
         return dict(offer, name='Early bird') if early_bird_open(s) else offer
+    if offer and early_bird_open(s) and early_held(s):
+        return offer
     if offer and early_bird_open(s) and s.get('early_until') and s.get('price'):
         last = dt.date.fromisoformat(s['early_until'])
         nxt = last + dt.timedelta(days=1)

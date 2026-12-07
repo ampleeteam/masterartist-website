@@ -84,13 +84,13 @@ test('sessions feed keeps checkout prices in ringgit', () => {
     'bake-lab-2026-12-08-1000': [120, 225, 140, 265, '2026-12-05'],
     'bake-lab-2026-12-09-1500': [120, 225, 140, 265, '2026-12-05'],
     'bake-lab-2026-12-13-1500': [150, 290, 180, 350, '2026-12-07'],
-    'wood-slices-2026-12-14-1500': [89, 168, 109, 208, '2026-12-08'],
+    'wood-slices-2026-12-14-1500': [89, 168, 109, 208, '2026-12-14'],
     'acrylic-canvas-2026-12-15-1500': [85, 160, 99, 188, '2026-12-15'],
     'textured-canvas-2026-12-15-1900': [89, 168, 109, 208, '2026-12-15'],
     'acrylic-canvas-2026-12-16-1500': [97, 184, 115, 220, '2026-12-10'],
     'acrylic-canvas-2026-12-16-1900': [85, 160, 99, 188, '2026-12-10'],
     'bake-lab-2026-12-17-1000': [120, 230, 140, 270, '2026-12-11'],
-    'bake-lab-2026-12-17-1500': [150, 290, 170, 330, '2026-12-11'],
+    'bake-lab-2026-12-17-1500': [150, 290, 170, 330, '2026-12-17'],
   };
   for (const [id, [early, earlyPair, price, pair, until]] of Object.entries(dual)) {
     expectSession(id, {
@@ -143,16 +143,17 @@ test('type pages list the next dates with one price and WhatsApp', () => {
   assert.match(cupcake, /Book &amp; Dine/);
   assert.match(cupcake, /https:\/\/event\.masterartist\.co\/bake-lab-2026-12-17-1000\?utm_source=masterartist\.co&amp;utm_medium=website&amp;utm_campaign=bake-lab/);
   assert.match(cupcake, /"price": 120/);
-  // Brownies, same day 3-5pm: price_step "after_early_minus_10". Today's early bird (limited seats)
-  // until 11 Dec, regular price shown RM170 (RM330 for 2), one Offer at RM150 (the charged price). After 11 Dec, RM170.
+  // Brownies, same day 3-5pm: price_step "after_early_minus_10". early_until is the session date (17 Dec), so the page
+  // shows the early bird (limited seats) with no regular price or expiry, one Offer at RM150 (the charged price).
+  // Checkout charges RM150 / RM290 through 17 Dec.
   assert.doesNotMatch(cupcake, /Cakepop/);
   assert.match(cupcake, /data-session="bake-lab-2026-12-17-1500"/);
   assert.match(cupcake, /data-price="150" data-pair="290" data-pair-label="2 pax" data-booking="whatsapp"/);
   assert.match(cupcake, /data-seats-few="bake-lab-2026-12-17-1500"/);
   assert.match(cupcake, /<option value="single">1 person · RM150<\/option><option value="pair">2 pax · RM290 \(save RM10\)<\/option>/);
   assert.match(cupcake, /<b data-total>RM150<\/b>/);
-  assert.match(cupcake, /RM150 early bird \(limited seats\) until 11 Dec · RM170 regular/);
-  assert.match(cupcake, /2 pax RM290 early bird · RM330 regular/);
+  assert.match(cupcake, /RM150 early bird \(limited seats\) <small>per person · 2 pax RM290 early bird<\/small>/);
+  assert.doesNotMatch(cupcake.split('data-session="bake-lab-2026-12-17-1500"')[1], /RM170 regular|RM330 regular|early bird \(limited seats\) until/);
   assert.match(cupcake, /"name": "Bake Lab · Brownies"/);
   assert.match(cupcake, /"startDate": "2026-12-17T15:00:00\+08:00"/);
   assert.match(cupcake, /"endDate": "2026-12-17T17:00:00\+08:00"/);

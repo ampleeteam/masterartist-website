@@ -812,7 +812,7 @@
    "confirm": false,
    "pair_word": "2 pax",
    "early_price": 89,
-   "early_until": "2026-12-08",
+   "early_until": "2026-12-14",
    "early_pair_price": 168,
    "public": true,
    "next_session": null
@@ -1021,7 +1021,7 @@
    "confirm": false,
    "pair_word": "2 pax",
    "early_price": 150,
-   "early_until": "2026-12-11",
+   "early_until": "2026-12-17",
    "early_pair_price": 290,
    "price_step": "after_early_minus_10",
    "standard_price": 170,
