@@ -119,8 +119,8 @@ test('Brownies and the other 17 Dec sessions carry one price and no early fields
   const feed = JSON.parse(read('assets/sessions.json'));
   const bro = feed.sessions.find((s) => s.id === 'bake-lab-2026-12-17-1500');
   if (bro) {
-    assert.equal(bro.price, 150);
-    assert.equal(bro.pair_price, 290);
+    assert.equal(bro.price, 120);
+    assert.equal(bro.pair_price, 225);
     for (const k of ['early_seats', 'early_price', 'early_pair_price', 'early_until', 'price_step', 'standard_price', 'standard_pair_price']) assert.equal(k in bro, false, k);
   }
   const html = read('workshops/bake-lab/2026-12-17/index.html');

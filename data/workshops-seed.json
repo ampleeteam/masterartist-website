@@ -699,9 +699,9 @@
         "summary": "Bake Christmas cranberry rolls, boxed to take home.",
         "room": "l1-kitchen",
         "room_label": "Savor Level 1, Sri Hartamas",
-        "price": 150,
+        "price": 120,
         "cap": 20,
-        "pair_price": 290,
+        "pair_price": 225,
         "pair_word": "2 pax"
       },
       {
@@ -783,8 +783,8 @@
         "format": "bake-lab",
         "theme": "Brownies",
         "room": "l1-kitchen",
-        "price": 150,
-        "pair_price": 290,
+        "price": 120,
+        "pair_price": 225,
         "pair_word": "2 pax"
       },
       {
