@@ -16,7 +16,8 @@ import build_site as b
 now = dt.datetime.fromisoformat(sys.argv[1].replace('Z', '+00:00'))
 real = b.kl_today
 b.kl_today = lambda: real(now)
-s = next(x for x in b.WS['sessions'] if x['id'] == sys.argv[2])
+fx = json.load(open('tests/fixtures/early-bird-sessions.json'))
+s = fx.get(sys.argv[2]) or next(x for x in b.WS['sessions'] if x['id'] == sys.argv[2])
 print(json.dumps({'today': b.kl_today().isoformat(), 'open': b.early_bird_open(s),
                   'charge': b.charge_price(s), 'line': b.shown_price_html(s),
                   'offer': b.session_offers(s, '/x/')['price'], 'offers': b.session_offer_list(s, '/x/'),
@@ -27,7 +28,7 @@ print(json.dumps({'today': b.kl_today().isoformat(), 'open': b.early_bird_open(s
   }));
 }
 
-const CUPCAKE = 'bake-lab-2026-12-17-1000';   // one price, RM109 a person, every day until the class; no early bird, no pair price
+const CUPCAKE = 'bake-lab-2026-12-17-1000';   // one price, RM120 a person and RM230 for 2, every day; no early bird
 const ROYAL = 'bake-lab-2026-12-09-1500';     // one price, RM120 a person and RM225 for 2, every day; no early bird
 const BEARY = 'acrylic-canvas-2026-12-16-1500';   // early_price 97, price 115, early_until 2026-12-10
 
@@ -82,16 +83,17 @@ test('Gift Box and Royal Icing (9 Dec 3pm) is RM120 a person and RM225 for 2, wi
   }
 });
 
-test('Vanilla Cupcake (17 Dec 10am) is RM109 a person every day, with no early bird or pair price', () => {
+test('Vanilla Cupcake (17 Dec 10am) is RM120 a person and RM230 for 2, every day, with no early bird', () => {
   for (const when of ['2026-12-02T02:00:00Z', '2026-12-06T04:00:00Z', '2026-12-11T15:59:59Z', '2026-12-11T16:00:00Z', '2026-12-12T08:00:00Z', '2026-12-17T01:00:00Z']) {
     const r = priceAt(when, CUPCAKE);
     assert.equal(r.open, false, when);
-    assert.equal(r.charge, 109, when);
-    assert.equal(r.offer, 109, when);
-    assert.equal(r.pair, null, when);
-    assert.equal(r.line, 'RM109', when);
+    assert.equal(r.charge, 120, when);
+    assert.equal(r.offer, 120, when);
+    assert.equal(r.pair, 230, when);
+    assert.doesNotMatch(r.line, /early bird|regular/i, when);
+    assert.match(r.line, /^RM120 <small>per person · 2 pax RM230/, when);
     assert.equal(Array.isArray(r.offers), false, when);
-    assert.equal(r.offers.price, 109, when);
+    assert.equal(r.offers.price, 120, when);
     assert.equal('name' in r.offers, false, when);
     assert.equal('validThrough' in r.offers, false, when);
     assert.equal('validFrom' in r.offers, false, when);
