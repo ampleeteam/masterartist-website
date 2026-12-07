@@ -69,15 +69,20 @@ test('sessions feed keeps checkout prices in ringgit', () => {
     'acrylic-canvas-2026-12-16-1500': ['Beary Christmas Tree', 115],
     'acrylic-canvas-2026-12-16-1900': ['Winter Berry Cardinal', 99],
     'watercolour-botanicals-2026-12-03-1900': ['Watercolour Christmas Tree', 80],
-    'bake-lab-2026-12-17-1000': ['Vanilla Cupcake Decorating Workshop', 140],
+    'bake-lab-2026-12-17-1000': ['Vanilla Cupcake Decorating Workshop', 109],
   };
   for (const [id, [theme, price]] of Object.entries(posters)) {
     expectSession(id, { theme, price });
   }
   assert.equal(byId['kids-slime-2026-12-17-1000'], undefined);
-  expectSession('bake-lab-2026-12-17-1000', {
-    end: '11:30', time: '10:00', cap: 20, early_price: 120, early_until: '2026-12-11',
-  });
+  expectSession('bake-lab-2026-12-17-1000', { end: '11:30', time: '10:00', cap: 20 });
+  if (stillListed('bake-lab-2026-12-17-1000')) {
+    const cupcakeRow = byId['bake-lab-2026-12-17-1000'];
+    for (const k of ['early_price', 'early_until', 'early_pair_price', 'early_seats', 'price_step', 'standard_price', 'standard_pair_price', 'pair_word']) {
+      assert.equal(k in cupcakeRow, false, k);
+    }
+    assert.equal(cupcakeRow.pair_price, null);
+  }
   // Prices match the running Meta ads (2 Dec): regular price and pair in price / pair_price, early bird beside them.
   // early_until is the last day of the early price.
   const dual = {
@@ -89,7 +94,6 @@ test('sessions feed keeps checkout prices in ringgit', () => {
     'textured-canvas-2026-12-15-1900': [89, 168, 109, 208, '2026-12-15'],
     'acrylic-canvas-2026-12-16-1500': [97, 184, 115, 220, '2026-12-10'],
     'acrylic-canvas-2026-12-16-1900': [85, 160, 99, 188, '2026-12-10'],
-    'bake-lab-2026-12-17-1000': [120, 230, 140, 270, '2026-12-11'],
     'bake-lab-2026-12-17-1500': [150, 290, 170, 330, '2026-12-11'],
   };
   for (const [id, [early, earlyPair, price, pair, until]] of Object.entries(dual)) {
@@ -138,11 +142,12 @@ test('type pages list the next dates with one price and WhatsApp', () => {
   assert.match(cupcake, /data-session="bake-lab-2026-12-17-1000"/);
   assert.match(cupcake, /10am–11:30am/);
   assert.match(cupcake, /Savor Restaurant Level 1/);
-  assert.match(cupcake, /RM120 early bird until 11 Dec · RM140 regular/);
-  assert.match(cupcake, /2 pax RM230 early bird · RM270 regular/);
+  const cupcakeSlot = cupcake.split('<div class="slot" id="t1500">')[0];
+  assert.match(cupcakeSlot, /<p class="price-line">RM109<\/p>/);
+  assert.doesNotMatch(cupcakeSlot, /early bird|regular|2 pax|RM120|RM140|RM230|RM270/);
   assert.match(cupcake, /Book &amp; Dine/);
   assert.match(cupcake, /https:\/\/event\.masterartist\.co\/bake-lab-2026-12-17-1000\?utm_source=masterartist\.co&amp;utm_medium=website&amp;utm_campaign=bake-lab/);
-  assert.match(cupcake, /"price": 120/);
+  assert.match(cupcake.split('Bake Lab · Brownies')[0], /"offers": \{"@type": "Offer", "price": 109, "priceCurrency": "MYR"[^}]*\}/);
   // Brownies, same day 3-5pm: price_step "after_early_minus_10". Today's early bird (limited seats)
   // until 11 Dec, regular price shown RM170 (RM330 for 2), one Offer at RM150 (the charged price). After 11 Dec, RM170.
   assert.doesNotMatch(cupcake, /Cakepop/);

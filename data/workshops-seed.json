@@ -851,13 +851,8 @@
         "room": "l1-kitchen",
         "room_label": "Savor Restaurant Level 1",
         "cap": 20,
-        "price": 140,
-        "early_price": 120,
-        "early_until": "2026-12-11",
-        "event_page": true,
-        "pair_price": 270,
-        "pair_word": "2 pax",
-        "early_pair_price": 230
+        "price": 109,
+        "event_page": true
       },
       {
         "date": "2026-12-17",

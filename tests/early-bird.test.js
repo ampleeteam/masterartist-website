@@ -27,38 +27,55 @@ print(json.dumps({'today': b.kl_today().isoformat(), 'open': b.early_bird_open(s
   }));
 }
 
-const CUPCAKE = 'bake-lab-2026-12-17-1000';   // early_price 120, price 140, early_until 2026-12-11
+const CUPCAKE = 'bake-lab-2026-12-17-1000';   // one price, RM109 a person, every day until the class; no early bird, no pair price
+const BEARY = 'acrylic-canvas-2026-12-16-1500';   // early_price 97, price 115, early_until 2026-12-10
 
 test('early bird shows before the cutoff day', () => {
-  for (const when of ['2026-12-02T02:00:00Z', '2026-12-10T15:59:59Z']) {
-    const r = priceAt(when, CUPCAKE);
+  for (const when of ['2026-12-02T02:00:00Z', '2026-12-09T15:59:59Z']) {
+    const r = priceAt(when, BEARY);
     assert.equal(r.open, true, when);
-    assert.equal(r.charge, 120, when);
-    assert.equal(r.offer, 120, when);
-    assert.equal(r.line, 'RM120 early bird until 11 Dec · RM140 regular <small>per person · 2 pax RM230 early bird · RM270 regular</small>', when);
+    assert.equal(r.charge, 97, when);
+    assert.equal(r.offer, 97, when);
+    assert.equal(r.line, 'RM97 early bird until 10 Dec · RM115 regular <small>per person · 2 pax RM184 early bird · RM220 regular</small>', when);
   }
 });
 
 test('early bird still applies all of early_until in Kuala Lumpur (inclusive)', () => {
-  for (const when of ['2026-12-10T16:00:00Z', '2026-12-11T04:00:00Z', '2026-12-11T15:59:59Z']) {
-    const r = priceAt(when, CUPCAKE);
-    assert.equal(r.today, '2026-12-11', when);
+  for (const when of ['2026-12-09T16:00:00Z', '2026-12-10T04:00:00Z', '2026-12-10T15:59:59Z']) {
+    const r = priceAt(when, BEARY);
+    assert.equal(r.today, '2026-12-10', when);
     assert.equal(r.open, true, when);
-    assert.equal(r.charge, 120, when);
-    assert.equal(r.offer, 120, when);
-    assert.equal(r.line, 'RM120 early bird until 11 Dec · RM140 regular <small>per person · 2 pax RM230 early bird · RM270 regular</small>', when);
+    assert.equal(r.charge, 97, when);
+    assert.equal(r.offer, 97, when);
+    assert.equal(r.line, 'RM97 early bird until 10 Dec · RM115 regular <small>per person · 2 pax RM184 early bird · RM220 regular</small>', when);
   }
 });
 
 test('regular price from 00:00 KL the day after early_until', () => {
-  for (const when of ['2026-12-11T16:00:00Z', '2026-12-12T08:00:00Z']) {
-    const r = priceAt(when, CUPCAKE);
-    assert.equal(r.today, '2026-12-12', when);
+  for (const when of ['2026-12-10T16:00:00Z', '2026-12-11T08:00:00Z']) {
+    const r = priceAt(when, BEARY);
+    assert.equal(r.today, '2026-12-11', when);
     assert.equal(r.open, false, when);
-    assert.equal(r.charge, 140, when);
-    assert.equal(r.offer, 140, when);
-    assert.equal(r.line, 'RM140 <small>per person · 2 pax RM270 (save RM10)</small>', when);
+    assert.equal(r.charge, 115, when);
+    assert.equal(r.offer, 115, when);
+    assert.equal(r.line, 'RM115 <small>per person · 2 pax RM220 (save RM10)</small>', when);
     assert.doesNotMatch(r.line, /early bird/i, when);
+  }
+});
+
+test('Vanilla Cupcake (17 Dec 10am) is RM109 a person every day, with no early bird or pair price', () => {
+  for (const when of ['2026-12-02T02:00:00Z', '2026-12-06T04:00:00Z', '2026-12-11T15:59:59Z', '2026-12-11T16:00:00Z', '2026-12-12T08:00:00Z', '2026-12-17T01:00:00Z']) {
+    const r = priceAt(when, CUPCAKE);
+    assert.equal(r.open, false, when);
+    assert.equal(r.charge, 109, when);
+    assert.equal(r.offer, 109, when);
+    assert.equal(r.pair, null, when);
+    assert.equal(r.line, 'RM109', when);
+    assert.equal(Array.isArray(r.offers), false, when);
+    assert.equal(r.offers.price, 109, when);
+    assert.equal('name' in r.offers, false, when);
+    assert.equal('validThrough' in r.offers, false, when);
+    assert.equal('validFrom' in r.offers, false, when);
   }
 });
 

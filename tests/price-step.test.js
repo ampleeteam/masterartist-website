@@ -31,7 +31,7 @@ print(json.dumps({'open': b.early_bird_open(s), 'stepped': b.stepped(s), 'charge
 }
 
 const BROWNIES = 'bake-lab-2026-12-17-1500';   // price_step: RM150 / RM290 until 11 Dec, then standard RM170 / RM330; listed regular RM170 / RM330 too (David Ng, 3 Dec 2026)
-const CUPCAKE = 'bake-lab-2026-12-17-1000';   // still date-based: RM120 / RM230 until 11 Dec, then RM140 / RM270
+const CUPCAKE = 'bake-lab-2026-12-17-1000';   // one flat price, RM109 a person, no early bird, pair or price_step
 const STEP = { price_step: 'after_early_minus_10', standard_price: 170, standard_pair_price: 330 };
 const OPEN = { ...STEP, early_until: null };    // no end date
 
