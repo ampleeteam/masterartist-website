@@ -2988,7 +2988,7 @@ def build_groups():
 </div></section>
 <section class="sec alt v-studio" id="activities"><div class="wrap">
   <div class="sec-head"><span class="eyebrow">Activities</span><h2>Team building activities in <em>KL</em></h2>
-    <p>Team days are art, baking, or a mix of the two. Art is a painting workshop. Baking is Bake Lab. Each one is two hours. {e(POL['included'].capitalize())} are included, and you take the piece home the same day. The price is one public seat. A private group uses a package above.</p></div>
+    <p>Team days are art, baking, or a mix of the two. Art is a painting workshop. Baking is Bake Lab. Most workshops run about two hours; each date shows its exact time. {e(POL['included'].capitalize())} are included, and you take the piece home the same day. The price is one public seat. A private group uses a package above.</p></div>
   <div class="prose"><p>If you searched for a sip and paint, a painting workshop is that kind of evening: one guided canvas, with a drink included.</p>
     <ul>{activities}</ul>
     <p>Public workshops also include candle making and chunky crochet. You book these as a single seat, not as a team-day stream.</p>
