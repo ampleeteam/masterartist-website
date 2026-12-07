@@ -259,6 +259,65 @@ def main():
             if urls != want:
                 errors.append(f'{rel} BreadcrumbList urls {urls}')
 
+    # /workshops/painting/: weekend, weeknight and date-night answers (7 Dec SEO brief). Five FAQs, not four.
+    rel = 'workshops/painting/index.html'
+    html = (ROOT / rel).read_text()
+    new_copy = ''
+    for block in re.findall(r'<section[^>]*id="(?:about-workshop|faq)"[^>]*>.*?</section>', html, re.S):
+        new_copy += ' ' + re.sub(r'<script\b[^>]*>.*?</script>', ' ', block, flags=re.S)
+    lowered = new_copy.lower()
+    for needle in ('academy', 'plant-based', 'plant based', 'cheaper than', 'vegan', 'hrdc', 'hrd corp'):
+        if needle in lowered:
+            errors.append(f'{rel} new copy contains {needle}')
+    lead = re.search(r'<section[^>]*id="about-workshop"[^>]*>.*?<p class="lead">(.*?)</p>', html, re.S)
+    if not lead:
+        errors.append(f'{rel} missing answer block under the hero')
+    else:
+        count = word_count(unescape(re.sub(r'<[^>]+>', '', lead.group(1))))
+        if not 40 <= count <= 60:
+            errors.append(f'{rel} answer block is {count} words')
+    section = re.search(r'<section[^>]*id="faq"[^>]*>(.*?)</section>', html, re.S)
+    prose = re.search(r'<div class="prose">(.*?)</div>', section.group(1), re.S) if section else None
+    visible = [(unescape(q), unescape(a)) for q, a in re.findall(r'<h3>(.*?)</h3>\s*<p>(.*?)</p>', prose.group(1), re.S)] if prose else []
+    blocks = [json.loads(raw) for raw in re.findall(r'<script type="application/ld\+json">(.*?)</script>', html, re.S)]
+    faq = next((b for b in blocks if b.get('@type') == 'FAQPage'), None)
+    crumbs = next((b for b in blocks if b.get('@type') == 'BreadcrumbList'), None)
+    if not section:
+        errors.append(f'{rel} missing Questions section')
+    if not faq:
+        errors.append(f'{rel} missing FAQPage JSON-LD')
+    else:
+        schema_pairs = [(q.get('name'), (q.get('acceptedAnswer') or {}).get('text')) for q in faq.get('mainEntity') or []]
+        if faq.get('@context') != 'https://schema.org':
+            errors.append(f'{rel} FAQPage missing schema.org context')
+        if schema_pairs != visible:
+            errors.append(f'{rel} FAQPage does not match the visible FAQ')
+        if len(schema_pairs) != 5:
+            errors.append(f'{rel} FAQ count {len(schema_pairs)}')
+        for name, text in schema_pairs:
+            count = word_count(text)
+            if not 40 <= count <= 60:
+                errors.append(f'{rel} FAQ answer length {count}: {name}')
+    if not crumbs:
+        errors.append(f'{rel} missing BreadcrumbList JSON-LD')
+    else:
+        items = crumbs.get('itemListElement') or []
+        if [i.get('name') for i in items] != ['Home', 'Workshops', 'Painting']:
+            errors.append(f'{rel} BreadcrumbList names {[i.get("name") for i in items]}')
+        if [i.get('item') for i in items] != [f'{SITE}/', f'{SITE}/workshops/', f'{SITE}/workshops/painting/']:
+            errors.append(f'{rel} BreadcrumbList urls {[i.get("item") for i in items]}')
+    found = re.search(r'<title>(.*?)</title>', html)
+    title_text = unescape(found.group(1)) if found else ''
+    if not title_text or len(title_text) > 60:
+        errors.append(f'{rel} title is {len(title_text)} characters: {title_text}')
+    found = re.search(r'<meta name="description" content="(.*?)"', html)
+    meta_text = unescape(found.group(1)) if found else ''
+    if not meta_text or len(meta_text) > 155:
+        errors.append(f'{rel} meta description is {len(meta_text)} characters: {meta_text}')
+    for needle in ('plant-based', 'plant based', 'cheaper than', 'vegan', 'hrdc', 'hrd corp'):
+        if needle in html.lower():
+            errors.append(f'{rel} contains banned wording {needle}')
+
     # Homepage: art studio wording, answer block, and FAQPage from the 4 Dec SEO brief.
     home = 'index.html'
     html = (ROOT / home).read_text()

@@ -1829,6 +1829,8 @@ def format_related_links(f):
         xmas = ' December candle dates are also listed on <a href="/christmas-workshops-kl/">Christmas workshops in KL</a>.'
     if not christmas_sessions():
         xmas = ''
+    if f['id'] in ('acrylic-canvas', 'textured-canvas'):
+        xmas += ' A paint night for two? See <a href="/workshops/painting/">sip and paint dates</a>.'
     return f'<p>{lead}{xmas}</p>'
 
 
@@ -2123,7 +2125,7 @@ def build_this_sunday():
                      'Every session this Sunday that still has seats. Pick one and book.', '',
                      crumbs(('/', 'Home'), ('/workshops/', 'Workshops'), (None, 'This Sunday')), studio_hero_note(),
                      img=PHOTOS.get(sessions[0]['format']) if sessions else None)
-    body += f'''<section class="sec v-studio"><div class="wrap">{SessionGrid(sessions, 'This Sunday is full. See the next dates on the workshops page.')}
+    body += f'''<section class="sec v-studio"><div class="wrap"><p>Looking for a paint night? See our <a href="/workshops/painting/">painting workshops</a>.</p>{SessionGrid(sessions, 'This Sunday is full. See the next dates on the workshops page.')}
   <p style="margin-top:24px"><a class="btn ghost" href="/workshops/">All workshops</a></p></div></section>'''
     page('/this-sunday/', f'This Sunday at Master Artist · workshops with seats left',
          'Painting, baking and family workshops this Sunday in Desa Sri Hartamas, KL, with seats left.',
@@ -2260,15 +2262,41 @@ def build_christmas_hub():
          wa={'msg': "Hi, I'd like to book a Christmas workshop. Which dates have seats? Source: {source}.", 'fmt': 'christmas-workshops'})
 
 
+PAINTING_ANSWER = ('Our sip and paint is a two-hour painting workshop in Desa Sri Hartamas, KL, a short drive from Mont Kiara. '
+                   'Weeknight evenings run 7 to 9pm, and Sunday sessions start from 12pm. We are closed on Saturday. '
+                   'A drink and all materials are included, beginners are welcome, and you take your canvas home the same day.')
+
+PAINTING_FAQS = [
+    ('Is there a painting workshop in KL this weekend?',
+     'Our weekend is Sunday, because we are closed on Saturday. Sunday workshops start from 12pm. '
+     'The dates at the top of this page show the next painting sessions, and the This Sunday page lists every session with seats left. '
+     'If no painting date is close, message us on WhatsApp and we will send the next one.'),
+    ('Are there painting workshops on weeknight evenings?',
+     'Yes. Weeknight painting runs 7 to 9pm on the dates listed, in the L2 front room at our studio in Desa Sri Hartamas, upstairs above Savor. '
+     'There is a new theme every week. A drink and all materials are included, and you take your painting home the same day.'),
+    ('Is a paint night a good date night?',
+     'Yes, it suits two. Each of you paints your own canvas while a teacher guides every step, and a drink is included. '
+     'Book a pair seat and you both get 10% off: RM160 for two on acrylic or textured canvas, or RM144 on watercolour. '
+     'It is a shared session of up to 18 seats, not a private table.'),
+    ('Do I need experience to join a sip and paint?',
+     'No. Beginners are welcome, and a teacher takes you through it step by step from a guided theme. You do not need your own materials. '
+     'Acrylic Canvas, 30x40cm, is the easiest format for a first visit. Please arrive 15 minutes early. You take your finished canvas home the same day.'),
+    ('How much is a sip and paint in KL?',
+     'Painting workshops start at RM80 a person for watercolour, RM85 for glow-in-the-dark canvas and RM89 for acrylic or textured canvas. '
+     'Two of you get 10% off. Themed dates can be priced differently, so the price on each date is the one that applies. '
+     'Seats are prepaid, and you book on WhatsApp.'),
+]
+
+
 def build_painting():
     """Umbrella page for every painting format. Dates link through to the format page and the day."""
     sessions = [s for s in PUB if s['format'] in PAINTING_IDS]
     formats = [FORMATS[i] for i in PAINTING_IDS]
     msg = "Hi, I'd like to book a painting workshop. Which date is next? Source: {source}."
     links = ''.join(f'<a class="btn ghost" href="/workshops/{f["id"]}/">{e(f["name"])}</a>' for f in formats)
-    title = 'Sip and Paint in KL · Master Artist'
-    desc = ('Sip and paint in Desa Sri Hartamas, KL. Next dates for textured canvas, acrylic, watercolour and glow, '
-            'a drink included. Book a seat on WhatsApp.')
+    title = 'Sip and Paint in KL · Weeknights & Sundays · Master Artist'
+    desc = ('Sip and paint in Desa Sri Hartamas, KL: weeknight evenings and Sundays, a drink included, from RM80. '
+            'A pair price for date night. Take your canvas home.')
     if len(title) > 60:
         raise SystemExit(f'painting title is {len(title)} characters: {title}')
     if len(desc) > 155:
@@ -2282,17 +2310,22 @@ def build_painting():
         photo('painting', eager=True),
         crumbs(('/', 'Home'), ('/workshops/', 'Workshops'), (None, 'Painting')),
         extra=UpcomingBlock(sessions, {'id': 'painting', 'msg': msg}, show_format=True))
-    body += f'''<section class="sec v-studio"><div class="wrap">
+    body += f'''<section class="sec v-studio" id="about-workshop"><div class="wrap" style="max-width:820px"><p class="lead">{e(PAINTING_ANSWER)}</p></div></section>
+<section class="sec v-studio"><div class="wrap">
   <div class="sec-head"><span class="eyebrow">Formats</span><h2>Choose a <em>painting</em></h2>
   <p>Each format has its own page. The dates above are the next ones across all four.</p></div>
   <div class="grid-cards">{''.join(FormatCard(f) for f in formats)}</div>
+</div></section>
+<section class="sec alt v-studio" id="faq"><div class="wrap" style="max-width:820px">
+  <div class="sec-head"><h2>Questions</h2></div>{FaqList(PAINTING_FAQS)}
+  <p>Booking for a group? See <a href="/groups/">team days</a>. Want to give a seat? See <a href="/gift-vouchers/">gift vouchers</a>. Weekend plans? See <a href="/this-sunday/">This Sunday</a>.</p>
 </div></section>'''
-    schema = ld(breadcrumb_ld([
+    schema = '\n'.join([ld(breadcrumb_ld([
         ('Home', 'https://masterartist.co/'),
         ('Workshops', 'https://masterartist.co/workshops/'),
         ('Painting', 'https://masterartist.co/workshops/painting/'),
-    ]))
-    page('/workshops/painting/', title, desc, body, voice='studio', active='/workshops/', extra_head=schema,
+    ])), ld(faq_ld(PAINTING_FAQS))])
+    page('/workshops/painting/', title, desc, body, voice='studio', active='/workshops/', extra_head=schema + '\n',
          data_attrs=' data-page="painting" data-format="painting"', wa={'msg': msg, 'fmt': 'painting'})
 
 
