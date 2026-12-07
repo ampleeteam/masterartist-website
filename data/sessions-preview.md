@@ -1,11 +1,7 @@
 # Sessions preview
 
-Generated 2026-12-06 — public sessions to 2027-01-17.
+Generated 2026-12-07 — public sessions to 2027-01-18.
 
-
-## Sunday 6 December 2026
-- **10:00–12:00** Textured & Impasto Canvas · Floral Impasto · L2 front room · RM89 · 2 pax RM168 · Dine add-on (after) · 18 of 18 seats left
-- **15:00–17:00** Textured & Impasto Canvas · Floral Impasto · L2 front room · RM89 · 2 pax RM168 · Dine add-on (after) · 18 of 18 seats left
 
 ## Monday 7 December 2026
 - **19:00–21:00** Acrylic Canvas · Aurora Christmas Night · L2 front room · RM89 · 2 pax RM168 · Dine add-on (before) · 18 of 18 seats left
