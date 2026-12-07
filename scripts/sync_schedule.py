@@ -49,7 +49,6 @@ FORMATS = [
     ('acrylic-canvas', ('acrylic',)),
     ('glow-canvas', ('glow-in-the-dark', 'glow in the dark', 'glow canvas', 'glow')),
     ('candle-making', ('candle',)),
-    ('pipe-cleaner', ('pipe cleaner', 'pipe-cleaner')),
     ('crochet-bag', ('crochet', 'chunky yarn')),
     ('bake-lab', ('bake lab', 'bake-lab', 'baking', 'bread', 'gingerbread', 'bake')),
 ]

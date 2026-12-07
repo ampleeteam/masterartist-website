@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-07T13:23:09",
+ "generated": "2026-12-07T13:43:32",
  "currency": "MYR",
  "formats": [
   {
@@ -166,19 +166,6 @@
    "audience": "kids 6-12",
    "summary": "A hands-on slime-making session for children, from a seasonal theme. Everything is provided and the slime goes home in a jar.",
    "dine_addon": false,
-   "live_from": "2026-12-01"
-  },
-  {
-   "id": "pipe-cleaner",
-   "name": "Pipe Cleaner Craft",
-   "discipline": "craft",
-   "duration_min": 120,
-   "price": null,
-   "cap": 18,
-   "room": "L2 front room",
-   "audience": "adults",
-   "summary": "Make a pipe cleaner craft from a guided theme and take it home the same day. A drink and all materials included. No experience needed.",
-   "dine_addon": true,
    "live_from": "2026-12-01"
   },
   {
@@ -801,7 +788,7 @@
    "early_pair_price": 160,
    "early_seats": 10,
    "public": true,
-   "next_session": "acrylic-canvas-2026-12-16-1900"
+   "next_session": "acrylic-canvas-2026-12-16-1500"
   },
   {
    "id": "textured-canvas-2026-12-15-1900",
@@ -839,8 +826,8 @@
    "next_session": null
   },
   {
-   "id": "pipe-cleaner-2026-12-16-1500",
-   "format": "pipe-cleaner",
+   "id": "acrylic-canvas-2026-12-16-1500",
+   "format": "acrylic-canvas",
    "name": "Pipe Cleaner Craft",
    "variant": null,
    "discipline": "craft",
@@ -871,7 +858,7 @@
    "early_until": "2026-12-10",
    "early_pair_price": 184,
    "public": true,
-   "next_session": null
+   "next_session": "acrylic-canvas-2026-12-16-1900"
   },
   {
    "id": "acrylic-canvas-2026-12-16-1900",

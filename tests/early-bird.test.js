@@ -28,7 +28,7 @@ print(json.dumps({'today': b.kl_today().isoformat(), 'open': b.early_bird_open(s
 }
 
 const CUPCAKE = 'bake-lab-2026-12-17-1000';   // one price, RM109 a person, every day until the class; no early bird, no pair price
-const BEARY = 'pipe-cleaner-2026-12-16-1500';   // early_price 97, price 115, early_until 2026-12-10
+const BEARY = 'acrylic-canvas-2026-12-16-1500';   // early_price 97, price 115, early_until 2026-12-10
 
 test('early bird shows before the cutoff day', () => {
   for (const when of ['2026-12-02T02:00:00Z', '2026-12-09T15:59:59Z']) {
