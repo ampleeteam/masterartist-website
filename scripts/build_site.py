@@ -2380,7 +2380,7 @@ def build_classes_index():
     min_cl = min(p['price_month'] for p in PROGS if p.get('price_month'))
     music = hour_band(next(p for p in PROGS if p['id'] == 'voice'))
     body = hero_band('Classes', 'Weekly art classes in <em>Sri Hartamas, KL</em>',
-                     f"Weekly art, photo, video and baking in Desa Sri Hartamas, in small groups with the same teacher every week. These are ongoing classes, not a one-off workshop. From {rm(min_cl)} a month. Music and voice lessons are one to one, at {music} per hour.",
+                     f"Weekly art, photo, video and baking in Desa Sri Hartamas, in small groups with the same teacher every week. These are ongoing classes, not a one-off workshop. From {rm(min_cl)} a month. Music and voice lessons are one to one, at {music} per hour. Looking for kids singing lessons? See <a href=\"/classes/voice/\">one-to-one voice lessons</a> with Sabrina.",
                      f'<a class="btn" href="/trial/">Book a {rm(TRIAL["price"])} trial</a><a class="btn ghost" href="/holiday-camps/">Holiday camps</a>',
                      crumbs(('/', 'Home'), (None, 'Classes')), img=('art-photo-1.jpg', 'Young students holding up their paintings'))
     body += f'''<section class="sec v-academy"><div class="wrap">
@@ -2398,6 +2398,26 @@ def build_classes_index():
          ]),
          f'Weekly art, photo, video and baking classes in Desa Sri Hartamas, KL. Art is RM320 a month. One-to-one music lessons are {music} an hour. The {rm(TRIAL["price"])} trial is for weekly art classes.',
          body, voice='academy', active='/classes/', extra_head=ld(classes_itemlist_ld()) + '\n' + ld(faq_ld(class_faqs())), data_attrs=' data-page="classes"', wa={'msg': f"Hi, I'd like to book the {rm(TRIAL['price'])} trial. Source: {{source}}.", 'trial': True})
+
+
+VOICE_FAQS = [
+    ('Can my child learn singing in KL with nothing to pass?',
+     'Yes. There is nothing to pass and no set pieces to prepare. Sabrina Hew teaches breath, pitch and songs chosen with your child, one to one. '
+     'Your child can also listen back to a recording of their own lesson and hear how far they have come. The fee is RM80 to RM100 per student per hour.'),
+    ('Do you teach piano?',
+     'Not at the moment. We do not list piano until a piano teacher joins us, so there is no piano fee or timetable. '
+     'The lesson you can book now is one to one music and voice with Sabrina Hew, at RM80 to RM100 per student per hour. '
+     'Ask when you enquire and we will tell you where piano stands.'),
+    ('How does a first singing lesson work for a child?',
+     'It is one child and one teacher, in the L2 recording studio. Sabrina starts with breath, posture and pitch, then moves to songs chosen with your child. '
+     'Bring water and a song you love. Complete beginners and shy children are welcome, and there is no group class.'),
+    ('When are the lessons, and where?',
+     "Lessons are at 38-2, Jalan 28/70A, Desa Sri Hartamas, upstairs above Savor, a short drive from Mont Kiara. There is no fixed timetable yet. "
+     "Enquire on WhatsApp with your child's name, age and the days that suit you, and we will arrange a time with Sabrina."),
+    ('Is there a trial lesson or a group class?',
+     'There is no group voice class. Each lesson is one student with Sabrina Hew. The RM50 trial is for weekly art classes, not music or voice. '
+     'For singing, enquire to arrange a lesson at RM80 to RM100 per student per hour, and we will confirm a time on WhatsApp.'),
+]
 
 
 def build_programme(p):
@@ -2480,13 +2500,7 @@ def build_programme(p):
         glance = IconFacts([('mic', 'One to one with Sabrina Hew'),
                             ('tag', f'{hour_band(p)} per student per hour'),
                             ('chat', 'Enquire to arrange a time')], 'v-academy')
-        faqs = [
-            ('How much is a lesson?', f"Lessons are {hour_band(p)} per student per hour, with Sabrina Hew. Each lesson is one to one."),
-            ('When are the lessons?', 'There is no timetable yet. Enquire to arrange a time that suits you.'),
-            ('Is there a group class?', 'No. Lessons are one student at a time. There is no group voice class.'),
-            ('Can I book the RM50 trial for music?', f"The {rm(TRIAL['price'])} trial is for weekly art classes. For music and voice, enquire to arrange a lesson."),
-            ('What should I bring?', e(c.get('bring', 'Water, and a song you love.'))),
-        ]
+        faqs = [(q, e(a)) for q, a in VOICE_FAQS]
         term_heading = 'How a lesson <em>works</em>'
     else:
         glance = IconFacts([('cake', f"Ages {e(c['ages'])}" if c.get('ages') and c['ages'][0].isdigit() else e(c.get('ages', ''))),
@@ -2509,6 +2523,8 @@ def build_programme(p):
         ]
         term_heading = 'What a term <em>looks like</em>'
     team = TeacherCards(p['id'])
+    faq_links = ('<p><a href="/teachers/">Sabrina Hew</a> teaches every voice lesson. Looking for <a href="/classes/">weekly art classes</a>? '
+                 'The <a href="/trial/">RM50 trial</a> is for those.</p>') if hourly else ''
     body += f'''<section class="sec v-academy"><div class="wrap listing">
   <div class="prose"><p class="lead">{e(intro)}</p>{glance}
     <h2>{term_heading}</h2><p>{e(p.get('term', ''))}</p>{levels}
@@ -2517,11 +2533,11 @@ def build_programme(p):
 </div></section>
 {PhotoRow(p['id'], 'In the <em>studio</em>', 'academy')}
 <section class="sec tight v-academy"><div class="wrap">{bottom}</div></section>
-<section class="sec v-academy"><div class="wrap" style="max-width:820px"><div class="sec-head"><h2>Questions <em>parents ask</em></h2></div>{Accordion(faqs)}</div></section>
+<section class="sec v-academy"><div class="wrap" style="max-width:820px"><div class="sec-head"><h2>Questions <em>parents ask</em></h2></div>{Accordion(faqs)}{faq_links}</div></section>
 <section class="sec alt v-academy"><div class="wrap"><div class="sec-head"><span class="eyebrow">Google reviews</span><h2>What families <em>say</em></h2></div>{GoogleReviews(3)}</div></section>'''
     if hourly:
         title = f"{p['name']} in Sri Hartamas, KL · {hour_band(p)} per hour · Master Artist Academy"
-        desc = p.get('summary', '')
+        desc = 'Kids singing lessons in Desa Sri Hartamas, near Mont Kiara. One to one with Sabrina Hew, nothing to pass, RM80–RM100 an hour. Enquire to arrange a time.'
     else:
         title = f"{p['name']} in Sri Hartamas, KL · {rm(p.get('price_month') or p.get('price_course'))}{'/month' if p.get('price_month') else ''} · Master Artist Academy"
         desc = f"{p.get('summary', '')} {price_plain}." + (f" {rm(TRIAL['price'])} trial, credited against the first month." if trial else '')
@@ -2564,6 +2580,7 @@ def build_programme(p):
                      'hasCourseInstance': instance}
     if hourly:
         title = clip_title([
+            'Kids Singing Lessons in KL · One-to-One · Master Artist',
             f"One-to-one voice lessons · {hour_band(p)}/hr · Master Artist",
             f"One-to-one voice lessons · {hour_band(p)} per hour",
             'One-to-one voice lessons',
@@ -2580,7 +2597,7 @@ def build_programme(p):
             label,
         ])
     page(f"/classes/{p['id']}/", title, desc,
-         body, voice='academy', active='/classes/', extra_head=ld(course_ld), data_attrs=f' data-page="programme" data-programme="{p["id"]}"', wa=page_wa)
+         body, voice='academy', active='/classes/', extra_head=ld(course_ld) + (('\n' + ld(faq_ld(VOICE_FAQS)) + '\n' + ld(breadcrumb_ld([('Home', f"{SITE['url']}/"), ('Classes', f"{SITE['url']}/classes/"), ('Music & voice lessons', page_url)]))) if hourly else ''), data_attrs=f' data-page="programme" data-programme="{p["id"]}"', wa=page_wa)
 
 
 def build_sessions_feed():
