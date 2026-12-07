@@ -62,7 +62,7 @@ test('sessions feed keeps checkout prices in ringgit', () => {
     'acrylic-canvas-2026-12-04-1400': ['Glowing Christmas Baubles', 85],
     'acrylic-canvas-2026-12-07-1900': ['Aurora Christmas Night', 89],
     'bake-lab-2026-12-08-1000': ['Gift Box & Royal Icing Cookies', 140],
-    'bake-lab-2026-12-09-1500': ['Gift Box & Royal Icing Cookies', 140],
+    'bake-lab-2026-12-09-1500': ['Gift Box & Royal Icing Cookies', 120],
     'acrylic-canvas-2026-12-10-1000': ['Winter Berry Cardinal', 85],
     'bake-lab-2026-12-13-1500': ['Cranberry Rolls', 180],
     'wood-slices-2026-12-14-1500': ['Winter Wood Slices', 109],
@@ -84,11 +84,19 @@ test('sessions feed keeps checkout prices in ringgit', () => {
     }
     assert.equal(cupcakeRow.pair_price, null);
   }
+  // 9 Dec 3pm Gift Box & Royal Icing: one price, RM120 a person and RM225 for 2. No early bird.
+  if (stillListed('bake-lab-2026-12-09-1500')) {
+    const royal = byId['bake-lab-2026-12-09-1500'];
+    assert.equal(royal.price, 120);
+    assert.equal(royal.pair_price, 225);
+    for (const k of ['early_price', 'early_until', 'early_pair_price', 'early_seats', 'price_step', 'standard_price', 'standard_pair_price']) {
+      assert.equal(k in royal, false, k);
+    }
+  }
   // Prices match the running Meta ads (2 Dec): regular price and pair in price / pair_price, early bird beside them.
   // early_until is the last day of the early price.
   const dual = {
     'bake-lab-2026-12-08-1000': [120, 225, 140, 265, '2026-12-05'],
-    'bake-lab-2026-12-09-1500': [120, 225, 140, 265, '2026-12-05'],
     'bake-lab-2026-12-13-1500': [150, 290, 180, 350, '2026-12-07'],
     'wood-slices-2026-12-14-1500': [89, 168, 109, 208, '2026-12-08'],
     'acrylic-canvas-2026-12-15-1500': [85, 160, 99, 188, '2026-12-15'],
@@ -112,6 +120,24 @@ test('sessions feed keeps checkout prices in ringgit', () => {
     assert.ok(s.price > 0);
     assert.equal(s.public, true);
   }
+});
+
+test('9 Dec 3pm Gift Box and Royal Icing is one price, RM120 and RM225 for 2', () => {
+  const bake = read('workshops/bake-lab/index.html');
+  assert.match(bake, /data-session="bake-lab-2026-12-09-1500"/);
+  assert.match(bake, /<span class="amt">RM120 <small>per person · 2 pax RM225 \(save RM15\)<\/small><\/span>/);
+  // 8 Dec 10am stays on its own price.
+  assert.match(bake, /data-session="bake-lab-2026-12-08-1000"/);
+  assert.match(bake, /<span class="amt">RM140 <small>per person · 2 pax RM265 \(save RM15\)<\/small><\/span>/);
+  const royal = read('workshops/bake-lab/2026-12-09/index.html');
+  const royalSlot = royal.split('<section class="sec alt')[0];
+  assert.match(royalSlot, /<p class="price-line">RM120 <small>per person · 2 pax RM225 \(save RM15\)<\/small><\/p>/);
+  assert.match(royalSlot, /<option value="single">1 person · RM120<\/option><option value="pair">2 pax · RM225 \(save RM15\)<\/option>/);
+  assert.match(royalSlot, /<b data-total>RM120<\/b>/);
+  assert.match(royalSlot, /data-price="120" data-pair="225"/);
+  assert.doesNotMatch(royalSlot, /early bird|regular|data-early/);
+  assert.match(royal, /"offers": \{"@type": "Offer", "price": 120, "priceCurrency": "MYR"/);
+  assert.doesNotMatch(royal.split('Gift Box & Royal Icing Cookies')[1].slice(0, 900), /"name": "Early bird"|"name": "Regular price"|"validThrough"|"validFrom"/);
 });
 
 test('type pages list the next dates with one price and WhatsApp', () => {

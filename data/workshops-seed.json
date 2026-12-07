@@ -733,13 +733,10 @@
         "summary": "Bake and decorate royal icing cookies, then pack them in a gift box to take home.",
         "room": "l1-kitchen",
         "room_label": "Savor Level 1, Sri Hartamas",
-        "price": 140,
+        "price": 120,
         "cap": 20,
-        "pair_price": 265,
-        "pair_word": "2 pax",
-        "early_price": 120,
-        "early_pair_price": 225,
-        "early_until": "2026-12-05"
+        "pair_price": 225,
+        "pair_word": "2 pax"
       },
       {
         "date": "2026-12-10",

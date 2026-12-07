@@ -28,6 +28,7 @@ print(json.dumps({'today': b.kl_today().isoformat(), 'open': b.early_bird_open(s
 }
 
 const CUPCAKE = 'bake-lab-2026-12-17-1000';   // one price, RM109 a person, every day until the class; no early bird, no pair price
+const ROYAL = 'bake-lab-2026-12-09-1500';     // one price, RM120 a person and RM225 for 2, every day; no early bird
 const BEARY = 'acrylic-canvas-2026-12-16-1500';   // early_price 97, price 115, early_until 2026-12-10
 
 test('early bird shows before the cutoff day', () => {
@@ -60,6 +61,24 @@ test('regular price from 00:00 KL the day after early_until', () => {
     assert.equal(r.offer, 115, when);
     assert.equal(r.line, 'RM115 <small>per person · 2 pax RM220 (save RM10)</small>', when);
     assert.doesNotMatch(r.line, /early bird/i, when);
+  }
+});
+
+test('Gift Box and Royal Icing (9 Dec 3pm) is RM120 a person and RM225 for 2, with no early bird or regular price', () => {
+  const line = 'RM120 <small>per person · 2 pax RM225 (save RM15)</small>';
+  for (const when of ['2026-12-02T02:00:00Z', '2026-12-05T15:59:59Z', '2026-12-05T16:00:00Z', '2026-12-07T04:00:00Z', '2026-12-09T01:00:00Z']) {
+    const r = priceAt(when, ROYAL);
+    assert.equal(r.open, false, when);
+    assert.equal(r.charge, 120, when);
+    assert.equal(r.offer, 120, when);
+    assert.equal(r.pair, 225, when);
+    assert.equal(r.line, line, when);
+    assert.doesNotMatch(r.line, /early bird|regular/i, when);
+    assert.equal(Array.isArray(r.offers), false, when);
+    assert.equal(r.offers.price, 120, when);
+    assert.equal('name' in r.offers, false, when);
+    assert.equal('validThrough' in r.offers, false, when);
+    assert.equal('validFrom' in r.offers, false, when);
   }
 });
 
