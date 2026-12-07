@@ -19,7 +19,8 @@ import build_site as b
 now = dt.datetime.fromisoformat(sys.argv[1].replace('Z', '+00:00'))
 real = b.kl_today
 b.kl_today = lambda: real(now)
-s = next(x for x in b.WS['sessions'] if x['id'] == sys.argv[2])
+fx = json.load(open('tests/fixtures/early-bird-sessions.json'))
+s = fx.get(sys.argv[2]) or next(x for x in b.WS['sessions'] if x['id'] == sys.argv[2])
 s = dict(s, **json.loads(sys.argv[3]))
 for k in [k for k, v in list(s.items()) if v is None]:
     del s[k]
