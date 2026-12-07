@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-07T23:27:03",
+ "generated": "2026-12-07T23:29:59",
  "currency": "MYR",
  "formats": [
   {
@@ -596,8 +596,8 @@
    "end": "17:00",
    "label": "Sun 13 Dec · 3pm",
    "room": "Savor Level 1, Sri Hartamas",
-   "price": 150,
-   "pair_price": 290,
+   "price": 120,
+   "pair_price": 225,
    "price_set": "launch",
    "price_unit": null,
    "cap": 20,
@@ -849,8 +849,8 @@
    "end": "17:00",
    "label": "Thu 17 Dec · 3pm",
    "room": "L1 kitchen (Savor)",
-   "price": 150,
-   "pair_price": 290,
+   "price": 120,
+   "pair_price": 225,
    "price_set": "launch",
    "price_unit": null,
    "cap": 24,
