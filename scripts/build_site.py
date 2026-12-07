@@ -2925,6 +2925,9 @@ def build_groups():
         if f.get('cap_specialty'):
             cap += f' ({f["cap_specialty"]} for a specialty bake)'
         where = f' {e(length(f))} in the {e(f["room"])}.' if name_room else f' {e(length(f))}.'
+        if fid == 'bake-lab':
+            # Bake Lab dates differ in length (the cupcake date is 1.5 hours), so the usual length is approximate.
+            where = f' About {e(length(f))} in the {e(f["room"])}; each date shows its exact time.'
         return (f'<li><a href="/workshops/{fid}/">{e(f["name"])}</a>. {e(f["summary"])} '
                 f'{e(", ".join(bits))}. {cap}.{where}</li>')
     # Team-day packages are art, baking or mixed. Candle making and crochet stay public seats.
