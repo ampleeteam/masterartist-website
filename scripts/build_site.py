@@ -1737,14 +1737,14 @@ def format_answer_copy(f):
             "Paint one brush-on acrylic canvas, 30x40cm, from a guided theme in Desa Sri Hartamas, "
             "the easiest format for a first visit. Beginners are welcome, and a teacher takes you through it step by step. "
             "A drink and all materials are included, and you take your canvas home the same day. "
-            "Each date lists its early bird and regular price."
+            "Each date lists its price, and a 2-person price where offered."
         )
     if f['id'] == 'textured-canvas':
         return (
             "Build one canvas with texture paste or thick impasto paint and palette knives, from a guided theme, in Desa Sri Hartamas. "
             "It is beginner-friendly, and a teacher takes you through it step by step. "
             "A drink and all materials are included, and you take your canvas home the same day. "
-            "Each date lists its early bird and regular price."
+            "Each date lists its price, and a 2-person price where offered."
         )
     if f['id'] == 'candle-making':
         return (
@@ -1770,12 +1770,12 @@ def format_faqs(f, sessions):
             "A drink and all materials are included, and you take your piece home the same day. "
             "Here that is one brush-on acrylic canvas, 30x40cm, from a guided theme. "
             "You can add a meal at Savor downstairs, from RM25, chosen from the menu. "
-            "Each date lists its early bird and regular price."
+            "Each date lists its price, and a 2-person price where offered."
         )
         book = (
             f"Message us on WhatsApp to book a seat. Seats are prepaid and non-refundable. "
             f"We confirm your booking on WhatsApp and send payment details there. "
-            f"Pick a date from the list on this page. Each date lists its early bird and regular price. "
+            f"Pick a date from the list on this page. Each date lists its price, and a 2-person price where offered. "
             f"Seats are limited to {cap} a session, and each session needs at least {POL['minimum_to_run']} people to run."
         )
     elif f['id'] == 'textured-canvas':
@@ -1789,12 +1789,12 @@ def format_faqs(f, sessions):
             "A drink and all materials are included, and you take your piece home the same day. "
             "Here that is one canvas built up with texture paste or thick impasto paint and palette knives. "
             "You can add a meal at Savor downstairs, from RM25, chosen from the menu. "
-            "Each date lists its early bird and regular price."
+            "Each date lists its price, and a 2-person price where offered."
         )
         book = (
             f"Message us on WhatsApp to book a seat. Seats are prepaid and non-refundable. "
             f"We confirm your booking on WhatsApp and send payment details there. "
-            f"Pick a date from the list on this page. Each date lists its early bird and regular price. "
+            f"Pick a date from the list on this page. Each date lists its price, and a 2-person price where offered. "
             f"Seats are limited to {cap} a session, and each session needs at least {POL['minimum_to_run']} people to run."
         )
     elif f['id'] == 'candle-making':
@@ -2200,7 +2200,7 @@ def christmas_faqs(rows):
     if bake:
         spans.append(f'Bake Lab dates from {rm(min(bake))} to {rm(max(bake))}')
     if spans:
-        cost.append(', and '.join(spans) + (', with early bird prices where the poster gives one.' if any(s.get('early_price') for s in rows) else '.'))
+        cost.append(', and '.join(spans) + '.')
     if any(amount(s) is None for s in rows):
         cost.append('A few dates still say "Ask us on WhatsApp" until the price is set.')
 
@@ -2262,7 +2262,7 @@ def build_christmas_hub():
     if rows:
         lineup = (f'<table class="price-table" aria-label="Christmas workshop dates"><thead><tr><th>Date and workshop</th><th>Length</th><th>Price</th></tr></thead>'
                   f'<tbody>{trs}</tbody></table>'
-                  f'<p class="price-note">Prices are per person in MYR and include {e(POL["included"])}. Early bird prices show both amounts until they end. Each date opens its own page, where you book your seat.</p>')
+                  f'<p class="price-note">Prices are per person in MYR and include {e(POL["included"])}. Each date shows its price, and a 2-person price where offered. Each date opens its own page, where you book your seat.</p>')
     else:
         lineup = f'<div class="empty">The Christmas dates have finished. See the <a href="/workshops/">workshops page</a> for what is next.</div>'
 
