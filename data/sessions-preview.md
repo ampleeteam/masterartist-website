@@ -34,7 +34,7 @@ Generated 2026-12-06 — public sessions to 2027-01-17.
 - **19:00–21:00** Acrylic Canvas · Winter Berry Cardinal · L2 front room · RM85 early bird · RM99 regular · 2 pax RM160 early bird · RM188 regular · Dine add-on (before) · 18 of 18 seats left
 
 ## Thursday 17 December 2026
-- **10:00–11:30** Bake Lab · Vanilla Cupcake Decorating Workshop · Savor Restaurant Level 1 · RM120 early bird · RM140 regular · 2 pax RM230 early bird · RM270 regular · Dine add-on (after) · 20 of 20 seats left
+- **10:00–11:30** Bake Lab · Vanilla Cupcake Decorating Workshop · Savor Restaurant Level 1 · RM109 · Dine add-on (after) · 20 of 20 seats left
 - **15:00–17:00** Bake Lab · Brownies · L1 kitchen (Savor) · RM150 early bird (limited seats) to 2026-12-11 · RM170 regular · 2 pax RM290 early bird · RM330 regular · Dine add-on (after) · 24 of 24 seats left
 
 ## Sunday 20 December 2026

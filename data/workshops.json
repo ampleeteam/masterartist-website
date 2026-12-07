@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-06T11:09:45",
+ "generated": "2026-12-07T01:25:11",
  "currency": "MYR",
  "formats": [
   {
@@ -968,8 +968,8 @@
    "end": "11:30",
    "label": "Thu 17 Dec · 10am",
    "room": "Savor Restaurant Level 1",
-   "price": 140,
-   "pair_price": 270,
+   "price": 109,
+   "pair_price": null,
    "price_set": "launch",
    "price_unit": null,
    "cap": 20,
@@ -984,10 +984,6 @@
    "type": "workshop",
    "confirm": false,
    "location_name": "Savor Restaurant Level 1",
-   "pair_word": "2 pax",
-   "early_price": 120,
-   "early_until": "2026-12-11",
-   "early_pair_price": 230,
    "event_page": true,
    "public": true,
    "next_session": "bake-lab-2026-12-17-1500"
