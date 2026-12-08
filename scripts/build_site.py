@@ -1307,13 +1307,19 @@ def dated_price_facts(fid):
     """Prices and lengths of a format as its listed dates show them, or None with no listed dates.
 
     Read from the dated sessions (workshops.json, the same data as assets/sessions.json), so
-    /prices/ and /groups/ follow the date pages after a rebuild. A date still marked confirm
-    (no price yet, "Ask us on WhatsApp" on its page) adds its length but no price.
+    /prices/ and /groups/ follow the date pages after a rebuild. Two kinds of date are left out:
+    - a date still marked confirm: not on sale yet (no price, "Ask us on WhatsApp" on its page).
+      Candle Making 20 Dec waits on its price (A-065), so the Candle lines keep the format's numbers.
+    - a date whose own discipline is not the format's: a different activity kept on this format's
+      id and URL (Beary Christmas Tree, 16 Dec 3pm, is a pipe cleaner craft filed on Acrylic Canvas
+      since #109; the public-sessions feed types it pipe-cleaner-craft).
     """
-    sessions = by_format(fid)
+    own = FORMATS[fid].get('discipline')
+    sessions = [s for s in by_format(fid) if not s.get('confirm')
+                and (not s.get('discipline') or not own or s['discipline'] == own)]
     if not sessions:
         return None
-    priced = [listed(s) for s in sessions if not s.get('confirm') and listed(s).get('price')]
+    priced = [listed(s) for s in sessions if listed(s).get('price')]
     return {
         'sessions': sessions,
         'prices': sorted({p for s in priced for p in (s['price'], s.get('early_price')) if p}),
