@@ -259,11 +259,11 @@ def main():
             if urls != want:
                 errors.append(f'{rel} BreadcrumbList urls {urls}')
 
-    # /workshops/painting/: weekend, weeknight and date-night answers (7 Dec SEO brief). Five FAQs, not four.
+    # /workshops/painting/: weekend, weeknight, date-night and art jamming answers (7 and 8 Dec SEO briefs). Seven FAQs, not four.
     rel = 'workshops/painting/index.html'
     html = (ROOT / rel).read_text()
     new_copy = ''
-    for block in re.findall(r'<section[^>]*id="(?:about-workshop|faq)"[^>]*>.*?</section>', html, re.S):
+    for block in re.findall(r'<section[^>]*id="(?:about-workshop|art-jamming|faq)"[^>]*>.*?</section>', html, re.S):
         new_copy += ' ' + re.sub(r'<script\b[^>]*>.*?</script>', ' ', block, flags=re.S)
     lowered = new_copy.lower()
     for needle in ('academy', 'plant-based', 'plant based', 'cheaper than', 'vegan', 'hrdc', 'hrd corp'):
@@ -276,6 +276,17 @@ def main():
         count = word_count(unescape(re.sub(r'<[^>]+>', '', lead.group(1))))
         if not 40 <= count <= 60:
             errors.append(f'{rel} answer block is {count} words')
+    jam = re.search(r'<section[^>]*id="art-jamming"[^>]*>.*?<h2>(.*?)</h2>\s*<p class="lead">(.*?)</p>', html, re.S)
+    if not jam:
+        errors.append(f'{rel} missing art jamming block')
+    else:
+        if unescape(jam.group(1)) != 'Guided art jamming in Desa Sri Hartamas':
+            errors.append(f'{rel} art jamming heading is {unescape(jam.group(1))!r}')
+        count = word_count(unescape(re.sub(r'<[^>]+>', '', jam.group(2))))
+        if not 50 <= count <= 60:
+            errors.append(f'{rel} art jamming block is {count} words')
+        if html.find('id="art-jamming"') < html.find('id="about-workshop"'):
+            errors.append(f'{rel} art jamming block should come after the answer block')
     section = re.search(r'<section[^>]*id="faq"[^>]*>(.*?)</section>', html, re.S)
     prose = re.search(r'<div class="prose">(.*?)</div>', section.group(1), re.S) if section else None
     visible = [(unescape(q), unescape(a)) for q, a in re.findall(r'<h3>(.*?)</h3>\s*<p>(.*?)</p>', prose.group(1), re.S)] if prose else []
@@ -292,7 +303,7 @@ def main():
             errors.append(f'{rel} FAQPage missing schema.org context')
         if schema_pairs != visible:
             errors.append(f'{rel} FAQPage does not match the visible FAQ')
-        if len(schema_pairs) != 5:
+        if len(schema_pairs) != 7:
             errors.append(f'{rel} FAQ count {len(schema_pairs)}')
         for name, text in schema_pairs:
             count = word_count(text)

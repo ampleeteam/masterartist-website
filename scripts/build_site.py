@@ -2266,6 +2266,11 @@ PAINTING_ANSWER = ('Our sip and paint is a two-hour painting workshop in Desa Sr
                    'Weeknight evenings run 7 to 9pm, and Sunday sessions start from 12pm. We are closed on Saturday. '
                    'A drink and all materials are included, beginners are welcome, and you take your canvas home the same day.')
 
+PAINTING_JAM_HEADING = 'Guided art jamming in Desa Sri Hartamas'
+PAINTING_JAM = ('Our sip and paint is guided art jamming. A teacher walks you through the piece step by step, so beginners are welcome. '
+                'Sessions run two hours in Desa Sri Hartamas, near Mont Kiara, from RM80 a person. '
+                'A drink and all materials are included, and you take your canvas home the same day.')
+
 PAINTING_FAQS = [
     ('Is there a painting workshop in KL this weekend?',
      'Our weekend is Sunday, because we are closed on Saturday. Sunday workshops start from 12pm. '
@@ -2285,6 +2290,14 @@ PAINTING_FAQS = [
      'Painting workshops start at RM80 a person for watercolour, RM85 for glow-in-the-dark canvas and RM89 for acrylic or textured canvas. '
      'Two of you get 10% off. Themed dates can be priced differently, so the price on each date is the one that applies. '
      'Seats are prepaid, and you book on WhatsApp.'),
+    ('Is this the same as art jamming?',
+     'Yes. Our sip and paint is guided art jamming. Each of you paints your own canvas in a shared session while a teacher guides you step by step, '
+     'and a drink and all materials are included. It runs two hours at our studio in Desa Sri Hartamas, near Mont Kiara, '
+     'and you take your canvas home the same day.'),
+    ('Do I need any painting experience for art jamming?',
+     'No. Beginners are welcome, and a teacher takes you through the piece step by step. You do not need your own materials, '
+     'because all materials and a drink are included. Acrylic Canvas, 30x40cm, is the easiest format for a first visit. '
+     'Please arrive 15 minutes early, and you take your canvas home the same day.'),
 ]
 
 
@@ -2311,6 +2324,7 @@ def build_painting():
         crumbs(('/', 'Home'), ('/workshops/', 'Workshops'), (None, 'Painting')),
         extra=UpcomingBlock(sessions, {'id': 'painting', 'msg': msg}, show_format=True))
     body += f'''<section class="sec v-studio" id="about-workshop"><div class="wrap" style="max-width:820px"><p class="lead">{e(PAINTING_ANSWER)}</p></div></section>
+<section class="sec v-studio" id="art-jamming"><div class="wrap" style="max-width:820px"><h2>{e(PAINTING_JAM_HEADING)}</h2><p class="lead">{e(PAINTING_JAM)}</p></div></section>
 <section class="sec v-studio"><div class="wrap">
   <div class="sec-head"><span class="eyebrow">Formats</span><h2>Choose a <em>painting</em></h2>
   <p>Each format has its own page. The dates above are the next ones across all four.</p></div>
