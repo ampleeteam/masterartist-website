@@ -762,7 +762,7 @@ def PriceTable(voice):
             rows.append(f'<tr><td><a href="/classes/{p["id"]}/">{e(p["name"])}</a></td><td class="muted">{e(extra)}</td><td class="num">{price}</td></tr>')
         t = CL['trial']
         note = f'<p class="price-note">The {rm(t["price"])} trial is for weekly art classes, {e(t["note"])}. Siblings {int(CL["discounts"]["sibling"] * 100)}% off.</p>'
-        return f'<div class="v-academy"><table class="price-table"><caption>Academy · weekly classes</caption><thead><tr><th>Programme</th><th>Details</th><th>Price</th></tr></thead><tbody>{"".join(rows)}</tbody></table>{note}</div>'
+        return f'<div class="v-academy"><table class="price-table"><caption>Classes · weekly</caption><thead><tr><th>Programme</th><th>Details</th><th>Price</th></tr></thead><tbody>{"".join(rows)}</tbody></table>{note}</div>'
     rows = []
     for f in WS['formats']:
         if f.get('type') in ('class', 'course') or f.get('status') == 'paused':
@@ -773,6 +773,13 @@ def PriceTable(voice):
             price = (rm(f['price']) + (f" {f['price_unit']}" if f.get('price_unit') else '')) if f.get('price') else 'Ask us on WhatsApp'
             extra = ' · '.join(x for x in [f"pair {rm(f['pair_price'])}" if f.get('pair_price') else '',
                                             f"{f['duration_min'] // 60}h{f['duration_min'] % 60:02d}".replace('h00', 'h')] if x)
+            facts = dated_price_facts(f['id'])
+            if facts:
+                # A format with listed dates shows what those dates show (check_prices_match_sessions).
+                mins = facts['mins']
+                price = from_rm(facts['prices']) or 'Ask us on WhatsApp'
+                extra = ' · '.join(x for x in [f"pair {from_rm(facts['pairs'])}" if facts['pairs'] else '',
+                                                '–'.join(short_minutes(n) for n in dict.fromkeys((mins[0], mins[-1])))] if x)
         rows.append(f'<tr><td><a href="/workshops/{f["id"]}/">{e(f["name"])}</a></td><td class="muted">{e(extra)}</td><td class="num">{e(price)}</td></tr>')
     pw = WS['policies']['pricing_window']
     until = dt.date.fromisoformat(pw['until'])
@@ -1296,6 +1303,61 @@ def listed_length(fmt, sessions):
     return f"{lo.rsplit(' ', 1)[0]} to {hi}" if lo.split(' ')[-1] == hi.split(' ')[-1] else f"{lo} to {hi}"
 
 
+def dated_price_facts(fid):
+    """Prices and lengths of a format as its listed dates show them, or None with no listed dates.
+
+    Read from the dated sessions (workshops.json, the same data as assets/sessions.json), so
+    /prices/ and /groups/ follow the date pages after a rebuild. Two kinds of date are left out:
+    - a date still marked confirm: not on sale yet (no price, "Ask us on WhatsApp" on its page).
+      Candle Making 20 Dec waits on its price (A-065), so the Candle lines keep the format's numbers.
+    - a date whose own discipline is not the format's: a different activity kept on this format's
+      id and URL (Beary Christmas Tree, 16 Dec 3pm, is a pipe cleaner craft filed on Acrylic Canvas
+      since #109; the public-sessions feed types it pipe-cleaner-craft).
+    """
+    own = FORMATS[fid].get('discipline')
+    sessions = [s for s in by_format(fid) if not s.get('confirm')
+                and (not s.get('discipline') or not own or s['discipline'] == own)]
+    if not sessions:
+        return None
+    priced = [listed(s) for s in sessions if listed(s).get('price')]
+    return {
+        'sessions': sessions,
+        'prices': sorted({p for s in priced for p in (s['price'], s.get('early_price')) if p}),
+        'pairs': sorted({p for s in priced for p in (s.get('pair_price'), s.get('early_pair_price')) if p}),
+        'mins': sorted({session_minutes(s) for s in sessions}),
+    }
+
+
+def from_rm(amounts):
+    """'RM120' for one amount, 'from RM85' for several (the lowest), '' for none."""
+    if not amounts:
+        return ''
+    return rm(amounts[0]) if len(amounts) == 1 else f"from {rm(amounts[0])}"
+
+
+def short_minutes(mins):
+    """120 -> '2h', 90 -> '1h30': the /prices/ table style."""
+    h, m = divmod(mins, 60)
+    return f"{h}h{m:02d}" if m else f"{h}h"
+
+
+def check_prices_match_sessions(label, html_text, pattern, fids):
+    """Fail the build when a workshop line on /prices/ or /groups/ names a price its dated
+    sessions do not show. Every RM amount in the line must be a listed date's price or pair
+    price, the lowest price must be there, and a format whose dates have no price names none."""
+    for fid in fids:
+        facts = dated_price_facts(fid)
+        if not facts:
+            continue
+        m = re.search(pattern.format(fid=re.escape(fid)), html_text, re.S)
+        if not m:
+            raise SystemExit(f'{label}: no line for {fid}')
+        shown = {int(x.replace(',', '')) for x in re.findall(r'RM([\d,]+)', m.group(0))}
+        allowed = set(facts['prices']) | set(facts['pairs'])
+        if shown - allowed or (facts['prices'] and facts['prices'][0] not in shown) or (not facts['prices'] and shown):
+            raise SystemExit(f'{label}: {fid} shows {sorted(shown)}, dated sessions show {sorted(allowed) or "no price"}')
+
+
 def listed_cap(fmt, sessions):
     """Cap named beside the dates on a format page.
 
@@ -1736,24 +1798,16 @@ def bake_lab_live_prices():
     Read from the dated sessions (workshops.json, the same data as assets/sessions.json),
     never from the format's fixed numbers, so copy follows the live dates.
     """
-    amounts = set()
-    for s in by_format('bake-lab'):
-        shown = listed(s)
-        if shown.get('confirm') or not shown.get('price'):
-            continue
-        amounts.add(shown['price'])
-        if shown.get('early_price'):
-            amounts.add(shown['early_price'])
-    return sorted(amounts)
+    # Same source as /prices/ and /groups/ (dated_price_facts), so every page agrees.
+    facts = dated_price_facts('bake-lab')
+    return facts['prices'] if facts else []
 
 
 def bake_lab_price_text():
     """'RM120 a person' when every listed date shares one price, 'from RMx a person' when
-    they differ, '' when no date shows a price. No pair price: it differs between dates."""
-    amounts = bake_lab_live_prices()
-    if not amounts:
-        return ''
-    return (rm(amounts[0]) if len(amounts) == 1 else f"from {rm(amounts[0])}") + ' a person'
+    they differ, '' when no date shows a price. The Bake Lab meta and FAQs leave the pair price out."""
+    price = from_rm(bake_lab_live_prices())
+    return f"{price} a person" if price else ''
 
 
 def count_words(text):
@@ -1774,14 +1828,14 @@ def format_answer_copy(f):
             "Paint one brush-on acrylic canvas, 30x40cm, from a guided theme in Desa Sri Hartamas, "
             "the easiest format for a first visit. Beginners are welcome, and a teacher takes you through it step by step. "
             "A drink and all materials are included, and you take your canvas home the same day. "
-            "Each date lists its early bird and regular price."
+            "Each date lists its price, and a 2-person price where offered."
         )
     if f['id'] == 'textured-canvas':
         return (
             "Build one canvas with texture paste or thick impasto paint and palette knives, from a guided theme, in Desa Sri Hartamas. "
             "It is beginner-friendly, and a teacher takes you through it step by step. "
             "A drink and all materials are included, and you take your canvas home the same day. "
-            "Each date lists its early bird and regular price."
+            "Each date lists its price, and a 2-person price where offered."
         )
     if f['id'] == 'candle-making':
         return (
@@ -1817,12 +1871,12 @@ def format_faqs(f, sessions):
             "A drink and all materials are included, and you take your piece home the same day. "
             "Here that is one brush-on acrylic canvas, 30x40cm, from a guided theme. "
             "You can add a meal at Savor downstairs, from RM25, chosen from the menu. "
-            "Each date lists its early bird and regular price."
+            "Each date lists its price, and a 2-person price where offered."
         )
         book = (
             f"Message us on WhatsApp to book a seat. Seats are prepaid and non-refundable. "
             f"We confirm your booking on WhatsApp and send payment details there. "
-            f"Pick a date from the list on this page. Each date lists its early bird and regular price. "
+            f"Pick a date from the list on this page. Each date lists its price, and a 2-person price where offered. "
             f"Seats are limited to {cap} a session, and each session needs at least {POL['minimum_to_run']} people to run."
         )
     elif f['id'] == 'textured-canvas':
@@ -1836,12 +1890,12 @@ def format_faqs(f, sessions):
             "A drink and all materials are included, and you take your piece home the same day. "
             "Here that is one canvas built up with texture paste or thick impasto paint and palette knives. "
             "You can add a meal at Savor downstairs, from RM25, chosen from the menu. "
-            "Each date lists its early bird and regular price."
+            "Each date lists its price, and a 2-person price where offered."
         )
         book = (
             f"Message us on WhatsApp to book a seat. Seats are prepaid and non-refundable. "
             f"We confirm your booking on WhatsApp and send payment details there. "
-            f"Pick a date from the list on this page. Each date lists its early bird and regular price. "
+            f"Pick a date from the list on this page. Each date lists its price, and a 2-person price where offered. "
             f"Seats are limited to {cap} a session, and each session needs at least {POL['minimum_to_run']} people to run."
         )
     elif f['id'] == 'candle-making':
@@ -2298,7 +2352,7 @@ def christmas_faqs(rows):
     if bake:
         spans.append(f'Bake Lab dates from {rm(min(bake))} to {rm(max(bake))}')
     if spans:
-        cost.append(', and '.join(spans) + (', with early bird prices where the poster gives one.' if any(s.get('early_price') for s in rows) else '.'))
+        cost.append(', and '.join(spans) + '.')
     if any(amount(s) is None for s in rows):
         cost.append('A few dates still say "Ask us on WhatsApp" until the price is set.')
 
@@ -2360,7 +2414,7 @@ def build_christmas_hub():
     if rows:
         lineup = (f'<table class="price-table" aria-label="Christmas workshop dates"><thead><tr><th>Date and workshop</th><th>Length</th><th>Price</th></tr></thead>'
                   f'<tbody>{trs}</tbody></table>'
-                  f'<p class="price-note">Prices are per person in MYR and include {e(POL["included"])}. Early bird prices show both amounts until they end. Each date opens its own page, where you book your seat.</p>')
+                  f'<p class="price-note">Prices are per person in MYR and include {e(POL["included"])}. Each date shows its price, and a 2-person price where offered. Each date opens its own page, where you book your seat.</p>')
     else:
         lineup = f'<div class="empty">The Christmas dates have finished. See the <a href="/workshops/">workshops page</a> for what is next.</div>'
 
@@ -2907,9 +2961,9 @@ def build_groups():
             raise SystemExit(f'workshop facts drifted for {fid}')
     if FORMATS['bake-lab'].get('price_specialty') != 85 or FORMATS['bake-lab'].get('cap_specialty') != 20:
         raise SystemExit('bake lab specialty facts drifted')
-    # Bake Lab follows its listed dates, not fixed numbers: the price shown here is the dated
-    # sessions' price (one price, or 'from' the lowest), with no pair price because it differs
-    # between dates. The cap line stays the format's, so no listed date may seat more.
+    # Bake Lab follows its listed dates, not fixed numbers: its line below uses dated_price_facts
+    # like every other format and is checked by check_prices_match_sessions. The cap line stays
+    # the format's, so no listed date may seat more.
     bake_fmt = FORMATS['bake-lab']
     if bake_fmt.get('status') == 'paused':
         raise SystemExit('workshop facts drifted for bake-lab')
@@ -2919,14 +2973,20 @@ def build_groups():
     def activity_line(fid, name_room):
         f = FORMATS[fid]
         bits = [f'{rm(f["price"])} a person', f'pair {rm(f["pair_price"])}']
-        if fid == 'bake-lab':
-            bits = [bake_lab_price_text() or 'Each date shows its price']
         cap = f'Up to {f["cap"]} seats'
         if f.get('cap_specialty'):
             cap += f' ({f["cap_specialty"]} for a specialty bake)'
-        where = f' {e(length(f))} in the {e(f["room"])}.' if name_room else f' {e(length(f))}.'
+        how_long = length(f)
+        facts = dated_price_facts(fid)
+        if facts:
+            # Price and length from the listed dates (check_prices_match_sessions), Bake Lab included.
+            bits = ([f"{from_rm(facts['prices'])} a person"] + ([f"pair {from_rm(facts['pairs'])}"] if facts['pairs'] else [])
+                    if facts['prices'] else ['Ask us on WhatsApp for the price'])
+            bits[0] = bits[0][0].upper() + bits[0][1:]
+            how_long = listed_length(f, facts['sessions'])
+        where = f' {e(how_long)} in the {e(f["room"])}.' if name_room else f' {e(how_long)}.'
         if fid == 'bake-lab':
-            # Bake Lab dates differ in length (the cupcake date is 1.5 hours), so the usual length is approximate.
+            # Bake Lab dates differ in length (the cupcake date is 1.5 hours), so give the usual length as approximate.
             where = f' About {e(length(f))} in the {e(f["room"])}; each date shows its exact time.'
         return (f'<li><a href="/workshops/{fid}/">{e(f["name"])}</a>. {e(f["summary"])} '
                 f'{e(", ".join(bits))}. {cap}.{where}</li>')
@@ -2935,6 +2995,8 @@ def build_groups():
     team_ids = ['acrylic-canvas', 'textured-canvas', 'glow-canvas', 'watercolour-botanicals', 'bake-lab']
     activities = ''.join(activity_line(fid, True) for fid in team_ids)
     public_only = ''.join(activity_line(fid, fid != 'candle-making') for fid in ('candle-making', 'crochet-bag'))
+    check_prices_match_sessions('/groups/', activities + public_only, r'<li><a href="/workshops/{fid}/">.*?</li>',
+                                team_ids + ['candle-making', 'crochet-bag'])
     group_faqs = [
         ('What team building activities do you run in KL?',
          'Team days in KL are art, baking, or a mix of the two. Art is a painting workshop. Baking is Bake Lab. Public workshops also include candle making and chunky crochet, booked as a single seat, not as a team-day stream. A drink and all materials are included, and you take the piece home the same day.'),
@@ -3073,11 +3135,11 @@ def build_prices():
     rows = ''.join(f'<tr><td>{cell(n, u)}</td><td class="muted">{e(x)}</td><td class="num">{p_}</td></tr>' for n, x, p_, u in extra_rows)
     more_table = f'<table class="price-table" style="margin-top:24px"><caption>Classes, add-ons and groups</caption><thead><tr><th>Item</th><th>Details</th><th>Price</th></tr></thead><tbody>{rows}</tbody></table>'
     body = hero_band('Prices', 'Every price, <em>in one place</em>',
-                     'Weekly classes at Master Artist Academy, and workshops at Master Artist Studio Sessions. Materials are always included.',
+                     'Weekly classes and one-off workshops at Master Artist, in Desa Sri Hartamas. Materials are always included.',
                      '<a class="btn" href="#academy">Classes</a><a class="btn ghost" href="#studio">Workshops</a>',
                      crumbs(('/', 'Home'), (None, 'Prices')), img=('golden-shores-workshop-4.jpg', 'A finished canvas held up at the end of a workshop'))
     body += f'''<section class="sec v-academy" id="academy"><div class="wrap">
-  <div class="sec-head"><span class="eyebrow">{e(SITE['labels']['academy'])}</span><h2>Weekly <em>classes</em></h2><p>Monthly fees for weekly art, photo, video and baking. Music and voice lessons are one to one, at {hour_band(next(p for p in PROGS if p['id'] == 'voice'))} per hour. Enquire to arrange a time.</p></div>
+  <div class="sec-head"><span class="eyebrow">Master Artist classes</span><h2>Weekly <em>classes</em></h2><p>Monthly fees for weekly art, photo, video and baking. Music and voice lessons are one to one, at {hour_band(next(p for p in PROGS if p['id'] == 'voice'))} per hour. Enquire to arrange a time.</p></div>
   {strip(('art-photo-1.jpg', 'Young students holding up their paintings'), ('vocal-teaching-1.jpg', 'A one-to-one singing lesson'), ('painting-4.jpg', 'A teacher helping students paint'))}
   {PriceTable('academy')}{aca_notes}{camp_table}
   <p style="margin-top:24px"><a class="btn" href="/trial/">Book a {rm(TRIAL['price'])} trial</a></p>
@@ -3088,6 +3150,7 @@ def build_prices():
   {PriceTable('studio')}{more_table}
   <p style="margin-top:24px"><a class="btn" href="/workshops/">See all workshops</a></p>
 </div></section>'''
+    check_prices_match_sessions('/prices/', body, r'<tr><td><a href="/workshops/{fid}/">.*?</tr>', [f['id'] for f in WS['formats']])
     page('/prices/', 'Prices · art, voice and baking classes and workshops · Master Artist KL',
          'Monthly class fees, workshop prices, holiday camps and team day packages at Master Artist in Desa Sri Hartamas, KL.',
          body, voice='both', active='/prices/', data_attrs=' data-page="prices"')
