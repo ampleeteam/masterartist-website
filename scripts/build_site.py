@@ -2224,9 +2224,11 @@ def build_this_sunday():
          body, voice='studio', active='/workshops/', data_attrs=' data-page="this-sunday"', wa={'msg': f"Hi, I'd like to book a session this Sunday, {title_day}. Source: {{source}}.", 'fmt': 'this-sunday'})
 
 
-CHRISTMAS_TITLE = 'Christmas Workshops in KL 2026 · Master Artist'
-CHRISTMAS_DESC = ('Christmas workshops in KL 2026: paint a festive canvas or bake and decorate a Christmas treat '
-                  'in Desa Sri Hartamas. Beginners welcome, take it home.')
+CHRISTMAS_TITLE = 'Christmas Workshops KL 2026: Kids, Craft & Baking'
+CHRISTMAS_DESC = ('Christmas workshops in KL 2026: festive craft, canvas painting and Bake Lab baking in Desa Sri Hartamas. '
+                  'Kids welcome at Bake Lab. Materials included.')
+CHRISTMAS_KIDS_H2 = 'Kids Christmas workshops in KL'
+CHRISTMAS_KIDS_FAQ_Q = 'Are there Christmas craft workshops for kids in KL?'
 CHRISTMAS_H1 = 'Christmas workshops in KL, December 2026'
 
 
@@ -2300,6 +2302,103 @@ def christmas_faqs(rows):
     ]
 
 
+def words(text):
+    return len(re.findall(r"[A-Za-z0-9’']+", text))
+
+
+def christmas_kid_rows(rows):
+    """(all-ages dates, craft dates) from the festive list. Bake Lab and candle making are open to all ages;
+    a craft date (not wood slices) is listed with a note to check the child's age with us first."""
+    open_all = [s for s in rows if s['format'] in ('bake-lab', 'candle-making')]
+    craft = [s for s in rows if s.get('discipline') == 'craft' and s['format'] not in ('wood-slices', 'candle-making')]
+    return open_all, craft
+
+
+def christmas_kid_theme(s):
+    if s['format'] == 'candle-making':
+        return 'Candle Making'
+    theme = (s.get('theme') or s['name']).strip()
+    return theme[:-len(' Workshop')] if theme.endswith(' Workshop') else theme
+
+
+def christmas_kids_answer(rows):
+    """40–60 word answer under the 'Kids Christmas workshops in KL' heading, built from the dates still listed.
+
+    Returns HTML; the plain wording is html-unescaped tag-stripped text. Past dates drop off with the list."""
+    open_all, craft = christmas_kid_rows(rows)
+    links = ('<a href="/workshops/kids/">kids workshops</a>', '<a href="/birthdays/">kids birthday parties</a>')
+    if not open_all and not craft:
+        return ('The festive dates for children have finished for this year. <a href="/birthdays/">Kids birthday parties</a> '
+                'run all year, from ages 5 to 12, with a teacher, an assistant and all materials. '
+                f'See {links[0]} for the next one-off dates, or WhatsApp us and we will tell you what is next.')
+
+    def by_day(items, with_theme=True):
+        days = {}
+        for s in items:
+            days.setdefault(s['date'], []).append(s)
+        out = []
+        for d, ss in sorted(days.items()):
+            names = [christmas_kid_theme(s) for s in sorted(ss, key=lambda s: s['time'])]
+            label = ' and '.join(names) if with_theme else ''
+            out.append((label + ' on ' if label else '') + day_date(d))
+        return out
+
+    def join(parts):
+        return parts[0] if len(parts) == 1 else ', '.join(parts[:-1]) + ' and ' + parts[-1]
+
+    def build(with_theme, dates=True, long_close=True):
+        bits = []
+        if open_all:
+            bits.append('Bake Lab and candle making dates are open to all ages'
+                        + (': ' + join(by_day(open_all, with_theme)) + '.' if dates else ', and each one is in the list above.'))
+        for s in craft:
+            bits.append(f"The {e(christmas_kid_theme(s))} {e(s['name'].lower())} is on {day_date(s['date'])} at {fmt_time(s['time'])}.")
+        bits.append('Bringing a child? WhatsApp us their age first.')
+        if long_close:
+            bits.append(f'Planning a party? See {links[1]}, or {links[0]} for more one-off dates.')
+        else:
+            bits.append(f'Planning a party? See {links[1]} and {links[0]}.')
+        return ' '.join(bits)
+
+    options = [build(True), build(True, long_close=False), build(False), build(False, long_close=False),
+               build(False, dates=False), build(False, dates=False, long_close=False)]
+    for text in options:
+        if 40 <= words(faq_visible_text(text)) <= 60:
+            return text
+    text = min(options, key=lambda t: abs(words(faq_visible_text(t)) - 50))
+    if words(faq_visible_text(text)) < 40:
+        text = text.replace('Bringing a child?', 'All materials are included, and they take their work home the same day. Bringing a child?')
+    return text
+
+
+def christmas_kids_faq(rows):
+    """'Are there Christmas craft workshops for kids in KL?', from the dates still listed (40–60 words)."""
+    open_all, craft = christmas_kid_rows(rows)
+    if craft:
+        s = craft[0]
+        s_l = listed(s)
+        price = '' if s_l.get('confirm') or not s_l.get('price') else f", {rm(charge_price(s_l))} a person"
+        pair = charge_pair_price(s_l)
+        if price and pair:
+            price += f' or {rm(pair)} for 2'
+        a = (f"There is one festive craft date: the {christmas_kid_theme(s)} {s['name'].lower()} on {day_date(s['date'])}, "
+             f"{fmt_time(s['time'])} to {fmt_time(s['end'])}{price}. It is not a kids-only session, so WhatsApp us your child's age first "
+             "and we will tell you if it suits them.")
+        if open_all:
+            a += ' Bake Lab dates are open to all ages.'
+        else:
+            a += ' Kids birthday parties run all year.'
+        if words(a) < 40:
+            a += ' Everything they make goes home the same day.'
+        return (CHRISTMAS_KIDS_FAQ_Q, a)
+    a = ('There is no kids craft date left on the Christmas list this year. '
+         + ('Bake Lab and candle making dates are open to all ages. '
+            if open_all else '')
+         + 'Kids birthday parties run all year for ages 5 to 12, with painting, air-dry clay or baking. '
+         'WhatsApp us and we will tell you the next date for children.')
+    return (CHRISTMAS_KIDS_FAQ_Q, a)
+
+
 def build_christmas_hub():
     """/christmas-workshops-kl/: the festive December dates, linked to their session pages."""
     rows = christmas_sessions()
@@ -2314,7 +2413,9 @@ def build_christmas_hub():
     pk = {p['name']: p for p in WS['groups']['packages']}
     art, bake, mixed, dinner = (pk['Art team day'], pk['Baking team day'],
                                 next(p for n, p in pk.items() if n.startswith('Mixed team day')), pk['Team dinner + evening workshop'])
-    faqs = christmas_faqs(rows) + [CHANGE_FAQ]
+    base = christmas_faqs(rows)
+    faqs = base[:2] + [christmas_kids_faq(rows)] + base[2:] + [CHANGE_FAQ]
+    kids_answer = christmas_kids_answer(rows)
 
     trs = ''.join(
         f'<tr><td><b>{e(day_date(s["date"]))} · {e(fmt_range(s["time"] + "-" + s["end"]))}</b><br>'
@@ -2337,6 +2438,9 @@ def build_christmas_hub():
     body += f'''<section class="sec v-studio" id="dates"><div class="wrap">
   <div class="sec-head"><span class="eyebrow">The lineup</span><h2>Christmas dates, <em>December 2026</em></h2><p>Pick a date, open it, and book your seat. Every theme is taught step by step.</p></div>
   {lineup}
+</div></section>
+<section class="sec v-studio" id="kids-christmas"><div class="wrap" style="max-width:820px"><div class="sec-head"><h2>{e(CHRISTMAS_KIDS_H2)}</h2></div>
+  <div class="prose"><p class="lead">{kids_answer}</p></div>
 </div></section>
 <section class="sec alt v-studio"><div class="wrap"><div class="cta-card"><div><h2>Give a <em>gift voucher</em></h2><p>A {vouchers} voucher, or a seat at a workshop they choose. We confirm on WhatsApp and send you the voucher to pass on.</p></div>
   <div class="hero-cta"><a class="btn" href="/gift-vouchers/">Gift vouchers</a></div></div></div></section>
