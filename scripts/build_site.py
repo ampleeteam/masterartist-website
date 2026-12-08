@@ -3505,7 +3505,8 @@ def build_404():
 
 # --- Redirects and sitemap ------------------------------------------------------------
 # Each entry is (target, unique title). Titles must stay unique so the stubs do
-# not share "Moved · Master Artist" (Semrush duplicate-title errors).
+# not share "Moved · Master Artist" (Semrush duplicate-title errors). Dated session
+# stubs get "Moved: <format>, <date> · Master Artist" from session_stub_title().
 #
 # art, gallery, media, music, orchestra, pricing and visit have no directory of
 # the same name, so the stub only serves the .html URL.
@@ -3516,18 +3517,27 @@ def build_404():
 # here so the old .html bookmarks stop 404ing. terms.html is left out: it was
 # not in the 26 Nov Semrush 4xx list. Do not add these four to the sitemap.
 REDIRECTS = {
-    'about.html': ('/about/', 'About the studio has moved · Master Artist'),
-    'art.html': ('/classes/', 'Art classes have moved · Master Artist'),
-    'blog.html': ('/blog/', 'The blog has moved · Master Artist'),
-    'gallery.html': ('/showcase/', 'The gallery has moved · Master Artist'),
-    'media.html': ('/classes/teen-photo-video/', 'Teen photo and video classes have moved · Master Artist'),
-    'music.html': ('/classes/voice/', 'Music lessons have moved · Master Artist'),
-    'orchestra.html': ('/classes/voice/', 'Orchestra pages have moved · Master Artist'),
-    'pricing.html': ('/prices/', 'Pricing has moved · Master Artist'),
-    'privacy.html': ('/privacy/', 'The privacy notice has moved · Master Artist'),
-    'visit.html': ('/about/#visit', 'Visit details have moved · Master Artist'),
-    'workshops.html': ('/workshops/', 'Workshops have moved · Master Artist'),
+    'about.html': ('/about/', 'Moved: About the studio · Master Artist'),
+    'art.html': ('/classes/', 'Moved: Classes (old Art page) · Master Artist'),
+    'blog.html': ('/blog/', 'Moved: Blog · Master Artist'),
+    'gallery.html': ('/showcase/', 'Moved: Showcase (old Gallery page) · Master Artist'),
+    'media.html': ('/classes/teen-photo-video/', 'Moved: Teen photo and video classes (old Media page) · Master Artist'),
+    'music.html': ('/classes/voice/', 'Moved: Voice classes (old Music page) · Master Artist'),
+    'orchestra.html': ('/classes/voice/', 'Moved: Voice classes (old Orchestra page) · Master Artist'),
+    'pricing.html': ('/prices/', 'Moved: Prices (old Pricing page) · Master Artist'),
+    'privacy.html': ('/privacy/', 'Moved: Privacy notice · Master Artist'),
+    'visit.html': ('/about/#visit', 'Moved: Visit details on the About page · Master Artist'),
+    'workshops.html': ('/workshops/', 'Moved: Workshops · Master Artist'),
 }
+
+
+def session_stub_title(rel):
+    """Unique title for a dated session stub, from its path workshops/<format>/<yyyy-mm-dd>/index.html."""
+    parts = pathlib.Path(rel).parts
+    fmt, day = parts[1], dt.date.fromisoformat(parts[2])
+    names = {f['id']: f['name'] for f in WS['formats'] if f.get('id') and f.get('name')}
+    name = names.get(fmt) or fmt.replace('-', ' ').title()
+    return f'Moved: {name}, {day.day} {day.strftime("%b %Y")} · Master Artist'
 
 
 def redirect_stub(new, title='Moved · Master Artist'):
@@ -3544,8 +3554,8 @@ def redirect_stub(new, title='Moved · Master Artist'):
     No page in this repo links to that www index URL.
 
     The stub is what Pages will do: noindex, a canonical on the clean URL, an
-    immediate location.replace that keeps the query string, and a meta refresh
-    for browsers with JavaScript off. Each legacy stub gets its own title.
+    immediate location.replace that keeps the query string, a meta refresh
+    (0 seconds) for browsers with JavaScript off, and a visible link. Each legacy stub gets its own title.
     """
     url = SITE['url'] + new
     path = new.split('#')[0]
@@ -3553,11 +3563,11 @@ def redirect_stub(new, title='Moved · Master Artist'):
     title = e(title)
     return f'''<!DOCTYPE html>
 <html lang="en-MY"><head><meta charset="utf-8"><title>{title}</title>
-<link rel="canonical" href="{url}"><meta name="robots" content="noindex">
+<link rel="canonical" href="{url}"><meta name="robots" content="noindex,follow">
 <script>location.replace({json.dumps(path)} + location.search + ({hash_expr}));</script>
 <meta http-equiv="refresh" content="0; url={new}">
 {RYZE_PIXEL}
-</head><body><p>This page has moved to <a href="{new}">{url}</a>.</p></body></html>
+</head><body><p>This page has moved. Go to <a href="{new}">{url}</a>.</p></body></html>
 '''
 
 
@@ -3669,7 +3679,7 @@ def build_past_session_redirects(previously=None):
             continue
         dest = ROOT / 'workshops' / row['format'] / row['date']
         dest.mkdir(parents=True, exist_ok=True)
-        (dest / 'index.html').write_text(redirect_stub(session_redirect_target(row['format'])))
+        (dest / 'index.html').write_text(redirect_stub(session_redirect_target(row['format']), session_stub_title(rel)))
         n += 1
     print(f'{n} past-session redirects')
     return n
@@ -3683,11 +3693,19 @@ def build_redirects():
     for old, new in PAST_SESSION_REDIRECTS.items():
         dest = ROOT / old
         dest.parent.mkdir(parents=True, exist_ok=True)
-        dest.write_text(redirect_stub(new))
+        dest.write_text(redirect_stub(new, session_stub_title(old)))
 
 
 
 GENERATED = []   # (path, priority, changefreq) recorded by page()
+
+
+def is_redirect_stub(url_path):
+    """True when the file served at this URL is a meta-refresh stub. Stubs never go in the sitemap."""
+    f = ROOT / url_path.lstrip('/')
+    if url_path.endswith('/') or f.is_dir():
+        f = f / 'index.html'
+    return f.is_file() and 'http-equiv="refresh"' in f.read_text(errors='ignore')[:1500]
 
 
 def build_sitemap():
@@ -3697,7 +3715,7 @@ def build_sitemap():
     today = TODAY.isoformat()
     rows = []
     for p_, prio, freq in GENERATED:
-        if past_session(p_):
+        if past_session(p_) or is_redirect_stub(p_):
             continue
         rows.append(f'\n  <url>\n    <loc>{SITE["url"]}{p_}</loc>\n    <lastmod>{today}</lastmod>\n    <changefreq>{freq}</changefreq>\n    <priority>{prio}</priority>\n  </url>')
     path.write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
