@@ -138,48 +138,52 @@ def main():
             except json.JSONDecodeError as exc:
                 errors.append(f'{path.name} invalid JSON-LD: {exc}')
 
-    # Course JSON-LD on the 7 class pages: offers live on the CourseInstance, with courseMode, url and availability.
-    course_pages = {
-        'kids-art-younger': ('Offer', 320, None),
-        'kids-art-older': ('Offer', 320, None),
-        'adult-art': ('Offer', 320, None),
-        'teen-photo-video': ('Offer', 300, None),
-        'photo-video-adult': ('Offer', 400, None),
-        'baking-course': ('Offer', 450, None),
-        'voice': ('AggregateOffer', 80, 100),
+    # Course JSON-LD on the 7 class pages: offers on the Course (MYR), a CourseInstance with courseMode Onsite,
+    # and a plain ListItem (position and url) per class on /classes/. Prices are the ones the page shows.
+    course_prices = {
+        'kids-art-younger': [320],
+        'kids-art-older': [320],
+        'adult-art': [320],
+        'teen-photo-video': [300],
+        'photo-video-adult': [400],
+        'baking-course': [450],
+        'voice': [80, 100],
     }
-    for slug, (offer_type, price, high) in course_pages.items():
+    for slug, prices in course_prices.items():
         rel = f'classes/{slug}/index.html'
         html = (ROOT / rel).read_text()
-        blocks = []
-        for raw in re.findall(r'<script type="application/ld\+json">(.*?)</script>', html, re.S):
-            blocks.append(json.loads(raw))
-        course = next((b for b in blocks if b.get('@type') == 'Course'), None)
-        if not course:
-            errors.append(f'{rel} missing Course JSON-LD')
+        blocks = [json.loads(raw) for raw in re.findall(r'<script type="application/ld\+json">(.*?)</script>', html, re.S)]
+        courses = [b for b in blocks if b.get('@type') == 'Course']
+        if len(courses) != 1:
+            errors.append(f'{rel} should have exactly one Course JSON-LD block, found {len(courses)}')
             continue
-        if 'offers' in course:
-            errors.append(f'{rel} Course still has offers; they belong on hasCourseInstance')
+        course = courses[0]
+        offers = course.get('offers')
+        offers = offers if isinstance(offers, list) else [offers] if offers else []
+        if not offers:
+            errors.append(f'{rel} Course missing offers')
+        for offer in offers:
+            if offer.get('@type') != 'Offer' or offer.get('priceCurrency') != 'MYR' or not offer.get('category'):
+                errors.append(f'{rel} offers should be an Offer with category and priceCurrency MYR: {offer}')
+        if sorted(o.get('price') for o in offers) != prices:
+            errors.append(f'{rel} offer prices {[o.get("price") for o in offers]}, expected {prices}')
         instance = course.get('hasCourseInstance') or {}
         if instance.get('@type') != 'CourseInstance':
             errors.append(f'{rel} missing hasCourseInstance CourseInstance')
-        if instance.get('courseMode') != 'onsite':
-            errors.append(f'{rel} CourseInstance missing courseMode onsite')
-        offer = instance.get('offers') or {}
-        page_url = f'{SITE}/classes/{slug}/'
-        if offer.get('@type') != offer_type:
-            errors.append(f'{rel} offers type {offer.get("@type")!r}, expected {offer_type}')
-        if offer.get('url') != page_url:
-            errors.append(f'{rel} offers url {offer.get("url")!r}, expected {page_url}')
-        if offer.get('availability') != 'https://schema.org/InStock':
-            errors.append(f'{rel} offers missing availability InStock')
-        if offer.get('priceCurrency') != 'MYR':
-            errors.append(f'{rel} offers missing priceCurrency MYR')
-        if offer_type == 'AggregateOffer':
-            if offer.get('lowPrice') != price or offer.get('highPrice') != high:
-                errors.append(f'{rel} AggregateOffer prices {offer.get("lowPrice")}/{offer.get("highPrice")}, expected {price}/{high}')
-        elif offer.get('price') != price:
-            errors.append(f'{rel} Offer price {offer.get("price")}, expected {price}')
+        if instance.get('courseMode') != 'Onsite':
+            errors.append(f'{rel} CourseInstance courseMode should be Onsite')
+        if 'offers' in instance:
+            errors.append(f'{rel} offers should sit on the Course, not the CourseInstance')
+        provider = course.get('provider') or {}
+        if provider.get('name') != 'Master Artist' or provider.get('url') != SITE:
+            errors.append(f'{rel} provider should be Master Artist, {SITE}')
+        if 'aggregateRating' in course or 'review' in course:
+            errors.append(f'{rel} Course must not carry ratings or reviews')
+    index_blocks = [json.loads(raw) for raw in re.findall(r'<script type="application/ld\+json">(.*?)</script>', (ROOT / 'classes/index.html').read_text(), re.S)]
+    for block in (b for b in index_blocks if b.get('@type') == 'ItemList'):
+        for item in block['itemListElement']:
+            if item.get('@type') != 'ListItem' or not item.get('position') or not item.get('url') or 'item' in item:
+                errors.append(f'classes/ ItemList entry should be a plain ListItem with position and url: {item.get("url")}')
 
     # FAQ + BreadcrumbList on the three format pages from the 3 Dec SEO brief.
     format_faq_pages = {
