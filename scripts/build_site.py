@@ -1712,11 +1712,84 @@ WORKSHOP_HUB_FAQS = [
 ]
 
 
+HUB_ANSWER_LINKS = (
+    # (phrase in the answer block, page it links to). Each page exists in the build; the painting page
+    # lists Textured, Acrylic, Watercolour and Glow-in-the-Dark, which also have their own cards on the hub.
+    ('sip and paint', '/workshops/painting/'),
+    ('Bake Lab baking', '/workshops/bake-lab/'),
+    ('candle making', '/workshops/candle-making/'),
+    ('chunky crochet', '/workshops/crochet-bag/'),
+    ('wood slices', '/workshops/wood-slices/'),
+    ('kids workshops', '/workshops/kids/'),
+    ('kids slime', '/workshops/kids-slime/'),
+)
+HUB_ANSWER = ('Master Artist runs workshops in Kuala Lumpur at our studio in Desa Sri Hartamas: sip and paint, Bake Lab baking, '
+              'candle making, chunky crochet, wood slices, kids workshops and kids slime. Beginners are welcome. '
+              'A drink and all materials are included, and you take your piece home. Choose a date below, then book on WhatsApp.')
+
+
+def hub_answer_html():
+    """40-60 word answer to 'What workshops are on in Kuala Lumpur?' with a link to each workshop type page.
+    No prices. Fails the build when the length, a link target or the banned wording is wrong."""
+    words = len(re.findall(r"[A-Za-z0-9\u2019']+", HUB_ANSWER))
+    if not 40 <= words <= 60:
+        raise SystemExit(f'workshops hub answer block is {words} words, wanted 40 to 60')
+    if re.search(r'RM\s?\d', HUB_ANSWER):
+        raise SystemExit('workshops hub answer block must not name a price')
+    low = HUB_ANSWER.lower()
+    for needle in ('plant-based', 'vegan', 'cheaper than', 'hrdc', 'academy', 'book online'):
+        if needle in low:
+            raise SystemExit(f'workshops hub answer block contains {needle}')
+    out = e(HUB_ANSWER)
+    for phrase, href in HUB_ANSWER_LINKS:
+        slug = href.strip('/').split('/')[-1]
+        if slug != 'painting' and slug not in {f['id'] for f in WORKSHOP_FORMATS}:
+            raise SystemExit(f'workshops hub answer links to {href}, which is not a workshop page')
+        if phrase not in out:
+            raise SystemExit(f'workshops hub answer block lost the phrase {phrase!r}')
+        out = out.replace(phrase, f'<a href="{href}">{phrase}</a>', 1)
+    return out
+
+
+def hub_event_sessions():
+    """Dated workshops the /workshops/ hub lists as Events, in date order.
+
+    Built from the same dated sessions as the cards (and as the #119 price lines): dated_price_facts
+    leaves out a date still marked confirm (not on sale, no price) and a date of a different activity kept
+    on the format's id (Beary Christmas Tree on Acrylic Canvas). A date before today in Kuala Lumpur
+    drops off on the next build. A date with no price is left out too, since every Event carries an Offer.
+    """
+    rows = []
+    for f in WORKSHOP_FORMATS:
+        facts = dated_price_facts(f['id'])
+        for s in (facts['sessions'] if facts else []):
+            if past_session(dt.date.fromisoformat(s['date'])) or not session_offers(s, session_url(s)):
+                continue
+            rows.append(s)
+    return sorted(rows, key=lambda s: (s['date'], s['time'], s['format']))
+
+
+def hub_itemlist_ld(rows):
+    """ItemList of Event items for /workshops/. Each Event is the one its date page carries (same name, times,
+    place and Offer; early-bird Offers included), minus the description, which the hub cards do not show,
+    plus the date page's url. Nothing here is typed in: it all comes from the session."""
+    items = []
+    for i, s in enumerate(rows, start=1):
+        url = f"/workshops/{s['format']}/{s['date']}/"   # the date page itself, with no #t fragment, as its own Event markup has
+        ev = event_ld(s, url)
+        ev.pop('@context', None)
+        ev.pop('description', None)
+        ev['url'] = SITE['url'] + url
+        items.append({'@type': 'ListItem', 'position': i, 'item': ev})
+    return {'@context': 'https://schema.org', '@type': 'ItemList', 'name': 'Upcoming workshops at Master Artist, Desa Sri Hartamas, Kuala Lumpur',
+            'itemListOrder': 'https://schema.org/ItemListOrderAscending', 'numberOfItems': len(items), 'itemListElement': items}
+
+
 def build_workshops_index():
     sunday = coming_sunday()
-    title = 'Paint Night & Art Workshops in KL · Master Artist'
-    desc = ('Sip and paint in Desa Sri Hartamas, KL: an evening painting workshop, a drink included, '
-            'and a piece to take home. Candle making, crochet and baking too.')
+    title = 'Workshops in Kuala Lumpur: Sip & Paint, Bake · Master Artist'
+    desc = ('Workshops in Kuala Lumpur, Desa Sri Hartamas: sip and paint nights, baking, candle making and crochet. '
+            'Drink and materials included. See dates and book.')
     if len(title) > 60:
         raise SystemExit(f'workshops hub title is {len(title)} characters: {title}')
     if len(desc) > 155:
@@ -1725,7 +1798,11 @@ def build_workshops_index():
                      workshops_hub_lede(),
                      (f'<a class="btn" href="/this-sunday/">This Sunday</a>' if sunday else '') + '<a class="btn ghost" href="#formats">All workshops</a>',
                      crumbs(('/', 'Home'), (None, 'Workshops')), studio_hero_note(), img=('golden-shores-workshop-1.jpg', 'Adults painting at a Sunday workshop'))
-    body += f'''<section class="sec v-studio"><div class="wrap">
+    body += f'''<section class="sec tight v-studio" id="answer"><div class="wrap" style="max-width:820px"><div class="prose">
+  <h2 style="margin-top:0">What workshops are on in <em>Kuala Lumpur?</em></h2>
+  <p class="lead">{hub_answer_html()}</p>
+</div></div></section>
+<section class="sec v-studio"><div class="wrap">
   <div class="sec-head"><span class="eyebrow">Every date</span><h2>Coming <em>up</em></h2>{christmas_link_line('Christmas workshops in KL')}</div>
   {WeekStrip(PUB) if PUB else EMPTY_WEEK}
 </div></section>
@@ -1737,10 +1814,13 @@ def build_workshops_index():
   <div class="hero-cta"><a class="btn" href="/groups/">Group packages</a></div></div></div></section>
 <section class="sec tight v-studio"><div class="wrap" style="max-width:820px"><div class="sec-head"><h2>Good to <em>know</em></h2></div>{Accordion(policy_items())}</div></section>
 <section class="sec alt v-studio" id="faq"><div class="wrap" style="max-width:820px"><div class="sec-head"><h2>Questions</h2></div>{FaqList(WORKSHOP_HUB_FAQS)}</div></section>'''
+    events = hub_event_sessions()
     schema = ld(faq_ld(WORKSHOP_HUB_FAQS)) + '\n' + ld(breadcrumb_ld([
         ('Home', 'https://masterartist.co/'),
         ('Workshops', 'https://masterartist.co/workshops/'),
     ]))
+    if events:
+        schema += '\n' + ld(hub_itemlist_ld(events))
     page('/workshops/', title, desc,
          body, voice='studio', active='/workshops/', extra_head=schema, data_attrs=' data-page="workshops"', wa={'msg': "Hi, I'd like to book a workshop. What's on this week? Source: {source}.", 'fmt': 'workshops'})
 
