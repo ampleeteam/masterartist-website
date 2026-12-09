@@ -17,6 +17,7 @@ from zoneinfo import ZoneInfo
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SITE_URL = 'https://masterartist.co'
 PAINTING = {'textured-canvas', 'acrylic-canvas', 'watercolour-botanicals', 'glow-canvas'}
+HUB_TITLE = 'Workshops in Kuala Lumpur: Sip & Paint, Baking & Candles'   # approved by David Ng (A-073)
 BANNED = ('plant-based', 'plant based', 'vegan', 'cheaper than', 'hrdc', 'academy', 'book online')
 
 
@@ -54,8 +55,16 @@ def main():
     meta = unescape(re.search(r'<meta name="description" content="(.*?)">', html).group(1))
     if len(title) > 60:
         errors.append(f'title is {len(title)} characters: {title}')
-    if not title.startswith('Workshops in Kuala Lumpur'):
-        errors.append(f'title does not lead with Workshops in Kuala Lumpur: {title}')
+    if title != HUB_TITLE:
+        errors.append(f'title is {title!r}, approved title is {HUB_TITLE!r}')
+    for prop in ('og:title', 'twitter:title'):
+        tag = re.search(rf'<meta (?:property|name)="{prop}" content="(.*?)">', html)
+        if not tag or unescape(tag.group(1)) != HUB_TITLE:
+            errors.append(f'{prop} does not match the title')
+    for prop in ('og:description', 'twitter:description'):
+        tag = re.search(rf'<meta (?:property|name)="{prop}" content="(.*?)">', html)
+        if not tag or unescape(tag.group(1)) != meta:
+            errors.append(f'{prop} does not match the meta description')
     if len(meta) > 155:
         errors.append(f'meta description is {len(meta)} characters')
     for needle in ('Desa Sri Hartamas', 'Drink and materials included'):

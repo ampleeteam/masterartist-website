@@ -1787,7 +1787,7 @@ def hub_itemlist_ld(rows):
 
 def build_workshops_index():
     sunday = coming_sunday()
-    title = 'Workshops in Kuala Lumpur: Sip & Paint, Bake · Master Artist'
+    title = 'Workshops in Kuala Lumpur: Sip & Paint, Baking & Candles'   # no brand suffix, to fit 60 (David Ng, A-073)
     desc = ('Workshops in Kuala Lumpur, Desa Sri Hartamas: sip and paint nights, baking, candle making and crochet. '
             'Drink and materials included. See dates and book.')
     if len(title) > 60:
