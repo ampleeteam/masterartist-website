@@ -1787,14 +1787,13 @@ def hub_event_sessions():
 
 def hub_itemlist_ld(rows):
     """ItemList of Event items for /workshops/. Each Event is the one its date page carries (same name, times,
-    place and Offer; early-bird Offers included), minus the description, which the hub cards do not show,
-    plus the date page's url. Nothing here is typed in: it all comes from the session."""
+    place, description, performer and Offer; early-bird Offers included), plus the date page's url. The
+    description is the date page's own lede, shown on that page. Nothing here is typed in: it all comes from the session."""
     items = []
     for i, s in enumerate(rows, start=1):
         url = f"/workshops/{s['format']}/{s['date']}/"   # the date page itself, with no #t fragment, as its own Event markup has
         ev = event_ld(s, url)
         ev.pop('@context', None)
-        ev.pop('description', None)
         ev['url'] = SITE['url'] + url
         items.append({'@type': 'ListItem', 'position': i, 'item': ev})
     return {'@context': 'https://schema.org', '@type': 'ItemList', 'name': 'Upcoming workshops at Master Artist, Desa Sri Hartamas, Kuala Lumpur',
@@ -2123,28 +2122,57 @@ def bake_lab_seo(f):
     return title, h1, desc
 
 
-def event_ld(s, url):
+def session_performer(s):
+    """Event.performer. A session names no teacher (teachers.json maps teachers to formats, not dates, and the
+    date page says 'Taught by working artists from the Master Artist team'), so the performer is the studio.
+    A session that names its teacher ('teacher' in the seed) gets that Person, but only when the name is on the
+    date page's teacher cards (teachers.json for the format); otherwise the studio stays the performer."""
+    name = (s.get('teacher') or '').strip()
+    if name and name in [t.get('name') for t in teachers_for(s['format'])]:
+        return {'@type': 'Person', 'name': name}
+    return {'@type': 'Organization', 'name': SITE['name'], 'url': SITE['url'] + '/'}
+
+
+def offers_valid_from(offers, s):
+    """Offer.validFrom from the session's real on-sale date ('on_sale', YYYY-MM-DD, in the seed). No date in the
+    data means no validFrom: the build date is not when the seats went on sale. An Offer that already starts
+    on its own day (the regular price after an early bird) keeps that date."""
+    on_sale = s.get('on_sale')
+    if not on_sale:
+        return offers
+    start = f"{dt.date.fromisoformat(on_sale).isoformat()}T00:00:00+08:00"
+    if isinstance(offers, list):
+        return [o if o.get('validFrom') else dict(o, validFrom=start) for o in offers]
+    return offers if offers.get('validFrom') else dict(offers, validFrom=start)
+
+
+def event_name_desc(s):
+    """Event name and description. A session with its own summary is named on its own."""
     f = FORMATS[s['format']]
+    if s.get('summary') and s.get('theme'):
+        return s['theme'], s['summary']
+    theme = (s.get('theme') or '').strip()
+    name = f"{s['name']}" + (f" · {theme}" if theme and theme != s['name'] else '')   # 'Candle Making', not 'Candle Making · Candle Making'
+    return name, f['summary']
+
+
+def event_ld(s, url):
     loc = place()
     if s.get('location_name'):
         loc = dict(loc, name=s['location_name'])
-    # A session with its own summary is named on its own. Offers match the visible prices.
-    if s.get('summary') and s.get('theme'):
-        name, desc = s['theme'], s['summary']
-    else:
-        theme = (s.get('theme') or '').strip()
-        name = f"{s['name']}" + (f" · {theme}" if theme and theme != s['name'] else '')   # 'Candle Making', not 'Candle Making · Candle Making'
-        desc = f['summary']
+    # Offers match the visible prices.
+    name, desc = event_name_desc(s)
     event = {'@context': 'https://schema.org', '@type': 'Event', 'name': name,
              'description': desc, 'startDate': f"{s['date']}T{s['time']}:00+08:00", 'endDate': f"{s['date']}T{s['end']}:00+08:00",
              'eventStatus': 'https://schema.org/EventScheduled', 'eventAttendanceMode': 'https://schema.org/OfflineEventAttendanceMode',
              'location': loc, 'image': [SITE['url'] + '/' + PHOTOS[s['format']][0]] if s['format'] in PHOTOS and s['format'] not in STAND_INS and not own_label(s) else [],
-             'organizer': {'@type': 'Organization', 'name': SITE['name'], 'url': SITE['url']}}
+             'organizer': {'@type': 'Organization', 'name': SITE['name'], 'url': SITE['url']},
+             'performer': session_performer(s)}
     if not event['image']:
         del event['image']   # an empty image list is not valid; leave the field out
     offers = session_offer_list(s, url)
     if offers:
-        event['offers'] = offers
+        event['offers'] = offers_valid_from(offers, s)
     if early_seats_mode(s):
         event['identifier'] = s['id']   # ma.js finds this Event's offers by it
     return event
@@ -2196,6 +2224,8 @@ def build_session_day(slots):
         times = '<div class="times" role="group" aria-label="Choose a time">' + ''.join(
             f'<a href="#t{s["time"].replace(":", "")}" data-slot="t{s["time"].replace(":", "")}"{" aria-current=true" if i == 0 else ""}>{fmt_time(s["time"])}</a>'
             for i, s in enumerate(slots)) + '</div>'
+    blurb_s = next((s for s in slots if s.get('summary')), None)
+    blurb = blurb_s['summary'] if blurb_s else f['summary']
     blocks = []
     for s in slots:
         v = listed(s)
@@ -2222,11 +2252,13 @@ def build_session_day(slots):
         if s.get('public_holiday'):
             items.append(('Holiday', e(s['public_holiday']) + (' · no surcharge' if s.get('surcharge_waived') else '')))
         action = SoldOut(s) if s['seats_left'] == 0 else BookingEmbed(s)
-        blocks.append(f'<div class="slot" id="t{s["time"].replace(":", "")}">{FactsBlock(items, price_line, "studio", price_attrs=price_attrs)}<div style="margin-top:16px">{action}</div></div>')
+        # A time whose Event description is not the page's lede (two pieces on one day) shows its own line,
+        # so every Event description on the page is text the page shows.
+        own = event_name_desc(s)[1]
+        own_line = f'<p class="muted small" style="margin-top:12px">{e(own)}</p>' if own != blurb else ''
+        blocks.append(f'<div class="slot" id="t{s["time"].replace(":", "")}">{FactsBlock(items, price_line, "studio", price_attrs=price_attrs)}{own_line}<div style="margin-top:16px">{action}</div></div>')
     themes = list(dict.fromkeys(s['theme'] for s in slots if s.get('theme')))
     theme = themes[0] if len(themes) == 1 else None
-    blurb_s = next((s for s in slots if s.get('summary')), None)
-    blurb = blurb_s['summary'] if blurb_s else f['summary']
     t0 = fmt_time(s0['time']) if len(slots) == 1 else ' or '.join(fmt_time(s['time']) for s in slots)
     if theme:
         headline = theme
