@@ -708,17 +708,6 @@
         "date": "2026-12-14",
         "time": "15:00",
         "end": "17:00",
-        "format": "wood-slices",
-        "theme": "Winter Wood Slices",
-        "room": "l2-front",
-        "price": 89,
-        "pair_price": 168,
-        "pair_word": "2 pax"
-      },
-      {
-        "date": "2026-12-14",
-        "time": "15:00",
-        "end": "17:00",
         "format": "textured-canvas",
         "theme": "Floral Impasto",
         "room": "l2-front",

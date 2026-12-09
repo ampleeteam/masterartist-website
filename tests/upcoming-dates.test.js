@@ -61,7 +61,6 @@ test('sessions feed keeps checkout prices in ringgit', () => {
     'bake-lab-2026-12-09-1500': ['Gift Box & Royal Icing Cookies', 120],
     'acrylic-canvas-2026-12-10-1000': ['Winter Berry Cardinal', 85],
     'bake-lab-2026-12-13-1500': ['Cranberry Rolls', 120],
-    'wood-slices-2026-12-14-1500': ['Winter Wood Slices', 89],
     'acrylic-canvas-2026-12-16-1500': ['Beary Christmas Tree', 97],
     'acrylic-canvas-2026-12-16-1900': ['Winter Berry Cardinal', 85],
     'watercolour-botanicals-2026-12-03-1900': ['Watercolour Christmas Tree', 80],
@@ -72,6 +71,10 @@ test('sessions feed keeps checkout prices in ringgit', () => {
   }
   expectSession('acrylic-canvas-2026-12-16-1500', { name: 'Pipe Cleaner Craft', format: 'acrylic-canvas', type: 'workshop' });
   assert.equal(byId['kids-slime-2026-12-17-1000'], undefined);
+  // Mon 14 Dec 3pm Winter Wood Slices is replaced by Floral Impasto 3pm and 7:30pm (David Ng, 9 Dec).
+  assert.equal(byId['wood-slices-2026-12-14-1500'], undefined);
+  expectSession('textured-canvas-2026-12-14-1500', { theme: 'Floral Impasto', price: 89, pair_price: 168 });
+  expectSession('textured-canvas-2026-12-14-1930', { theme: 'Floral Impasto', price: 89, pair_price: 168 });
   // Cancelled and past sessions removed from the schedule.
   for (const gone of ['bake-lab-2026-12-08-1000', 'acrylic-canvas-2026-12-03-1500', 'acrylic-canvas-2026-12-04-1400', 'acrylic-canvas-2026-12-07-1900', 'textured-canvas-2026-12-06-1000']) {
     assert.equal(byId[gone], undefined, gone);
@@ -95,7 +98,6 @@ test('sessions feed keeps checkout prices in ringgit', () => {
   // One permanent price per session from 8 Dec on: price and pair_price are the former early-bird amounts, no early fields.
   const single = {
     'bake-lab-2026-12-13-1500': [120, 225],
-    'wood-slices-2026-12-14-1500': [89, 168],
     'acrylic-canvas-2026-12-15-1500': [85, 160],
     'textured-canvas-2026-12-15-1900': [89, 168],
     'acrylic-canvas-2026-12-16-1500': [97, 184],
@@ -306,5 +308,15 @@ test('format pages and the Christmas page describe single pricing, with no early
   }
   for (const rel of ['workshops/acrylic-canvas/index.html', 'workshops/textured-canvas/index.html']) {
     assert.match(read(rel), /Each date lists its price, and a 2-person price where offered\./, rel);
+  }
+});
+
+test('removed Wood Slices 14 Dec URL is a noindex redirect to the format page and out of the sitemap', () => {
+  const stub = read('workshops/wood-slices/2026-12-14/index.html');
+  assert.match(stub, /<meta name="robots" content="noindex">/);
+  assert.match(stub, /http-equiv="refresh" content="0; url=\/workshops\/wood-slices\/"/);
+  assert.doesNotMatch(read('sitemap.xml'), /\/workshops\/wood-slices\/2026-12-14\//);
+  for (const hub of ['workshops/index.html', 'workshops/wood-slices/index.html', 'christmas-workshops-kl/index.html', 'index.html']) {
+    assert.doesNotMatch(read(hub), /wood-slices\/2026-12-14|wood-slices-2026-12-14-1500/, hub);
   }
 });
