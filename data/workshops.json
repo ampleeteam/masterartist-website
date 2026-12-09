@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-08T15:35:02",
+ "generated": "2026-12-09T14:38:16",
  "currency": "MYR",
  "formats": [
   {
@@ -485,7 +485,7 @@
   "note": "Spec 03-PROMPTS step 7: RM100, RM200 and any-workshop. Validity period TODO."
  },
  "window": {
-  "from": "2026-12-08",
+  "from": "2026-12-09",
   "days": 42
  },
  "sessions": [
