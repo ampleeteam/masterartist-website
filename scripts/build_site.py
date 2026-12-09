@@ -1728,11 +1728,84 @@ WORKSHOP_HUB_FAQS = [
 ]
 
 
+HUB_ANSWER_LINKS = (
+    # (phrase in the answer block, page it links to). Each page exists in the build; the painting page
+    # lists Textured, Acrylic, Watercolour and Glow-in-the-Dark, which also have their own cards on the hub.
+    ('sip and paint', '/workshops/painting/'),
+    ('Bake Lab baking', '/workshops/bake-lab/'),
+    ('candle making', '/workshops/candle-making/'),
+    ('chunky crochet', '/workshops/crochet-bag/'),
+    ('wood slices', '/workshops/wood-slices/'),
+    ('kids workshops', '/workshops/kids/'),
+    ('kids slime', '/workshops/kids-slime/'),
+)
+HUB_ANSWER = ('Master Artist runs workshops in Kuala Lumpur at our studio in Desa Sri Hartamas: sip and paint, Bake Lab baking, '
+              'candle making, chunky crochet, wood slices, kids workshops and kids slime. Beginners are welcome. '
+              'A drink and all materials are included, and you take your piece home. Choose a date below, then book on WhatsApp.')
+
+
+def hub_answer_html():
+    """40-60 word answer to 'What workshops are on in Kuala Lumpur?' with a link to each workshop type page.
+    No prices. Fails the build when the length, a link target or the banned wording is wrong."""
+    words = len(re.findall(r"[A-Za-z0-9\u2019']+", HUB_ANSWER))
+    if not 40 <= words <= 60:
+        raise SystemExit(f'workshops hub answer block is {words} words, wanted 40 to 60')
+    if re.search(r'RM\s?\d', HUB_ANSWER):
+        raise SystemExit('workshops hub answer block must not name a price')
+    low = HUB_ANSWER.lower()
+    for needle in ('plant-based', 'vegan', 'cheaper than', 'hrdc', 'academy', 'book online'):
+        if needle in low:
+            raise SystemExit(f'workshops hub answer block contains {needle}')
+    out = e(HUB_ANSWER)
+    for phrase, href in HUB_ANSWER_LINKS:
+        slug = href.strip('/').split('/')[-1]
+        if slug != 'painting' and slug not in {f['id'] for f in WORKSHOP_FORMATS}:
+            raise SystemExit(f'workshops hub answer links to {href}, which is not a workshop page')
+        if phrase not in out:
+            raise SystemExit(f'workshops hub answer block lost the phrase {phrase!r}')
+        out = out.replace(phrase, f'<a href="{href}">{phrase}</a>', 1)
+    return out
+
+
+def hub_event_sessions():
+    """Dated workshops the /workshops/ hub lists as Events, in date order.
+
+    Built from the same dated sessions as the cards (and as the #119 price lines): dated_price_facts
+    leaves out a date still marked confirm (not on sale, no price) and a date of a different activity kept
+    on the format's id (Beary Christmas Tree on Acrylic Canvas). A date before today in Kuala Lumpur
+    drops off on the next build. A date with no price is left out too, since every Event carries an Offer.
+    """
+    rows = []
+    for f in WORKSHOP_FORMATS:
+        facts = dated_price_facts(f['id'])
+        for s in (facts['sessions'] if facts else []):
+            if past_session(dt.date.fromisoformat(s['date'])) or not session_offers(s, session_url(s)):
+                continue
+            rows.append(s)
+    return sorted(rows, key=lambda s: (s['date'], s['time'], s['format']))
+
+
+def hub_itemlist_ld(rows):
+    """ItemList of Event items for /workshops/. Each Event is the one its date page carries (same name, times,
+    place and Offer; early-bird Offers included), minus the description, which the hub cards do not show,
+    plus the date page's url. Nothing here is typed in: it all comes from the session."""
+    items = []
+    for i, s in enumerate(rows, start=1):
+        url = f"/workshops/{s['format']}/{s['date']}/"   # the date page itself, with no #t fragment, as its own Event markup has
+        ev = event_ld(s, url)
+        ev.pop('@context', None)
+        ev.pop('description', None)
+        ev['url'] = SITE['url'] + url
+        items.append({'@type': 'ListItem', 'position': i, 'item': ev})
+    return {'@context': 'https://schema.org', '@type': 'ItemList', 'name': 'Upcoming workshops at Master Artist, Desa Sri Hartamas, Kuala Lumpur',
+            'itemListOrder': 'https://schema.org/ItemListOrderAscending', 'numberOfItems': len(items), 'itemListElement': items}
+
+
 def build_workshops_index():
     sunday = coming_sunday()
-    title = 'Paint Night & Art Workshops in KL · Master Artist'
-    desc = ('Sip and paint in Desa Sri Hartamas, KL: an evening painting workshop, a drink included, '
-            'and a piece to take home. Candle making, crochet and baking too.')
+    title = 'Workshops in Kuala Lumpur: Sip & Paint, Baking & Candles'   # no brand suffix, to fit 60 (David Ng, A-073)
+    desc = ('Workshops in Kuala Lumpur, Desa Sri Hartamas: sip and paint nights, baking, candle making and crochet. '
+            'Drink and materials included. See dates and book.')
     if len(title) > 60:
         raise SystemExit(f'workshops hub title is {len(title)} characters: {title}')
     if len(desc) > 155:
@@ -1741,7 +1814,11 @@ def build_workshops_index():
                      workshops_hub_lede(),
                      (f'<a class="btn" href="/this-sunday/">This Sunday</a>' if sunday else '') + '<a class="btn ghost" href="#formats">All workshops</a>',
                      crumbs(('/', 'Home'), (None, 'Workshops')), studio_hero_note(), img=('golden-shores-workshop-1.jpg', 'Adults painting at a Sunday workshop'))
-    body += f'''<section class="sec v-studio"><div class="wrap">
+    body += f'''<section class="sec tight v-studio" id="answer"><div class="wrap" style="max-width:820px"><div class="prose">
+  <h2 style="margin-top:0">What workshops are on in <em>Kuala Lumpur?</em></h2>
+  <p class="lead">{hub_answer_html()}</p>
+</div></div></section>
+<section class="sec v-studio"><div class="wrap">
   <div class="sec-head"><span class="eyebrow">Every date</span><h2>Coming <em>up</em></h2>{christmas_link_line('Christmas workshops in KL')}</div>
   {WeekStrip(PUB) if PUB else EMPTY_WEEK}
 </div></section>
@@ -1753,10 +1830,13 @@ def build_workshops_index():
   <div class="hero-cta"><a class="btn" href="/groups/">Group packages</a></div></div></div></section>
 <section class="sec tight v-studio"><div class="wrap" style="max-width:820px"><div class="sec-head"><h2>Good to <em>know</em></h2></div>{Accordion(policy_items())}</div></section>
 <section class="sec alt v-studio" id="faq"><div class="wrap" style="max-width:820px"><div class="sec-head"><h2>Questions</h2></div>{FaqList(WORKSHOP_HUB_FAQS)}</div></section>'''
+    events = hub_event_sessions()
     schema = ld(faq_ld(WORKSHOP_HUB_FAQS)) + '\n' + ld(breadcrumb_ld([
         ('Home', 'https://masterartist.co/'),
         ('Workshops', 'https://masterartist.co/workshops/'),
     ]))
+    if events:
+        schema += '\n' + ld(hub_itemlist_ld(events))
     page('/workshops/', title, desc,
          body, voice='studio', active='/workshops/', extra_head=schema, data_attrs=' data-page="workshops"', wa={'msg': "Hi, I'd like to book a workshop. What's on this week? Source: {source}.", 'fmt': 'workshops'})
 
@@ -2240,9 +2320,11 @@ def build_this_sunday():
          body, voice='studio', active='/workshops/', data_attrs=' data-page="this-sunday"', wa={'msg': f"Hi, I'd like to book a session this Sunday, {title_day}. Source: {{source}}.", 'fmt': 'this-sunday'})
 
 
-CHRISTMAS_TITLE = 'Christmas Workshops in KL 2026 · Master Artist'
-CHRISTMAS_DESC = ('Christmas workshops in KL 2026: paint a festive canvas or bake and decorate a Christmas treat '
-                  'in Desa Sri Hartamas. Beginners welcome, take it home.')
+CHRISTMAS_TITLE = 'Christmas Workshops KL 2026: Kids, Craft & Baking'
+CHRISTMAS_DESC = ('Christmas workshops in KL 2026: festive craft, canvas painting and Bake Lab baking in Desa Sri Hartamas. '
+                  'Kids welcome at Bake Lab. Materials included.')
+CHRISTMAS_KIDS_H2 = 'Kids Christmas workshops in KL'
+CHRISTMAS_KIDS_FAQ_Q = 'Are there Christmas craft workshops for kids in KL?'
 CHRISTMAS_H1 = 'Christmas workshops in KL, December 2026'
 
 
@@ -2316,6 +2398,103 @@ def christmas_faqs(rows):
     ]
 
 
+def words(text):
+    return len(re.findall(r"[A-Za-z0-9’']+", text))
+
+
+def christmas_kid_rows(rows):
+    """(all-ages dates, craft dates) from the festive list. Bake Lab and candle making are open to all ages;
+    a craft date (not wood slices) is listed with a note to check the child's age with us first."""
+    open_all = [s for s in rows if s['format'] in ('bake-lab', 'candle-making')]
+    craft = [s for s in rows if s.get('discipline') == 'craft' and s['format'] not in ('wood-slices', 'candle-making')]
+    return open_all, craft
+
+
+def christmas_kid_theme(s):
+    if s['format'] == 'candle-making':
+        return 'Candle Making'
+    theme = (s.get('theme') or s['name']).strip()
+    return theme[:-len(' Workshop')] if theme.endswith(' Workshop') else theme
+
+
+def christmas_kids_answer(rows):
+    """40–60 word answer under the 'Kids Christmas workshops in KL' heading, built from the dates still listed.
+
+    Returns HTML; the plain wording is html-unescaped tag-stripped text. Past dates drop off with the list."""
+    open_all, craft = christmas_kid_rows(rows)
+    links = ('<a href="/workshops/kids/">kids workshops</a>', '<a href="/birthdays/">kids birthday parties</a>')
+    if not open_all and not craft:
+        return ('The festive dates for children have finished for this year. <a href="/birthdays/">Kids birthday parties</a> '
+                'run all year, from ages 5 to 12, with a teacher, an assistant and all materials. '
+                f'See {links[0]} for the next one-off dates, or WhatsApp us and we will tell you what is next.')
+
+    def by_day(items, with_theme=True):
+        days = {}
+        for s in items:
+            days.setdefault(s['date'], []).append(s)
+        out = []
+        for d, ss in sorted(days.items()):
+            names = [christmas_kid_theme(s) for s in sorted(ss, key=lambda s: s['time'])]
+            label = ' and '.join(names) if with_theme else ''
+            out.append((label + ' on ' if label else '') + day_date(d))
+        return out
+
+    def join(parts):
+        return parts[0] if len(parts) == 1 else ', '.join(parts[:-1]) + ' and ' + parts[-1]
+
+    def build(with_theme, dates=True, long_close=True):
+        bits = []
+        if open_all:
+            bits.append('Bake Lab and candle making dates are open to all ages'
+                        + (': ' + join(by_day(open_all, with_theme)) + '.' if dates else ', and each one is in the list above.'))
+        for s in craft:
+            bits.append(f"The {e(christmas_kid_theme(s))} {e(s['name'].lower())} is on {day_date(s['date'])} at {fmt_time(s['time'])}.")
+        bits.append('Bringing a child? WhatsApp us their age first.')
+        if long_close:
+            bits.append(f'Planning a party? See {links[1]}, or {links[0]} for more one-off dates.')
+        else:
+            bits.append(f'Planning a party? See {links[1]} and {links[0]}.')
+        return ' '.join(bits)
+
+    options = [build(True), build(True, long_close=False), build(False), build(False, long_close=False),
+               build(False, dates=False), build(False, dates=False, long_close=False)]
+    for text in options:
+        if 40 <= words(faq_visible_text(text)) <= 60:
+            return text
+    text = min(options, key=lambda t: abs(words(faq_visible_text(t)) - 50))
+    if words(faq_visible_text(text)) < 40:
+        text = text.replace('Bringing a child?', 'All materials are included, and they take their work home the same day. Bringing a child?')
+    return text
+
+
+def christmas_kids_faq(rows):
+    """'Are there Christmas craft workshops for kids in KL?', from the dates still listed (40–60 words)."""
+    open_all, craft = christmas_kid_rows(rows)
+    if craft:
+        s = craft[0]
+        s_l = listed(s)
+        price = '' if s_l.get('confirm') or not s_l.get('price') else f", {rm(charge_price(s_l))} a person"
+        pair = charge_pair_price(s_l)
+        if price and pair:
+            price += f' or {rm(pair)} for 2'
+        a = (f"There is one festive craft date: the {christmas_kid_theme(s)} {s['name'].lower()} on {day_date(s['date'])}, "
+             f"{fmt_time(s['time'])} to {fmt_time(s['end'])}{price}. It is not a kids-only session, so WhatsApp us your child's age first "
+             "and we will tell you if it suits them.")
+        if open_all:
+            a += ' Bake Lab dates are open to all ages.'
+        else:
+            a += ' Kids birthday parties run all year.'
+        if words(a) < 40:
+            a += ' Everything they make goes home the same day.'
+        return (CHRISTMAS_KIDS_FAQ_Q, a)
+    a = ('There is no kids craft date left on the Christmas list this year. '
+         + ('Bake Lab and candle making dates are open to all ages. '
+            if open_all else '')
+         + 'Kids birthday parties run all year for ages 5 to 12, with painting, air-dry clay or baking. '
+         'WhatsApp us and we will tell you the next date for children.')
+    return (CHRISTMAS_KIDS_FAQ_Q, a)
+
+
 def build_christmas_hub():
     """/christmas-workshops-kl/: the festive December dates, linked to their session pages."""
     rows = christmas_sessions()
@@ -2330,7 +2509,9 @@ def build_christmas_hub():
     pk = {p['name']: p for p in WS['groups']['packages']}
     art, bake, mixed, dinner = (pk['Art team day'], pk['Baking team day'],
                                 next(p for n, p in pk.items() if n.startswith('Mixed team day')), pk['Team dinner + evening workshop'])
-    faqs = christmas_faqs(rows) + [CHANGE_FAQ]
+    base = christmas_faqs(rows)
+    faqs = base[:2] + [christmas_kids_faq(rows)] + base[2:] + [CHANGE_FAQ]
+    kids_answer = christmas_kids_answer(rows)
 
     trs = ''.join(
         f'<tr><td><b>{e(day_date(s["date"]))} · {e(fmt_range(s["time"] + "-" + s["end"]))}</b><br>'
@@ -2353,6 +2534,9 @@ def build_christmas_hub():
     body += f'''<section class="sec v-studio" id="dates"><div class="wrap">
   <div class="sec-head"><span class="eyebrow">The lineup</span><h2>Christmas dates, <em>December 2026</em></h2><p>Pick a date, open it, and book your seat. Every theme is taught step by step.</p></div>
   {lineup}
+</div></section>
+<section class="sec v-studio" id="kids-christmas"><div class="wrap" style="max-width:820px"><div class="sec-head"><h2>{e(CHRISTMAS_KIDS_H2)}</h2></div>
+  <div class="prose"><p class="lead">{kids_answer}</p></div>
 </div></section>
 <section class="sec alt v-studio"><div class="wrap"><div class="cta-card"><div><h2>Give a <em>gift voucher</em></h2><p>A {vouchers} voucher, or a seat at a workshop they choose. We confirm on WhatsApp and send you the voucher to pass on.</p></div>
   <div class="hero-cta"><a class="btn" href="/gift-vouchers/">Gift vouchers</a></div></div></div></section>
