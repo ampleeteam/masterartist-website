@@ -135,6 +135,22 @@ def offers_trial(p):
     return p.get('discipline') == 'art' and 'price_month' in p
 
 
+def classes_meta():
+    """/classes/ meta description. The monthly fee is the one shared by the kids and adult art classes; the trial line comes from classes-seed.json."""
+    art = [p for p in PROGS if p['id'] in ('kids-art-younger', 'kids-art-older', 'adult-art')]
+    month = {p['price_month'] for p in art}
+    if len(art) != 3 or len(month) != 1:
+        raise SystemExit('kids and adult art classes no longer share one monthly price: rewrite classes_meta()')
+    if not all(offers_trial(p) for p in art):
+        raise SystemExit('the trial no longer covers every art class: rewrite classes_meta()')
+    credited = ' credited to your first month' if TRIAL.get('credited') else ''
+    desc = (f"Weekly art classes for kids and adults in Desa Sri Hartamas, KL: {rm(month.pop())} a month, "
+            f"with an {rm(TRIAL['price'])} trial{credited}. Voice & music lessons too.")
+    if len(desc) > 155:
+        raise SystemExit(f'/classes/ description is {len(desc)} characters: {desc}')
+    return desc
+
+
 def wa_enquire(p):
     return "Hi, I'd like to enquire to arrange one-to-one music and voice lessons with Sabrina Hew. Source: {source}."
 
@@ -2670,11 +2686,10 @@ def build_classes_index():
 <section class="sec v-academy" id="faq"><div class="wrap" style="max-width:820px"><div class="sec-head"><h2>Classes and the <em>trial</em>: quick answers</h2></div>{FaqList(class_faqs())}</div></section>
 <section class="sec alt v-academy"><div class="wrap"><div class="sec-head"><span class="eyebrow">Google reviews</span><h2>What parents and students <em>say</em></h2></div>{GoogleReviews(3)}</div></section>'''
     page('/classes/', clip_title([
-             'Kids art classes, voice lessons and more in Sri Hartamas, KL · Master Artist Academy',
-             'Kids art classes and voice lessons in KL · Master Artist',
-             'Kids art classes in KL · Master Artist',
+             'Art Classes in KL for Kids & Adults, Desa Sri Hartamas · Master Artist',
+             'Art Classes in KL for Kids & Adults, Desa Sri Hartamas',
          ]),
-         f'Weekly art, photo, video and baking classes in Desa Sri Hartamas, KL. Art is RM320 a month. One-to-one music lessons are {music} an hour. The {rm(TRIAL["price"])} trial is for weekly art classes.',
+         classes_meta(),
          body, voice='academy', active='/classes/', extra_head=ld(classes_itemlist_ld()) + '\n' + ld(faq_ld(class_faqs())), data_attrs=' data-page="classes"', wa={'msg': f"Hi, I'd like to book the {rm(TRIAL['price'])} trial. Source: {{source}}.", 'trial': True})
 
 
