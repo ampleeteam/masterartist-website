@@ -24,7 +24,7 @@ Generated 2026-12-10 — public sessions to 2027-01-21.
 
 ## Thursday 17 December 2026
 - **10:00–11:30** Bake Lab · Vanilla Cupcake Decorating Workshop · Savor Restaurant Level 1 · RM120 · 2 pax RM230 · Dine add-on (after) · 20 of 20 seats left
-- **15:00–17:00** Bake Lab · Brownies · L1 kitchen (Savor) · RM120 · 2 pax RM225 · Dine add-on (after) · 24 of 24 seats left
+- **15:00–17:00** Bake Lab · Focaccia Bread · L1 kitchen (Savor) · RM95 · Dine add-on (after) · 24 of 24 seats left
 
 ## Sunday 20 December 2026
 - **15:00–17:30** Candle Making · Candle Making · L1 front room (Savor) · TODO price · Dine add-on (after) · 16 of 16 seats left
