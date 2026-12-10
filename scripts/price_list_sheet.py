@@ -136,8 +136,12 @@ rows.append((['Package', 'Includes', 'Price', 'Extra person', 'Notes'], 'head'))
 for pk in g['packages']:
     if pk.get('price'):
         rows.append(([pk['name'], f"up to {pk['pax']} people", rm(pk['price']), rm(g['extra_pax']), ''], 'row'))
-    else:
+    elif pk['name'] == 'Team dinner + evening workshop':
         rows.append(([pk['name'], f"from {pk['min_pax']} people", f"{rm(pk['per_person'])} a person", '—', 'dinner at Savor + an evening workshop'], 'row'))
+    else:
+        # Per head from 10 Dec 2026 (David Ng): minimum 6 at RM120 (RM720), extra people RM120.
+        rows.append(([pk['name'], f"minimum {pk['min_pax']} people ({rm(pk['per_person'] * pk['min_pax'])})", f"{rm(pk['per_person'])} a person",
+                      rm(g['extra_pax']), 'per head, replaces the flat packages'], 'row'))
 b = g.get('birthdays')
 if b:
     for pk in b['packages']:
