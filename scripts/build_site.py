@@ -598,11 +598,13 @@ BIRTHDAY_CHANGE_WA_MSG = "Hi, I'd like to change my birthday party date. Name: .
 
 
 def BirthdayChangeNote(voice='studio'):
-    """Birthday parties have no fixed change policy yet (none in the terms), so this stays neutral: ask on WhatsApp."""
+    """Birthday date-change note. PROPOSED terms (7 days, deposit kept on cancellation): David to confirm before merge."""
     href = f"https://wa.me/{SITE['whatsapp']}?text={urllib.parse.quote(BIRTHDAY_CHANGE_WA_MSG.replace('{source}', 'site'))}"
-    return (f'<p class="note change-note"><b>Need to change your date?</b> '
-            f'<a href="{e(href)}" data-wa-msg="{e(BIRTHDAY_CHANGE_WA_MSG)}" data-voice="{voice}" target="_blank" rel="noopener">WhatsApp us</a> '
-            f'on {e(SITE["phone"])} and we\'ll help.</p>')
+    link = f'href="{e(href)}" data-wa-msg="{e(BIRTHDAY_CHANGE_WA_MSG)}" data-voice="{voice}" target="_blank" rel="noopener"'
+    dep = rm(WS['groups']['birthdays']['deposit'])
+    return (f'<p class="note change-note">You can move your party date once, free of charge. '
+            f'<a {link}>WhatsApp us</a> at least 7 days before your party and we\'ll confirm the new date if it\'s free. '
+            f'If you cancel, the {dep} deposit isn\'t refunded. <a {link}>{e(SITE["phone"])}</a></p>')
 
 
 def ChangePolicyCheck():
@@ -3375,8 +3377,8 @@ def build_birthdays():
          f"Send the party, your numbers and a preferred date to {ph} on WhatsApp, or use the form on this page. We check the room and confirm on WhatsApp. "
          f"A {rm(b['deposit'])} deposit holds the date and comes off the total."),
         ('What if I need to change the party date?',
-         f"WhatsApp us on {ph} and we'll help. Send your name, your party date and the new date you'd like. "
-         f"We check the room for the new date and confirm on WhatsApp. The {rm(b['deposit'])} deposit holds your date and comes off the total."),
+         f"You can move your party date once, free of charge. WhatsApp us on {ph} at least 7 days before your party, and we'll confirm "
+         f"the new date if it's free. The {rm(b['deposit'])} deposit holds your date and comes off the total. If you cancel, the deposit isn't refunded."),
     ]
     for text in [answer_block] + [a for _, a in bday_faqs]:
         n_words = len(re.findall(r"[A-Za-z0-9’']+", text))
