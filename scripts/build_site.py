@@ -3179,10 +3179,11 @@ def build_groups():
     # Answer block under the hero (8 Dec 2026): team building in KL plus year-end and Christmas parties.
     # Price and minimum come from the data checked above; no dates or menus.
     answer_block = (f'Looking for team building activities in KL? Bring your team to our studio in Desa Sri Hartamas, KL. '
-                    f'Team days run from {POL["minimum_to_run"]} people, with art, baking or a mix, in rooms side by side. '
-                    'It also works as a year-end or Christmas team party. '
-                    f'Packages start from {rm(by_name["Art team day"]["price"])}. Message us on WhatsApp to plan it.')
-    if 'Desa Sri Hartamas' not in SITE['address']['street'] or by_name['Art team day']['price'] != min(pk.get('price') or 10**9 for pk in g['packages']):
+                    f'Corporate and private team days are {rm(pp)} a person, from {min_pax} people ({rm(min_total)} minimum), '
+                    'with art, baking or a mix, in rooms side by side. '
+                    'It works as a year-end or Christmas party. '
+                    'Message us on WhatsApp to plan it.')
+    if 'Desa Sri Hartamas' not in SITE['address']['street'] or (pp, min_pax) != (120, 6):
         raise SystemExit('groups answer block facts drifted')
     n_words = len(re.findall(r"[A-Za-z0-9’']+", answer_block))
     if not 45 <= n_words <= 60:
