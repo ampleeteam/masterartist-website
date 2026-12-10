@@ -3300,14 +3300,19 @@ def build_gift_vouchers():
         for f in WORKSHOP_FORMATS:
             if f.get('price') and not f.get('price_unit') and f.get('type') != 'class':
                 seat = f['price']
+                facts = None
                 if f['id'] == 'bake-lab':
                     # Bake Lab follows its listed dates (RM120), not the format's old RM95.
                     facts = dated_price_facts('bake-lab')
                     if facts and len(set(facts['prices'])) == 1:
                         seat = facts['prices'][0]
                 opts += f'<option value="{e(f["name"])} voucher ({rm(seat)})">{e(f["name"])} · {rm(seat)}</option>'
-                if f.get('pair_price'):
-                    opts += f'<option value="{e(f["name"])} pair voucher ({rm(f["pair_price"])})">{e(f["name"])} for two · {rm(f["pair_price"])}</option>'
+                pair = f.get('pair_price')
+                if f['id'] == 'bake-lab' and facts and facts['pairs']:
+                    # Bake Lab for two follows the listed dates' pair price (RM225 on 10 Dec 2026), not the old RM171.
+                    pair = facts['pairs'][0]
+                if pair:
+                    opts += f'<option value="{e(f["name"])} pair voucher ({rm(pair)})">{e(f["name"])} for two · {rm(pair)}</option>'
             elif f.get('bundle'):
                 opts += f'<option value="{e(f["bundle"]["name"])} voucher ({rm(f["bundle"]["price"])})">{e(f["bundle"]["name"])} · {rm(f["bundle"]["price"])}</option>'
     fields = f'''<h2 class="h3">Buy a voucher</h2>
