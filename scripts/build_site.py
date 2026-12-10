@@ -135,6 +135,22 @@ def offers_trial(p):
     return p.get('discipline') == 'art' and 'price_month' in p
 
 
+def classes_meta():
+    """/classes/ meta description. The monthly fee is the one shared by the kids and adult art classes; the trial line comes from classes-seed.json."""
+    art = [p for p in PROGS if p['id'] in ('kids-art-younger', 'kids-art-older', 'adult-art')]
+    month = {p['price_month'] for p in art}
+    if len(art) != 3 or len(month) != 1:
+        raise SystemExit('kids and adult art classes no longer share one monthly price: rewrite classes_meta()')
+    if not all(offers_trial(p) for p in art):
+        raise SystemExit('the trial no longer covers every art class: rewrite classes_meta()')
+    credited = ' credited to your first month' if TRIAL.get('credited') else ''
+    desc = (f"Weekly art classes for kids and adults in Desa Sri Hartamas, KL: {rm(month.pop())} a month, "
+            f"with an {rm(TRIAL['price'])} trial{credited}. Voice & music lessons too.")
+    if len(desc) > 155:
+        raise SystemExit(f'/classes/ description is {len(desc)} characters: {desc}')
+    return desc
+
+
 def wa_enquire(p):
     return "Hi, I'd like to enquire to arrange one-to-one music and voice lessons with Sabrina Hew. Source: {source}."
 
@@ -762,7 +778,7 @@ def PriceTable(voice):
             rows.append(f'<tr><td><a href="/classes/{p["id"]}/">{e(p["name"])}</a></td><td class="muted">{e(extra)}</td><td class="num">{price}</td></tr>')
         t = CL['trial']
         note = f'<p class="price-note">The {rm(t["price"])} trial is for weekly art classes, {e(t["note"])}. Siblings {int(CL["discounts"]["sibling"] * 100)}% off.</p>'
-        return f'<div class="v-academy"><table class="price-table"><caption>Academy · weekly classes</caption><thead><tr><th>Programme</th><th>Details</th><th>Price</th></tr></thead><tbody>{"".join(rows)}</tbody></table>{note}</div>'
+        return f'<div class="v-academy"><table class="price-table"><caption>Classes · weekly</caption><thead><tr><th>Programme</th><th>Details</th><th>Price</th></tr></thead><tbody>{"".join(rows)}</tbody></table>{note}</div>'
     rows = []
     for f in WS['formats']:
         if f.get('type') in ('class', 'course') or f.get('status') == 'paused':
@@ -773,6 +789,13 @@ def PriceTable(voice):
             price = (rm(f['price']) + (f" {f['price_unit']}" if f.get('price_unit') else '')) if f.get('price') else 'Ask us on WhatsApp'
             extra = ' · '.join(x for x in [f"pair {rm(f['pair_price'])}" if f.get('pair_price') else '',
                                             f"{f['duration_min'] // 60}h{f['duration_min'] % 60:02d}".replace('h00', 'h')] if x)
+            facts = dated_price_facts(f['id'])
+            if facts:
+                # A format with listed dates shows what those dates show (check_prices_match_sessions).
+                mins = facts['mins']
+                price = from_rm(facts['prices']) or 'Ask us on WhatsApp'
+                extra = ' · '.join(x for x in [f"pair {from_rm(facts['pairs'])}" if facts['pairs'] else '',
+                                                '–'.join(short_minutes(n) for n in dict.fromkeys((mins[0], mins[-1])))] if x)
         rows.append(f'<tr><td><a href="/workshops/{f["id"]}/">{e(f["name"])}</a></td><td class="muted">{e(extra)}</td><td class="num">{e(price)}</td></tr>')
     pw = WS['policies']['pricing_window']
     until = dt.date.fromisoformat(pw['until'])
@@ -880,7 +903,7 @@ DIRECT_TAGS = f'''<script async src="https://www.googletagmanager.com/gtag/js?id
 _a = SITE['address']
 BUSINESS = {'@context': 'https://schema.org', '@type': ['LocalBusiness', 'EducationalOrganization'], '@id': SITE['url'] + '/#business',
             'name': SITE['name'], 'url': SITE['url'], 'telephone': SITE['phone'], 'email': SITE['email'], 'image': SITE['url'] + '/hero-1.jpg',
-            'logo': SITE['url'] + '/logo.svg', 'sameAs': [SITE['instagram']], 'priceRange': f"RM{CL['trial']['price']}–RM{max(g.get('price') or 0 for g in WS['groups']['packages']):,}",
+            'logo': SITE['url'] + '/logo.svg', 'sameAs': [SITE['instagram']], 'priceRange': f"RM{CL['trial']['price']}–RM{max(g['per_person'] * g['min_pax'] for g in WS['groups']['packages']):,}",
             'address': {'@type': 'PostalAddress', 'streetAddress': _a['street'], 'addressLocality': _a['city'], 'postalCode': _a['postcode'],
                         'addressRegion': _a['region'], 'addressCountry': _a['country']},
             'geo': {'@type': 'GeoCoordinates', 'latitude': _a['lat'], 'longitude': _a['lng']},
@@ -1296,6 +1319,61 @@ def listed_length(fmt, sessions):
     return f"{lo.rsplit(' ', 1)[0]} to {hi}" if lo.split(' ')[-1] == hi.split(' ')[-1] else f"{lo} to {hi}"
 
 
+def dated_price_facts(fid):
+    """Prices and lengths of a format as its listed dates show them, or None with no listed dates.
+
+    Read from the dated sessions (workshops.json, the same data as assets/sessions.json), so
+    /prices/ and /groups/ follow the date pages after a rebuild. Two kinds of date are left out:
+    - a date still marked confirm: not on sale yet (no price, "Ask us on WhatsApp" on its page).
+      Candle Making 20 Dec waits on its price (A-065), so the Candle lines keep the format's numbers.
+    - a date whose own discipline is not the format's: a different activity kept on this format's
+      id and URL (Beary Christmas Tree, 16 Dec 3pm, is a pipe cleaner craft filed on Acrylic Canvas
+      since #109; the public-sessions feed types it pipe-cleaner-craft).
+    """
+    own = FORMATS[fid].get('discipline')
+    sessions = [s for s in by_format(fid) if not s.get('confirm')
+                and (not s.get('discipline') or not own or s['discipline'] == own)]
+    if not sessions:
+        return None
+    priced = [listed(s) for s in sessions if listed(s).get('price')]
+    return {
+        'sessions': sessions,
+        'prices': sorted({p for s in priced for p in (s['price'], s.get('early_price')) if p}),
+        'pairs': sorted({p for s in priced for p in (s.get('pair_price'), s.get('early_pair_price')) if p}),
+        'mins': sorted({session_minutes(s) for s in sessions}),
+    }
+
+
+def from_rm(amounts):
+    """'RM120' for one amount, 'from RM85' for several (the lowest), '' for none."""
+    if not amounts:
+        return ''
+    return rm(amounts[0]) if len(amounts) == 1 else f"from {rm(amounts[0])}"
+
+
+def short_minutes(mins):
+    """120 -> '2h', 90 -> '1h30': the /prices/ table style."""
+    h, m = divmod(mins, 60)
+    return f"{h}h{m:02d}" if m else f"{h}h"
+
+
+def check_prices_match_sessions(label, html_text, pattern, fids):
+    """Fail the build when a workshop line on /prices/ or /groups/ names a price its dated
+    sessions do not show. Every RM amount in the line must be a listed date's price or pair
+    price, the lowest price must be there, and a format whose dates have no price names none."""
+    for fid in fids:
+        facts = dated_price_facts(fid)
+        if not facts:
+            continue
+        m = re.search(pattern.format(fid=re.escape(fid)), html_text, re.S)
+        if not m:
+            raise SystemExit(f'{label}: no line for {fid}')
+        shown = {int(x.replace(',', '')) for x in re.findall(r'RM([\d,]+)', m.group(0))}
+        allowed = set(facts['prices']) | set(facts['pairs'])
+        if shown - allowed or (facts['prices'] and facts['prices'][0] not in shown) or (not facts['prices'] and shown):
+            raise SystemExit(f'{label}: {fid} shows {sorted(shown)}, dated sessions show {sorted(allowed) or "no price"}')
+
+
 def listed_cap(fmt, sessions):
     """Cap named beside the dates on a format page.
 
@@ -1438,11 +1516,17 @@ def FormatCard(f):
     # The meta line follows the next date when that date runs a different length
     # (Gingerbread is 2.5 hours; usual Bake Lab stays 2 hours).
     shown = session_length(nxt) if nxt else length(f)
+    shown_price = money_from(f)
+    if f['id'] == 'bake-lab':
+        # Bake Lab follows its listed dates (RM120 on 10 Dec 2026), not the format's old RM95.
+        facts = dated_price_facts('bake-lab')
+        if facts and facts['prices']:
+            shown_price = from_rm(facts['prices'])
     return f'''<article class="card v-studio">
   {photo(f['id'])}
   <div class="body">
     <h3>{e(f['name'])}</h3><div class="sub">{e(hub_card_sub(f))}</div>
-    <div class="price">{money_from(f) or 'Ask us on WhatsApp'} {pair}</div>
+    <div class="price">{shown_price or 'Ask us on WhatsApp'} {pair}</div>
     <div class="meta">{when}<span>{e(shown)} · {e(f['room'])}</span></div>
     <div class="badges">{badge}</div>
     <div class="actions"><a class="btn" href="/workshops/{f['id']}/">See dates</a></div>
@@ -1523,10 +1607,27 @@ def art_class_month_price():
     return prices.pop()
 
 
+def team_day_pricing():
+    """(per person, minimum people, minimum total, extra person) for private team days.
+
+    David Ng, 10 Dec 2026: a minimum of 6 people at RM120 a person (RM720), and extra
+    people RM120 each. It replaces the flat packages (RM1,200 for 10, RM1,700 for 15,
+    RM2,400 for 20, extra person RM100). The art, baking and mixed team days share it;
+    the team dinner + evening workshop keeps its own price.
+    """
+    g = WS['groups']
+    days = [pk for pk in g['packages'] if pk['name'] != 'Team dinner + evening workshop']
+    rates = {(pk.get('per_person'), pk.get('min_pax')) for pk in days}
+    if len(rates) != 1 or any(pk.get('price') or pk.get('pax') for pk in days):
+        raise SystemExit(f'team days are not one per-head price: {rates}')
+    pp, min_pax = rates.pop()
+    return pp, min_pax, pp * min_pax, g['extra_pax']
+
+
 def home_faqs():
     """Visible Questions on the homepage, also used word for word in the FAQPage schema."""
     a = SITE['address']
-    groups_from = min(g['price'] for g in WS['groups']['packages'] if g.get('price'))
+    pp, min_pax, min_total, _ = team_day_pricing()
     return [
         ('Where is the studio?',
          f"The studio is at {a['street']}, {a['postcode']} {a['city']}, {a['note']}, near Mont Kiara. "
@@ -1543,8 +1644,8 @@ def home_faqs():
          "A drink and all materials are included, and you take your piece home the same day. "
          "Message us on WhatsApp to book a seat."),
         ('Can I book a team day or birthday party?',
-         "Yes. Team days run from 6 people, in art, baking or a mix, with rooms side by side. "
-         f"Packages start from {rm(groups_from)}. Birthday parties are for kids, teens and adults, in art, clay or baking. "
+         f"Yes. Team days are {rm(pp)} a person, from {min_pax} people ({rm(min_total)} minimum), in art, baking or a mix, with rooms side by side. "
+         "Birthday parties are for kids, teens and adults, in art, clay or baking. "
          "Message us on WhatsApp to check a date and numbers. See "
          '<a href="/groups/">team days</a> and <a href="/birthdays/">birthday parties</a>.'),
         ('Do you run weekly classes?',
@@ -1560,7 +1661,7 @@ def build_home():
     min_ws = min(f['price'] for f in WORKSHOP_FORMATS if f.get('price') and not f.get('price_unit') and f.get('type') != 'class')
     min_cl = min(p['price_month'] for p in PROGS if p.get('price_month'))
     art_month = art_class_month_price()
-    groups_from = min(g['price'] for g in WS['groups']['packages'] if g.get('price'))
+    team_pp = team_day_pricing()[0]
     msg = "Hi, I have a question about Master Artist. Source: {source}."
     sunday = coming_sunday()
     body = hero_split(
@@ -1589,7 +1690,7 @@ def build_home():
     <a class="door v-academy" href="/classes/">{photo('kids-art-older')}<span class="label">Classes</span><h3>Weekly art classes</h3>
       <p>Weekly art, photo, video and baking, with the same teacher every week. From {rm(min_cl)} a month. Music lessons are one to one, at {hour_band(next(p for p in PROGS if p['id'] == 'voice'))} an hour. The {rm(TRIAL['price'])} trial is for weekly art classes.</p><span class="more">Classes and the trial</span></a>
     <a class="door v-studio" href="/groups/"><img src="/golden-shores-workshop-1.jpg" alt="A group workshop at Master Artist" loading="lazy" width="800" height="600"><span class="label">Groups</span><h3>Birthdays, team days and groups</h3>
-      <p>Art, clay and baking birthday parties, and team days with rooms running side by side. Team packages from {rm(groups_from)}.</p><span class="more">Groups and birthdays</span></a>
+      <p>Art, clay and baking birthday parties, and team days with rooms running side by side. Team days from {rm(team_pp)} a person.</p><span class="more">Groups and birthdays</span></a>
   </div></div></section>'''
     strip = WeekStrip(PUB) if PUB else EMPTY_WEEK
     this_week = f'''<section class="sec alt v-studio"><div class="wrap">
@@ -1650,11 +1751,84 @@ WORKSHOP_HUB_FAQS = [
 ]
 
 
+HUB_ANSWER_LINKS = (
+    # (phrase in the answer block, page it links to). Each page exists in the build; the painting page
+    # lists Textured, Acrylic, Watercolour and Glow-in-the-Dark, which also have their own cards on the hub.
+    ('sip and paint', '/workshops/painting/'),
+    ('Bake Lab baking', '/workshops/bake-lab/'),
+    ('candle making', '/workshops/candle-making/'),
+    ('chunky crochet', '/workshops/crochet-bag/'),
+    ('wood slices', '/workshops/wood-slices/'),
+    ('kids workshops', '/workshops/kids/'),
+    ('kids slime', '/workshops/kids-slime/'),
+)
+HUB_ANSWER = ('Master Artist runs workshops in Kuala Lumpur at our studio in Desa Sri Hartamas: sip and paint, Bake Lab baking, '
+              'candle making, chunky crochet, wood slices, kids workshops and kids slime. Beginners are welcome. '
+              'A drink and all materials are included, and you take your piece home. Choose a date below, then book on WhatsApp.')
+
+
+def hub_answer_html():
+    """40-60 word answer to 'What workshops are on in Kuala Lumpur?' with a link to each workshop type page.
+    No prices. Fails the build when the length, a link target or the banned wording is wrong."""
+    words = len(re.findall(r"[A-Za-z0-9\u2019']+", HUB_ANSWER))
+    if not 40 <= words <= 60:
+        raise SystemExit(f'workshops hub answer block is {words} words, wanted 40 to 60')
+    if re.search(r'RM\s?\d', HUB_ANSWER):
+        raise SystemExit('workshops hub answer block must not name a price')
+    low = HUB_ANSWER.lower()
+    for needle in ('plant-based', 'vegan', 'cheaper than', 'hrdc', 'academy', 'book online'):
+        if needle in low:
+            raise SystemExit(f'workshops hub answer block contains {needle}')
+    out = e(HUB_ANSWER)
+    for phrase, href in HUB_ANSWER_LINKS:
+        slug = href.strip('/').split('/')[-1]
+        if slug != 'painting' and slug not in {f['id'] for f in WORKSHOP_FORMATS}:
+            raise SystemExit(f'workshops hub answer links to {href}, which is not a workshop page')
+        if phrase not in out:
+            raise SystemExit(f'workshops hub answer block lost the phrase {phrase!r}')
+        out = out.replace(phrase, f'<a href="{href}">{phrase}</a>', 1)
+    return out
+
+
+def hub_event_sessions():
+    """Dated workshops the /workshops/ hub lists as Events, in date order.
+
+    Built from the same dated sessions as the cards (and as the #119 price lines): dated_price_facts
+    leaves out a date still marked confirm (not on sale, no price) and a date of a different activity kept
+    on the format's id (Beary Christmas Tree on Acrylic Canvas). A date before today in Kuala Lumpur
+    drops off on the next build. A date with no price is left out too, since every Event carries an Offer.
+    """
+    rows = []
+    for f in WORKSHOP_FORMATS:
+        facts = dated_price_facts(f['id'])
+        for s in (facts['sessions'] if facts else []):
+            if past_session(dt.date.fromisoformat(s['date'])) or not session_offers(s, session_url(s)):
+                continue
+            rows.append(s)
+    return sorted(rows, key=lambda s: (s['date'], s['time'], s['format']))
+
+
+def hub_itemlist_ld(rows):
+    """ItemList of Event items for /workshops/. Each Event is the one its date page carries (same name, times,
+    place and Offer; early-bird Offers included), minus the description, which the hub cards do not show,
+    plus the date page's url. Nothing here is typed in: it all comes from the session."""
+    items = []
+    for i, s in enumerate(rows, start=1):
+        url = f"/workshops/{s['format']}/{s['date']}/"   # the date page itself, with no #t fragment, as its own Event markup has
+        ev = event_ld(s, url)
+        ev.pop('@context', None)
+        ev.pop('description', None)
+        ev['url'] = SITE['url'] + url
+        items.append({'@type': 'ListItem', 'position': i, 'item': ev})
+    return {'@context': 'https://schema.org', '@type': 'ItemList', 'name': 'Upcoming workshops at Master Artist, Desa Sri Hartamas, Kuala Lumpur',
+            'itemListOrder': 'https://schema.org/ItemListOrderAscending', 'numberOfItems': len(items), 'itemListElement': items}
+
+
 def build_workshops_index():
     sunday = coming_sunday()
-    title = 'Paint Night & Art Workshops in KL · Master Artist'
-    desc = ('Sip and paint in Desa Sri Hartamas, KL: an evening painting workshop, a drink included, '
-            'and a piece to take home. Candle making, crochet and baking too.')
+    title = 'Workshops in Kuala Lumpur: Sip & Paint, Baking & Candles'   # no brand suffix, to fit 60 (David Ng, A-073)
+    desc = ('Workshops in Kuala Lumpur, Desa Sri Hartamas: sip and paint nights, baking, candle making and crochet. '
+            'Drink and materials included. See dates and book.')
     if len(title) > 60:
         raise SystemExit(f'workshops hub title is {len(title)} characters: {title}')
     if len(desc) > 155:
@@ -1663,7 +1837,11 @@ def build_workshops_index():
                      workshops_hub_lede(),
                      (f'<a class="btn" href="/this-sunday/">This Sunday</a>' if sunday else '') + '<a class="btn ghost" href="#formats">All workshops</a>',
                      crumbs(('/', 'Home'), (None, 'Workshops')), studio_hero_note(), img=('golden-shores-workshop-1.jpg', 'Adults painting at a Sunday workshop'))
-    body += f'''<section class="sec v-studio"><div class="wrap">
+    body += f'''<section class="sec tight v-studio" id="answer"><div class="wrap" style="max-width:820px"><div class="prose">
+  <h2 style="margin-top:0">What workshops are on in <em>Kuala Lumpur?</em></h2>
+  <p class="lead">{hub_answer_html()}</p>
+</div></div></section>
+<section class="sec v-studio"><div class="wrap">
   <div class="sec-head"><span class="eyebrow">Every date</span><h2>Coming <em>up</em></h2>{christmas_link_line('Christmas workshops in KL')}</div>
   {WeekStrip(PUB) if PUB else EMPTY_WEEK}
 </div></section>
@@ -1675,10 +1853,13 @@ def build_workshops_index():
   <div class="hero-cta"><a class="btn" href="/groups/">Group packages</a></div></div></div></section>
 <section class="sec tight v-studio"><div class="wrap" style="max-width:820px"><div class="sec-head"><h2>Good to <em>know</em></h2></div>{Accordion(policy_items())}</div></section>
 <section class="sec alt v-studio" id="faq"><div class="wrap" style="max-width:820px"><div class="sec-head"><h2>Questions</h2></div>{FaqList(WORKSHOP_HUB_FAQS)}</div></section>'''
+    events = hub_event_sessions()
     schema = ld(faq_ld(WORKSHOP_HUB_FAQS)) + '\n' + ld(breadcrumb_ld([
         ('Home', 'https://masterartist.co/'),
         ('Workshops', 'https://masterartist.co/workshops/'),
     ]))
+    if events:
+        schema += '\n' + ld(hub_itemlist_ld(events))
     page('/workshops/', title, desc,
          body, voice='studio', active='/workshops/', extra_head=schema, data_attrs=' data-page="workshops"', wa={'msg': "Hi, I'd like to book a workshop. What's on this week? Source: {source}.", 'fmt': 'workshops'})
 
@@ -2162,9 +2343,11 @@ def build_this_sunday():
          body, voice='studio', active='/workshops/', data_attrs=' data-page="this-sunday"', wa={'msg': f"Hi, I'd like to book a session this Sunday, {title_day}. Source: {{source}}.", 'fmt': 'this-sunday'})
 
 
-CHRISTMAS_TITLE = 'Christmas Workshops in KL 2026 · Master Artist'
-CHRISTMAS_DESC = ('Christmas workshops in KL 2026: paint a festive canvas or bake and decorate a Christmas treat '
-                  'in Desa Sri Hartamas. Beginners welcome, take it home.')
+CHRISTMAS_TITLE = 'Christmas Workshops KL 2026: Kids, Craft & Baking'
+CHRISTMAS_DESC = ('Christmas workshops in KL 2026: festive craft, canvas painting and Bake Lab baking in Desa Sri Hartamas. '
+                  'Kids welcome at Bake Lab. Materials included.')
+CHRISTMAS_KIDS_H2 = 'Kids Christmas workshops in KL'
+CHRISTMAS_KIDS_FAQ_Q = 'Are there Christmas craft workshops for kids in KL?'
 CHRISTMAS_H1 = 'Christmas workshops in KL, December 2026'
 
 
@@ -2238,6 +2421,103 @@ def christmas_faqs(rows):
     ]
 
 
+def words(text):
+    return len(re.findall(r"[A-Za-z0-9’']+", text))
+
+
+def christmas_kid_rows(rows):
+    """(all-ages dates, craft dates) from the festive list. Bake Lab and candle making are open to all ages;
+    a craft date (not wood slices) is listed with a note to check the child's age with us first."""
+    open_all = [s for s in rows if s['format'] in ('bake-lab', 'candle-making')]
+    craft = [s for s in rows if s.get('discipline') == 'craft' and s['format'] not in ('wood-slices', 'candle-making')]
+    return open_all, craft
+
+
+def christmas_kid_theme(s):
+    if s['format'] == 'candle-making':
+        return 'Candle Making'
+    theme = (s.get('theme') or s['name']).strip()
+    return theme[:-len(' Workshop')] if theme.endswith(' Workshop') else theme
+
+
+def christmas_kids_answer(rows):
+    """40–60 word answer under the 'Kids Christmas workshops in KL' heading, built from the dates still listed.
+
+    Returns HTML; the plain wording is html-unescaped tag-stripped text. Past dates drop off with the list."""
+    open_all, craft = christmas_kid_rows(rows)
+    links = ('<a href="/workshops/kids/">kids workshops</a>', '<a href="/birthdays/">kids birthday parties</a>')
+    if not open_all and not craft:
+        return ('The festive dates for children have finished for this year. <a href="/birthdays/">Kids birthday parties</a> '
+                'run all year, from ages 5 to 12, with a teacher, an assistant and all materials. '
+                f'See {links[0]} for the next one-off dates, or WhatsApp us and we will tell you what is next.')
+
+    def by_day(items, with_theme=True):
+        days = {}
+        for s in items:
+            days.setdefault(s['date'], []).append(s)
+        out = []
+        for d, ss in sorted(days.items()):
+            names = [christmas_kid_theme(s) for s in sorted(ss, key=lambda s: s['time'])]
+            label = ' and '.join(names) if with_theme else ''
+            out.append((label + ' on ' if label else '') + day_date(d))
+        return out
+
+    def join(parts):
+        return parts[0] if len(parts) == 1 else ', '.join(parts[:-1]) + ' and ' + parts[-1]
+
+    def build(with_theme, dates=True, long_close=True):
+        bits = []
+        if open_all:
+            bits.append('Bake Lab and candle making dates are open to all ages'
+                        + (': ' + join(by_day(open_all, with_theme)) + '.' if dates else ', and each one is in the list above.'))
+        for s in craft:
+            bits.append(f"The {e(christmas_kid_theme(s))} {e(s['name'].lower())} is on {day_date(s['date'])} at {fmt_time(s['time'])}.")
+        bits.append('Bringing a child? WhatsApp us their age first.')
+        if long_close:
+            bits.append(f'Planning a party? See {links[1]}, or {links[0]} for more one-off dates.')
+        else:
+            bits.append(f'Planning a party? See {links[1]} and {links[0]}.')
+        return ' '.join(bits)
+
+    options = [build(True), build(True, long_close=False), build(False), build(False, long_close=False),
+               build(False, dates=False), build(False, dates=False, long_close=False)]
+    for text in options:
+        if 40 <= words(faq_visible_text(text)) <= 60:
+            return text
+    text = min(options, key=lambda t: abs(words(faq_visible_text(t)) - 50))
+    if words(faq_visible_text(text)) < 40:
+        text = text.replace('Bringing a child?', 'All materials are included, and they take their work home the same day. Bringing a child?')
+    return text
+
+
+def christmas_kids_faq(rows):
+    """'Are there Christmas craft workshops for kids in KL?', from the dates still listed (40–60 words)."""
+    open_all, craft = christmas_kid_rows(rows)
+    if craft:
+        s = craft[0]
+        s_l = listed(s)
+        price = '' if s_l.get('confirm') or not s_l.get('price') else f", {rm(charge_price(s_l))} a person"
+        pair = charge_pair_price(s_l)
+        if price and pair:
+            price += f' or {rm(pair)} for 2'
+        a = (f"There is one festive craft date: the {christmas_kid_theme(s)} {s['name'].lower()} on {day_date(s['date'])}, "
+             f"{fmt_time(s['time'])} to {fmt_time(s['end'])}{price}. It is not a kids-only session, so WhatsApp us your child's age first "
+             "and we will tell you if it suits them.")
+        if open_all:
+            a += ' Bake Lab dates are open to all ages.'
+        else:
+            a += ' Kids birthday parties run all year.'
+        if words(a) < 40:
+            a += ' Everything they make goes home the same day.'
+        return (CHRISTMAS_KIDS_FAQ_Q, a)
+    a = ('There is no kids craft date left on the Christmas list this year. '
+         + ('Bake Lab and candle making dates are open to all ages. '
+            if open_all else '')
+         + 'Kids birthday parties run all year for ages 5 to 12, with painting, air-dry clay or baking. '
+         'WhatsApp us and we will tell you the next date for children.')
+    return (CHRISTMAS_KIDS_FAQ_Q, a)
+
+
 def build_christmas_hub():
     """/christmas-workshops-kl/: the festive December dates, linked to their session pages."""
     rows = christmas_sessions()
@@ -2249,10 +2529,11 @@ def build_christmas_hub():
     url = SITE['url'] + CHRISTMAS_PATH
     gv = WS.get('gift_vouchers', {})
     vouchers = ' or '.join(rm(a) for a in gv.get('amounts', []))
-    pk = {p['name']: p for p in WS['groups']['packages']}
-    art, bake, mixed, dinner = (pk['Art team day'], pk['Baking team day'],
-                                next(p for n, p in pk.items() if n.startswith('Mixed team day')), pk['Team dinner + evening workshop'])
-    faqs = christmas_faqs(rows) + [CHANGE_FAQ]
+    dinner = next(p for p in WS['groups']['packages'] if p['name'] == 'Team dinner + evening workshop')
+    team_pp, team_min, team_total, team_extra = team_day_pricing()
+    base = christmas_faqs(rows)
+    faqs = base[:2] + [christmas_kids_faq(rows)] + base[2:] + [CHANGE_FAQ]
+    kids_answer = christmas_kids_answer(rows)
 
     trs = ''.join(
         f'<tr><td><b>{e(day_date(s["date"]))} · {e(fmt_range(s["time"] + "-" + s["end"]))}</b><br>'
@@ -2276,10 +2557,13 @@ def build_christmas_hub():
   <div class="sec-head"><span class="eyebrow">The lineup</span><h2>Christmas dates, <em>December 2026</em></h2><p>Pick a date, open it, and book your seat. Every theme is taught step by step.</p></div>
   {lineup}
 </div></section>
+<section class="sec v-studio" id="kids-christmas"><div class="wrap" style="max-width:820px"><div class="sec-head"><h2>{e(CHRISTMAS_KIDS_H2)}</h2></div>
+  <div class="prose"><p class="lead">{kids_answer}</p></div>
+</div></section>
 <section class="sec alt v-studio"><div class="wrap"><div class="cta-card"><div><h2>Give a <em>gift voucher</em></h2><p>A {vouchers} voucher, or a seat at a workshop they choose. We confirm on WhatsApp and send you the voucher to pass on.</p></div>
   <div class="hero-cta"><a class="btn" href="/gift-vouchers/">Gift vouchers</a></div></div></div></section>
 <section class="sec v-studio"><div class="wrap"><div class="cta-card"><div><h2>Year-end <em>team days</em></h2>
-  <p>{e(art['name'])} {rm(art['price'])} for up to {art['pax']}, {e(bake['name'])} {rm(bake['price'])} for up to {bake['pax']}, and a mixed team day {rm(mixed['price'])} for up to {mixed['pax']}. A team dinner and evening workshop is from {rm(dinner['per_person'])} a person, minimum {dinner['min_pax']} people (from {rm(dinner['per_person'] * dinner['min_pax'])}). The price depends on the workshop chosen. Each extra person over a package is {rm(WS['groups']['extra_pax'])}.</p></div>
+  <p>Art, baking or mixed team days are {rm(team_pp)} a person, minimum {team_min} people ({rm(team_total)}). Each extra person is {rm(team_extra)}. A team dinner and evening workshop is from {rm(dinner['per_person'])} a person including drinks, minimum {dinner['min_pax']} people (from {rm(dinner['per_person'] * dinner['min_pax'])}). Premium menus cost more. The price depends on the workshop chosen.</p></div>
   <div class="hero-cta"><a class="btn" href="/groups/">Team days</a></div></div></div></section>
 <section class="sec alt v-studio" id="faq"><div class="wrap" style="max-width:820px"><div class="sec-head"><h2>Questions</h2></div>{FaqList(faqs)}</div></section>'''
     collection = {'@context': 'https://schema.org', '@type': 'CollectionPage', 'name': CHRISTMAS_H1, 'url': url, 'description': desc,
@@ -2424,11 +2708,10 @@ def build_classes_index():
 <section class="sec v-academy" id="faq"><div class="wrap" style="max-width:820px"><div class="sec-head"><h2>Classes and the <em>trial</em>: quick answers</h2></div>{FaqList(class_faqs())}</div></section>
 <section class="sec alt v-academy"><div class="wrap"><div class="sec-head"><span class="eyebrow">Google reviews</span><h2>What parents and students <em>say</em></h2></div>{GoogleReviews(3)}</div></section>'''
     page('/classes/', clip_title([
-             'Kids art classes, voice lessons and more in Sri Hartamas, KL · Master Artist Academy',
-             'Kids art classes and voice lessons in KL · Master Artist',
-             'Kids art classes in KL · Master Artist',
+             'Art Classes in KL for Kids & Adults, Desa Sri Hartamas · Master Artist',
+             'Art Classes in KL for Kids & Adults, Desa Sri Hartamas',
          ]),
-         f'Weekly art, photo, video and baking classes in Desa Sri Hartamas, KL. Art is RM320 a month. One-to-one music lessons are {music} an hour. The {rm(TRIAL["price"])} trial is for weekly art classes.',
+         classes_meta(),
          body, voice='academy', active='/classes/', extra_head=ld(classes_itemlist_ld()) + '\n' + ld(faq_ld(class_faqs())), data_attrs=' data-page="classes"', wa={'msg': f"Hi, I'd like to book the {rm(TRIAL['price'])} trial. Source: {{source}}.", 'trial': True})
 
 
@@ -2761,12 +3044,12 @@ def build_groups():
     for pk in g['packages']:
         if pk['name'] == 'Team dinner + evening workshop':
             # David Ng approved this exact copy at 10:39am KL on 2 Dec 2026.
-            price = ('<div class="price">from RM150 a person, minimum 10 people (from RM1,500). '
-                     'The price depends on the workshop chosen.</div>')
-        elif pk.get('price'):
-            price = f'<div class="price">{rm(pk["price"])} <small>up to {pk["pax"]} people · extra person {rm(g["extra_pax"])}</small></div>'
+            price = ('<div class="price">from RM165 a person including drinks, minimum 10 people (from RM1,650). '
+                     'Premium menus cost more. The price depends on the workshop chosen.</div>')
         else:
-            price = f'<div class="price">{rm(pk["per_person"])} <small>a person · from {pk["min_pax"]} people</small></div>'
+            # Per head (David Ng, 10 Dec 2026): minimum total shown, extra people at the same rate.
+            price = (f'<div class="price">{rm(pk["per_person"])} <small>a person · minimum {pk["min_pax"]} people '
+                     f'({rm(pk["per_person"] * pk["min_pax"])}) · extra person {rm(g["extra_pax"])}</small></div>')
         q = urllib.parse.quote(pk['name'])
         img = photo_file(*GROUP_PHOTOS[len(cards) % len(GROUP_PHOTOS)])
         cards.append(f'''<article class="card v-studio">{img}<div class="body"><h3>{e(pk['name'])}</h3>{price}
@@ -2783,18 +3066,18 @@ def build_groups():
   <div><label for="gm">Anything else? <span class="muted">(optional)</span></label><textarea id="gm" name="notes" rows="2" maxlength="600"></textarea></div>'''
     form = WaForm("Hi, I'd like a quote for a {package} for {n} people on {date}.{company}{notes} Name: {name}. Source: {source}.", fields, 'Send on WhatsApp', fmt='groups', change_policy=True)
     friday = fmt_time(g['friday_hard_stop'])
-    # Package prices below are the groups.packages figures (not the suggested birthday prices).
+    # Team-day prices below are the groups.packages figures (not the suggested birthday prices).
+    # Per head from 10 Dec 2026 (David Ng): RM120 a person, minimum 6 (RM720), extra people RM120.
     by_name = {pk['name']: pk for pk in g['packages']}
-    if (by_name['Art team day']['price'], by_name['Art team day']['pax']) != (1200, 10):
-        raise SystemExit('art team day package drifted')
-    if (by_name['Baking team day']['price'], by_name['Baking team day']['pax']) != (1700, 15):
-        raise SystemExit('baking team day package drifted')
-    if (by_name['Mixed team day (two or three streams in parallel)']['price'], by_name['Mixed team day (two or three streams in parallel)']['pax']) != (2400, 20):
-        raise SystemExit('mixed team day package drifted')
-    if (by_name['Team dinner + evening workshop'].get('per_person'), by_name['Team dinner + evening workshop'].get('min_pax')) != (150, 10):
+    pp, min_pax, min_total, extra = team_day_pricing()
+    if (pp, min_pax, extra) != (120, 6, 120):
+        raise SystemExit('team day per-head price, minimum or extra person drifted')
+    if [pk['name'] for pk in g['packages']][:3] != ['Art team day', 'Baking team day', 'Mixed team day (two or three streams in parallel)']:
+        raise SystemExit('team day names drifted')
+    if (by_name['Team dinner + evening workshop'].get('per_person'), by_name['Team dinner + evening workshop'].get('min_pax')) != (165, 10):
         raise SystemExit('dinner workshop package drifted')
-    if g['extra_pax'] != 100 or POL['minimum_to_run'] != 6:
-        raise SystemExit('team day extra person or minimum drifted')
+    if POL['minimum_to_run'] != min_pax:
+        raise SystemExit('team day minimum no longer matches the minimum to run')
     seat = {
         'acrylic-canvas': (89, 160, 18),
         'textured-canvas': (89, 160, 18),
@@ -2802,7 +3085,6 @@ def build_groups():
         'watercolour-botanicals': (80, 144, 16),
         'candle-making': (89, 160, 16),
         'crochet-bag': (95, 171, 14),
-        'bake-lab': (95, 171, 24),
     }
     for fid, (price, pair, cap) in seat.items():
         f = FORMATS[fid]
@@ -2810,13 +3092,33 @@ def build_groups():
             raise SystemExit(f'workshop facts drifted for {fid}')
     if FORMATS['bake-lab'].get('price_specialty') != 85 or FORMATS['bake-lab'].get('cap_specialty') != 20:
         raise SystemExit('bake lab specialty facts drifted')
+    # Bake Lab follows its listed dates, not fixed numbers: its line below uses dated_price_facts
+    # like every other format and is checked by check_prices_match_sessions. The cap line stays
+    # the format's, so no listed date may seat more.
+    bake_fmt = FORMATS['bake-lab']
+    if bake_fmt.get('status') == 'paused':
+        raise SystemExit('workshop facts drifted for bake-lab')
+    over = [s['id'] for s in by_format('bake-lab') if (s.get('cap') or 0) > bake_fmt['cap']]
+    if over:
+        raise SystemExit(f'Bake Lab dates seat more than the format cap {bake_fmt["cap"]}: {over}')
     def activity_line(fid, name_room):
         f = FORMATS[fid]
         bits = [f'{rm(f["price"])} a person', f'pair {rm(f["pair_price"])}']
         cap = f'Up to {f["cap"]} seats'
         if f.get('cap_specialty'):
             cap += f' ({f["cap_specialty"]} for a specialty bake)'
-        where = f' {e(length(f))} in the {e(f["room"])}.' if name_room else f' {e(length(f))}.'
+        how_long = length(f)
+        facts = dated_price_facts(fid)
+        if facts:
+            # Price and length from the listed dates (check_prices_match_sessions), Bake Lab included.
+            bits = ([f"{from_rm(facts['prices'])} a person"] + ([f"pair {from_rm(facts['pairs'])}"] if facts['pairs'] else [])
+                    if facts['prices'] else ['Ask us on WhatsApp for the price'])
+            bits[0] = bits[0][0].upper() + bits[0][1:]
+            how_long = listed_length(f, facts['sessions'])
+        where = f' {e(how_long)} in the {e(f["room"])}.' if name_room else f' {e(how_long)}.'
+        if fid == 'bake-lab':
+            # Bake Lab dates differ in length (the cupcake date is 1.5 hours), so give the usual length as approximate.
+            where = f' About {e(length(f))} in the {e(f["room"])}; each date shows its exact time.'
         return (f'<li><a href="/workshops/{fid}/">{e(f["name"])}</a>. {e(f["summary"])} '
                 f'{e(", ".join(bits))}. {cap}.{where}</li>')
     # Team-day packages are art, baking or mixed. Candle making and crochet stay public seats.
@@ -2824,13 +3126,19 @@ def build_groups():
     team_ids = ['acrylic-canvas', 'textured-canvas', 'glow-canvas', 'watercolour-botanicals', 'bake-lab']
     activities = ''.join(activity_line(fid, True) for fid in team_ids)
     public_only = ''.join(activity_line(fid, fid != 'candle-making') for fid in ('candle-making', 'crochet-bag'))
+    check_prices_match_sessions('/groups/', activities + public_only, r'<li><a href="/workshops/{fid}/">.*?</li>',
+                                team_ids + ['candle-making', 'crochet-bag'])
     group_faqs = [
         ('What team building activities do you run in KL?',
          'Team days in KL are art, baking, or a mix of the two. Art is a painting workshop. Baking is Bake Lab. Public workshops also include candle making and chunky crochet, booked as a single seat, not as a team-day stream. A drink and all materials are included, and you take the piece home the same day.'),
         ('How much does a team day cost?',
-         'An art team day is RM1,200 for up to 10 people. A baking team day is RM1,700 for up to 15. A mixed day, art and baking side by side, is RM2,400 for up to 20. Each extra person is RM100. Prices include materials and a teacher for each stream.'),
+         f'Private and corporate team days are {rm(pp)} a person, with a minimum of {min_pax} people, so the smallest group is {rm(min_total)}. '
+         f'Each extra person is another {rm(extra)}. The price is the same for art, baking or a mixed day, '
+         'and includes a drink, all materials and a teacher for each stream.'),
         ('How many people do we need?',
-         'Team days run from 6 people. Art covers up to 10, baking up to 15, and a mixed day up to 20. Each extra person is RM100. A team dinner and evening workshop is from RM150 a person, minimum 10 people (from RM1,500). The price depends on the workshop chosen.'),
+         f'Team days run from {min_pax} people, at {rm(pp)} a person ({rm(min_total)} minimum). Each extra person is {rm(extra)}. '
+         'For a bigger group, message us to check which rooms are free. '
+         'A team dinner and evening workshop is from RM165 a person including drinks, minimum 10 people (from RM1,650). Premium menus cost more. The price depends on the workshop chosen.'),
         ('Where is team building near me in KL?',
          'For team building near me in KL, the studio is upstairs, above Savor, at 38-2, Jalan 28/70A, Desa Sri Hartamas, 50480 Kuala Lumpur. It is a short drive from Mont Kiara. Saturday is closed. Friday team days finish by 12:30pm. Sunday workshops do not start before 12pm.'),
         ('How do we book team building in Malaysia?',
@@ -2841,9 +3149,11 @@ def build_groups():
         ('Can we book a Christmas or year-end team party in December?',
          'Yes. Message us to check dates. We do not list December team-day dates online, so send your numbers and a preferred date on WhatsApp, or use the quote form on this page. Saturday is closed. Friday team days finish by 12:30pm, and Sunday workshops start from 12pm.'),
         ('How big can our year-end team party be?',
-         'Team days run from 6 people. An art team day covers up to 10, a baking team day up to 15, and a mixed day, with art and baking side by side, up to 20. Each extra person is RM100. For a bigger group, message us to check which rooms are free.'),
+         f'Corporate year-end parties and team days run from {min_pax} people, at {rm(pp)} a person ({rm(min_total)} minimum). '
+         f'Each extra person is {rm(extra)}, for art, baking or a mixed day with both side by side. '
+         f'Up to {len(g["rooms_in_parallel"])} rooms can run at once. For a bigger group, message us to check which rooms are free.'),
         ('Are food and drinks included at a year-end party?',
-         'A drink and all materials are included. For a meal, the team dinner and evening workshop is from RM150 a person, minimum 10 people (from RM1,500). The price depends on the workshop chosen. Savor, the restaurant downstairs, also serves its own menu, with mains from RM25. For anything else, like bringing a cake, message us to check first.'),
+         'A drink and all materials are included. For a meal, the team dinner and evening workshop is from RM165 a person including drinks, minimum 10 people (from RM1,650). Premium menus cost more. The price depends on the workshop chosen. Savor, the restaurant downstairs, also serves its own menu, with mains from RM25. To bring a cake, message us first.'),
     ]
     for question, answer in group_faqs:
         count = len(re.findall(r"[A-Za-z0-9’']+", answer))
@@ -2852,18 +3162,17 @@ def build_groups():
     group_faqs.append(CHANGE_FAQ)
     # Title test (1 Dec 2026): year-end party wording. The brief's 'workshops in KL' version is 62 characters, so 'in' is dropped.
     title = 'Team building & year-end party workshops KL · Master Artist'
-    desc = f'Team building & year-end party workshops in KL: art, baking or mixed team days in Desa Sri Hartamas, near Mont Kiara, from {rm(by_name["Art team day"]["price"])}.'
+    desc = f'Team building & year-end party workshops in KL: art, baking or mixed team days in Desa Sri Hartamas, from {rm(pp)} a person.'
     if len(title) > 60:
         raise SystemExit(f'groups title is {len(title)} characters: {title}')
     if len(desc) > 155:
         raise SystemExit(f'groups description is {len(desc)} characters: {desc}')
     def package_row(pk):
         if pk['name'] == 'Team dinner + evening workshop':
-            return ('<li><b>Team dinner + evening workshop</b>: from RM150 a person, '
-                    'minimum 10 people (from RM1,500). The price depends on the workshop chosen.</li>')
-        if pk.get('price'):
-            return f'<li><b>{e(pk["name"])}</b>: {rm(pk["price"])} for up to {pk["pax"]} people.</li>'
-        return f'<li><b>{e(pk["name"])}</b>: {rm(pk["per_person"])} a person, from {pk["min_pax"]} people.</li>'
+            return ('<li><b>Team dinner + evening workshop</b>: from RM165 a person including drinks, '
+                    'minimum 10 people (from RM1,650). Premium menus cost more. The price depends on the workshop chosen.</li>')
+        return (f'<li><b>{e(pk["name"])}</b>: {rm(pk["per_person"])} a person, minimum {pk["min_pax"]} people '
+                f'({rm(pk["per_person"] * pk["min_pax"])}).</li>')
     xmas_rows = ''.join(package_row(pk) for pk in g['packages'])
     if not WS['gift_vouchers'].get('any_workshop'):
         raise SystemExit('gift vouchers no longer cover any workshop; fix the groups Christmas copy')
@@ -2891,7 +3200,7 @@ def build_groups():
   <div class="sec-head"><span class="eyebrow">Christmas &amp; year-end</span><h2>Christmas &amp; year-end team parties in <em>KL</em></h2>
     <p>Closing the year with your team? Bring them to the studio in Desa Sri Hartamas, a short drive from Mont Kiara. Pick art, baking, or a mixed day with both side by side. Everyone makes something and takes it home.</p></div>
   <div class="prose"><ul>{xmas_rows}</ul>
-    <p>Team days run from {POL['minimum_to_run']} people. Each extra person over a package is {rm(g['extra_pax'])}. {e(POL['included'].capitalize())} are included.</p>
+    <p>Team days run from {min_pax} people, at {rm(pp)} a person ({rm(min_total)} minimum). Each extra person is {rm(extra)}. {e(POL['included'].capitalize())} are included.</p>
     <p>We do not list December team-day dates online. <a href="#quote">Message us to check dates</a> with your numbers and a preferred day. Saturday is closed, and Friday team days finish by {friday}.</p>
     <p>Prefer a gift for the team? <a href="/gift-vouchers/">Gift vouchers</a> work for any workshop. Public Christmas workshops are on the <a href="/workshops/">workshops page</a>.</p></div>
 </div></section>
@@ -2908,7 +3217,7 @@ def build_groups():
     <p><a href="/workshops/">Public workshop dates</a> are a different booking from a team day.</p>
     <h2>Good to <em>know</em></h2>{Accordion([
         ('Fridays', f"Friday team days finish by {friday}; the building closes at 5pm on Fridays and all day Saturday."),
-        ('Minimum numbers', f"Team days run from {POL['minimum_to_run']} people. Each extra person over a package is {rm(g['extra_pax'])}."),
+        ('Minimum numbers', f"Team days run from {min_pax} people, at {rm(pp)} a person ({rm(min_total)} minimum). Each extra person is {rm(extra)}."),
         ('Payment', "We confirm the plan and send payment details on WhatsApp. Seats are prepaid."),
     ])}</div>
 </div></section>
@@ -2949,12 +3258,13 @@ def build_prices():
         if pk['name'] == 'Team dinner + evening workshop':
             extra_rows.append((
                 pk['name'],
-                'a person, minimum 10 (from RM1,500). The price depends on the workshop chosen.',
-                'from RM150',
+                'a person including drinks, minimum 10 (from RM1,650). Premium menus cost more. The price depends on the workshop chosen.',
+                'from RM165',
                 '/groups/',
             ))
         else:
-            extra_rows.append((pk['name'], f"up to {pk['pax']} people" if pk.get('pax') else f"a person, from {pk['min_pax']}", rm(pk.get('price') or pk.get('per_person')), '/groups/'))
+            extra_rows.append((pk['name'], f"a person, minimum {pk['min_pax']} ({rm(pk['per_person'] * pk['min_pax'])}) · extra person {rm(g['extra_pax'])}",
+                               rm(pk['per_person']), '/groups/'))
     for pk in g.get('birthdays', {}).get('packages', []):
         _, short, detail = birthday_price(pk)
         extra_rows.append((pk['name'], detail, short, '/birthdays/'))
@@ -2962,11 +3272,11 @@ def build_prices():
     rows = ''.join(f'<tr><td>{cell(n, u)}</td><td class="muted">{e(x)}</td><td class="num">{p_}</td></tr>' for n, x, p_, u in extra_rows)
     more_table = f'<table class="price-table" style="margin-top:24px"><caption>Classes, add-ons and groups</caption><thead><tr><th>Item</th><th>Details</th><th>Price</th></tr></thead><tbody>{rows}</tbody></table>'
     body = hero_band('Prices', 'Every price, <em>in one place</em>',
-                     'Weekly classes at Master Artist Academy, and workshops at Master Artist Studio Sessions. Materials are always included.',
+                     'Weekly classes and one-off workshops at Master Artist, in Desa Sri Hartamas. Materials are always included.',
                      '<a class="btn" href="#academy">Classes</a><a class="btn ghost" href="#studio">Workshops</a>',
                      crumbs(('/', 'Home'), (None, 'Prices')), img=('golden-shores-workshop-4.jpg', 'A finished canvas held up at the end of a workshop'))
     body += f'''<section class="sec v-academy" id="academy"><div class="wrap">
-  <div class="sec-head"><span class="eyebrow">{e(SITE['labels']['academy'])}</span><h2>Weekly <em>classes</em></h2><p>Monthly fees for weekly art, photo, video and baking. Music and voice lessons are one to one, at {hour_band(next(p for p in PROGS if p['id'] == 'voice'))} per hour. Enquire to arrange a time.</p></div>
+  <div class="sec-head"><span class="eyebrow">Master Artist classes</span><h2>Weekly <em>classes</em></h2><p>Monthly fees for weekly art, photo, video and baking. Music and voice lessons are one to one, at {hour_band(next(p for p in PROGS if p['id'] == 'voice'))} per hour. Enquire to arrange a time.</p></div>
   {strip(('art-photo-1.jpg', 'Young students holding up their paintings'), ('vocal-teaching-1.jpg', 'A one-to-one singing lesson'), ('painting-4.jpg', 'A teacher helping students paint'))}
   {PriceTable('academy')}{aca_notes}{camp_table}
   <p style="margin-top:24px"><a class="btn" href="/trial/">Book a {rm(TRIAL['price'])} trial</a></p>
@@ -2977,8 +3287,9 @@ def build_prices():
   {PriceTable('studio')}{more_table}
   <p style="margin-top:24px"><a class="btn" href="/workshops/">See all workshops</a></p>
 </div></section>'''
+    check_prices_match_sessions('/prices/', body, r'<tr><td><a href="/workshops/{fid}/">.*?</tr>', [f['id'] for f in WS['formats']])
     page('/prices/', 'Prices · art, voice and baking classes and workshops · Master Artist KL',
-         'Monthly class fees, workshop prices, holiday camps and team day packages at Master Artist in Desa Sri Hartamas, KL.',
+         'Monthly class fees, workshop prices, holiday camps and team day prices at Master Artist in Desa Sri Hartamas, KL.',
          body, voice='both', active='/prices/', data_attrs=' data-page="prices"')
 
 
@@ -2988,7 +3299,13 @@ def build_gift_vouchers():
     if gv.get('any_workshop'):
         for f in WORKSHOP_FORMATS:
             if f.get('price') and not f.get('price_unit') and f.get('type') != 'class':
-                opts += f'<option value="{e(f["name"])} voucher ({rm(f["price"])})">{e(f["name"])} · {rm(f["price"])}</option>'
+                seat = f['price']
+                if f['id'] == 'bake-lab':
+                    # Bake Lab follows its listed dates (RM120), not the format's old RM95.
+                    facts = dated_price_facts('bake-lab')
+                    if facts and len(set(facts['prices'])) == 1:
+                        seat = facts['prices'][0]
+                opts += f'<option value="{e(f["name"])} voucher ({rm(seat)})">{e(f["name"])} · {rm(seat)}</option>'
                 if f.get('pair_price'):
                     opts += f'<option value="{e(f["name"])} pair voucher ({rm(f["pair_price"])})">{e(f["name"])} for two · {rm(f["pair_price"])}</option>'
             elif f.get('bundle'):

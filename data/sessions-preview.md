@@ -1,10 +1,7 @@
 # Sessions preview
 
-Generated 2026-12-07 — public sessions to 2027-01-18.
+Generated 2026-12-10 — public sessions to 2027-01-21.
 
-
-## Wednesday 9 December 2026
-- **15:00–17:00** Bake Lab · Gift Box & Royal Icing Cookies · Savor Level 1, Sri Hartamas · RM120 · 2 pax RM225 · Dine add-on (after) · 20 of 20 seats left
 
 ## Thursday 10 December 2026
 - **10:00–12:00** Acrylic Canvas · Winter Berry Cardinal · L2 front room · RM85 · 2 pax RM160 · Dine add-on (after) · 18 of 18 seats left
@@ -13,7 +10,9 @@ Generated 2026-12-07 — public sessions to 2027-01-18.
 - **15:00–17:00** Bake Lab · Cranberry Rolls · Savor Level 1, Sri Hartamas · RM120 · 2 pax RM225 · Dine add-on (after) · 20 of 20 seats left
 
 ## Monday 14 December 2026
+- **15:00–17:00** Textured & Impasto Canvas · Floral Impasto · L2 front room · RM89 · 2 pax RM168 · Dine add-on (after) · 18 of 18 seats left
 - **15:00–17:00** Wood Slices · Winter Wood Slices · L2 front room · RM89 · 2 pax RM168 · Dine add-on (after) · 18 of 18 seats left
+- **19:30–21:30** Textured & Impasto Canvas · Floral Impasto · L2 front room · RM89 · 2 pax RM168 · Dine add-on (before) · 18 of 18 seats left
 
 ## Tuesday 15 December 2026
 - **15:00–17:00** Acrylic Canvas · Ornament · L2 front room · RM85 · 2 pax RM160 · Dine add-on (after) · 18 of 18 seats left

@@ -259,6 +259,50 @@ def main():
             if urls != want:
                 errors.append(f'{rel} BreadcrumbList urls {urls}')
 
+    # Christmas hub: kids heading, answer block and kids craft FAQ from the 9 Dec SEO brief.
+    xmas = 'christmas-workshops-kl/index.html'
+    html = (ROOT / xmas).read_text()
+    title = re.search(r'<title>(.*?)</title>', html)
+    title_text = unescape(title.group(1)) if title else ''
+    if not title_text or len(title_text) > 60:
+        errors.append(f'{xmas} title is {len(title_text)} characters: {title_text}')
+    desc = re.search(r'<meta name="description" content="(.*?)">', html)
+    desc_text = unescape(desc.group(1)) if desc else ''
+    if not desc_text or len(desc_text) > 155:
+        errors.append(f'{xmas} description is {len(desc_text)} characters')
+    kids = re.search(r'<section[^>]*id="kids-christmas"[^>]*>(.*?)</section>', html, re.S)
+    if not kids or '<h2>Kids Christmas workshops in KL</h2>' not in kids.group(1):
+        errors.append(f'{xmas} missing "Kids Christmas workshops in KL" heading')
+    else:
+        lead = re.search(r'<p class="lead">(.*?)</p>', kids.group(1), re.S)
+        answer = unescape(re.sub(r'<[^>]+>', '', lead.group(1))) if lead else ''
+        count = word_count(answer)
+        if not 40 <= count <= 60:
+            errors.append(f'{xmas} kids answer block is {count} words')
+        for href in ('/workshops/kids/', '/birthdays/'):
+            if f'href="{href}"' not in (lead.group(1) if lead else ''):
+                errors.append(f'{xmas} kids answer block missing link {href}')
+        lowered = answer.lower()
+        for needle_word in ('book online', 'academy', 'plant-based', 'cheaper than', 'vegan', 'hrdc'):
+            if needle_word in lowered:
+                errors.append(f'{xmas} kids answer block uses {needle_word!r}')
+    section = re.search(r'<section[^>]*id="faq"[^>]*>(.*?)</section>', html, re.S)
+    visible = []
+    if section:
+        for q, a in re.findall(r'<h3>(.*?)</h3>\s*<p>(.*?)</p>', section.group(1), re.S):
+            visible.append((unescape(re.sub(r'<[^>]+>', '', q)), unescape(re.sub(r'<[^>]+>', '', a))))
+    blocks = [json.loads(b) for b in re.findall(r'<script type="application/ld\+json">(.*?)</script>', html, re.S)]
+    faq = next((b for b in blocks if b.get('@type') == 'FAQPage'), None)
+    schema_pairs = [(q['name'], q['acceptedAnswer']['text']) for q in (faq or {}).get('mainEntity', [])]
+    if not faq or schema_pairs != visible:
+        errors.append(f'{xmas} FAQPage does not match the visible FAQ')
+    kids_q = 'Are there Christmas craft workshops for kids in KL?'
+    kids_a = next((a for q, a in visible if q == kids_q), None)
+    if kids_a is None:
+        errors.append(f'{xmas} missing FAQ {kids_q!r}')
+    elif not 40 <= word_count(kids_a) <= 60:
+        errors.append(f'{xmas} FAQ answer length {word_count(kids_a)}: {kids_q}')
+
     # Homepage: art studio wording, answer block, and FAQPage from the 4 Dec SEO brief.
     home = 'index.html'
     html = (ROOT / home).read_text()
