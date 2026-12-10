@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-08T15:35:02",
+ "generated": "2026-12-10T18:19:20",
  "currency": "MYR",
  "formats": [
   {
@@ -283,26 +283,27 @@
   "packages": [
    {
     "name": "Art team day",
-    "pax": 10,
-    "price": 1200
+    "per_person": 120,
+    "min_pax": 6
    },
    {
     "name": "Baking team day",
-    "pax": 15,
-    "price": 1700
+    "per_person": 120,
+    "min_pax": 6
    },
    {
     "name": "Mixed team day (two or three streams in parallel)",
-    "pax": 20,
-    "price": 2400
+    "per_person": 120,
+    "min_pax": 6
    },
    {
     "name": "Team dinner + evening workshop",
-    "per_person": 150,
+    "per_person": 165,
     "min_pax": 10
    }
   ],
-  "extra_pax": 100,
+  "extra_pax": 120,
+  "_pricing": "Per head from 10 Dec 2026 (David Ng): minimum 6 people at RM120 each (RM720), extra people RM120 each. Replaces the flat team packages (RM1,200/10, RM1,700/15, RM2,400/20, extra RM100).",
   "friday_hard_stop": "12:30",
   "rooms_in_parallel": [
    "L2 front room",
@@ -485,43 +486,10 @@
   "note": "Spec 03-PROMPTS step 7: RM100, RM200 and any-workshop. Validity period TODO."
  },
  "window": {
-  "from": "2026-12-08",
+  "from": "2026-12-10",
   "days": 42
  },
  "sessions": [
-  {
-   "id": "bake-lab-2026-12-09-1500",
-   "format": "bake-lab",
-   "name": "Bake Lab",
-   "variant": null,
-   "discipline": "baking",
-   "date": "2026-12-09",
-   "day": "Wed",
-   "time": "15:00",
-   "end": "17:00",
-   "label": "Wed 9 Dec · 3pm",
-   "room": "Savor Level 1, Sri Hartamas",
-   "price": 120,
-   "pair_price": 225,
-   "price_set": "launch",
-   "price_unit": null,
-   "cap": 20,
-   "cap_unit": null,
-   "booked": 0,
-   "seats_left": 20,
-   "dine": true,
-   "dine_timing": "after",
-   "theme": "Gift Box & Royal Icing Cookies",
-   "public_holiday": null,
-   "surcharge_waived": false,
-   "type": "workshop",
-   "confirm": false,
-   "location_name": "Savor Level 1, Sri Hartamas",
-   "summary": "Bake and decorate royal icing cookies, then pack them in a gift box to take home.",
-   "pair_word": "2 pax",
-   "public": true,
-   "next_session": "bake-lab-2026-12-13-1500"
-  },
   {
    "id": "acrylic-canvas-2026-12-10-1000",
    "format": "acrylic-canvas",
@@ -618,6 +586,37 @@
    "next_session": "baking-course-6wk-2027-01-11-1500"
   },
   {
+   "id": "textured-canvas-2026-12-14-1500",
+   "format": "textured-canvas",
+   "name": "Textured & Impasto Canvas",
+   "variant": null,
+   "discipline": "art",
+   "date": "2026-12-14",
+   "day": "Mon",
+   "time": "15:00",
+   "end": "17:00",
+   "label": "Mon 14 Dec · 3pm",
+   "room": "L2 front room",
+   "price": 89,
+   "pair_price": 168,
+   "price_set": "launch",
+   "price_unit": null,
+   "cap": 18,
+   "cap_unit": null,
+   "booked": 0,
+   "seats_left": 18,
+   "dine": true,
+   "dine_timing": "after",
+   "theme": "Floral Impasto",
+   "public_holiday": null,
+   "surcharge_waived": false,
+   "type": "workshop",
+   "confirm": false,
+   "pair_word": "2 pax",
+   "public": true,
+   "next_session": "textured-canvas-2026-12-14-1930"
+  },
+  {
    "id": "wood-slices-2026-12-14-1500",
    "format": "wood-slices",
    "name": "Wood Slices",
@@ -647,6 +646,37 @@
    "pair_word": "2 pax",
    "public": true,
    "next_session": null
+  },
+  {
+   "id": "textured-canvas-2026-12-14-1930",
+   "format": "textured-canvas",
+   "name": "Textured & Impasto Canvas",
+   "variant": null,
+   "discipline": "art",
+   "date": "2026-12-14",
+   "day": "Mon",
+   "time": "19:30",
+   "end": "21:30",
+   "label": "Mon 14 Dec · 7:30pm",
+   "room": "L2 front room",
+   "price": 89,
+   "pair_price": 168,
+   "price_set": "launch",
+   "price_unit": null,
+   "cap": 18,
+   "cap_unit": null,
+   "booked": 0,
+   "seats_left": 18,
+   "dine": true,
+   "dine_timing": "before",
+   "theme": "Floral Impasto",
+   "public_holiday": null,
+   "surcharge_waived": false,
+   "type": "workshop",
+   "confirm": false,
+   "pair_word": "2 pax",
+   "public": true,
+   "next_session": "textured-canvas-2026-12-15-1900"
   },
   {
    "id": "acrylic-canvas-2026-12-15-1500",
@@ -818,8 +848,8 @@
    "end": "17:00",
    "label": "Thu 17 Dec · 3pm",
    "room": "L1 kitchen (Savor)",
-   "price": 120,
-   "pair_price": 225,
+   "price": 95,
+   "pair_price": null,
    "price_set": "launch",
    "price_unit": null,
    "cap": 24,
@@ -828,12 +858,11 @@
    "seats_left": 24,
    "dine": true,
    "dine_timing": "after",
-   "theme": "Brownies",
+   "theme": "Focaccia Bread",
    "public_holiday": null,
    "surcharge_waived": false,
    "type": "workshop",
    "confirm": false,
-   "pair_word": "2 pax",
    "public": true,
    "next_session": null
   },
