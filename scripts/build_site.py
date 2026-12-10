@@ -2563,7 +2563,7 @@ def build_christmas_hub():
 <section class="sec alt v-studio"><div class="wrap"><div class="cta-card"><div><h2>Give a <em>gift voucher</em></h2><p>A {vouchers} voucher, or a seat at a workshop they choose. We confirm on WhatsApp and send you the voucher to pass on.</p></div>
   <div class="hero-cta"><a class="btn" href="/gift-vouchers/">Gift vouchers</a></div></div></div></section>
 <section class="sec v-studio"><div class="wrap"><div class="cta-card"><div><h2>Year-end <em>team days</em></h2>
-  <p>Art, baking or mixed team days are {rm(team_pp)} a person, minimum {team_min} people ({rm(team_total)}). Each extra person is {rm(team_extra)}. A team dinner and evening workshop is from {rm(dinner['per_person'])} a person, minimum {dinner['min_pax']} people (from {rm(dinner['per_person'] * dinner['min_pax'])}). Drinks are {rm(dinner['drinks_extra'])} a person extra. The price depends on the workshop chosen.</p></div>
+  <p>Art, baking or mixed team days are {rm(team_pp)} a person, minimum {team_min} people ({rm(team_total)}). Each extra person is {rm(team_extra)}. A team dinner and evening workshop is from {rm(dinner['per_person'])} a person including drinks, minimum {dinner['min_pax']} people (from {rm(dinner['per_person'] * dinner['min_pax'])}). Premium menus cost more. The price depends on the workshop chosen.</p></div>
   <div class="hero-cta"><a class="btn" href="/groups/">Team days</a></div></div></div></section>
 <section class="sec alt v-studio" id="faq"><div class="wrap" style="max-width:820px"><div class="sec-head"><h2>Questions</h2></div>{FaqList(faqs)}</div></section>'''
     collection = {'@context': 'https://schema.org', '@type': 'CollectionPage', 'name': CHRISTMAS_H1, 'url': url, 'description': desc,
@@ -3044,8 +3044,8 @@ def build_groups():
     for pk in g['packages']:
         if pk['name'] == 'Team dinner + evening workshop':
             # David Ng approved this exact copy at 10:39am KL on 2 Dec 2026.
-            price = ('<div class="price">from RM150 a person, minimum 10 people (from RM1,500). '
-                     'Drinks are RM15 a person extra. The price depends on the workshop chosen.</div>')
+            price = ('<div class="price">from RM165 a person including drinks, minimum 10 people (from RM1,650). '
+                     'Premium menus cost more. The price depends on the workshop chosen.</div>')
         else:
             # Per head (David Ng, 10 Dec 2026): minimum total shown, extra people at the same rate.
             price = (f'<div class="price">{rm(pk["per_person"])} <small>a person · minimum {pk["min_pax"]} people '
@@ -3074,7 +3074,7 @@ def build_groups():
         raise SystemExit('team day per-head price, minimum or extra person drifted')
     if [pk['name'] for pk in g['packages']][:3] != ['Art team day', 'Baking team day', 'Mixed team day (two or three streams in parallel)']:
         raise SystemExit('team day names drifted')
-    if (by_name['Team dinner + evening workshop'].get('per_person'), by_name['Team dinner + evening workshop'].get('min_pax')) != (150, 10) or by_name['Team dinner + evening workshop'].get('drinks_extra') != 15:
+    if (by_name['Team dinner + evening workshop'].get('per_person'), by_name['Team dinner + evening workshop'].get('min_pax')) != (165, 10):
         raise SystemExit('dinner workshop package drifted')
     if POL['minimum_to_run'] != min_pax:
         raise SystemExit('team day minimum no longer matches the minimum to run')
@@ -3138,7 +3138,7 @@ def build_groups():
         ('How many people do we need?',
          f'Team days run from {min_pax} people, at {rm(pp)} a person ({rm(min_total)} minimum). Each extra person is {rm(extra)}. '
          'For a bigger group, message us to check which rooms are free. '
-         'A team dinner and evening workshop is from RM150 a person, minimum 10 people (from RM1,500). Drinks are RM15 a person extra. The price depends on the workshop chosen.'),
+         'A team dinner and evening workshop is from RM165 a person including drinks, minimum 10 people (from RM1,650). Premium menus cost more. The price depends on the workshop chosen.'),
         ('Where is team building near me in KL?',
          'For team building near me in KL, the studio is upstairs, above Savor, at 38-2, Jalan 28/70A, Desa Sri Hartamas, 50480 Kuala Lumpur. It is a short drive from Mont Kiara. Saturday is closed. Friday team days finish by 12:30pm. Sunday workshops do not start before 12pm.'),
         ('How do we book team building in Malaysia?',
@@ -3153,7 +3153,7 @@ def build_groups():
          f'Each extra person is {rm(extra)}, for art, baking or a mixed day with both side by side. '
          f'Up to {len(g["rooms_in_parallel"])} rooms can run at once. For a bigger group, message us to check which rooms are free.'),
         ('Are food and drinks included at a year-end party?',
-         'A drink and all materials are included. For a meal, the team dinner and evening workshop is from RM150 a person, minimum 10 people (from RM1,500). Drinks are RM15 a person extra. The price depends on the workshop chosen. Savor, the restaurant downstairs, also serves its own menu, with mains from RM25. To bring a cake, message us first.'),
+         'A drink and all materials are included. For a meal, the team dinner and evening workshop is from RM165 a person including drinks, minimum 10 people (from RM1,650). Premium menus cost more. The price depends on the workshop chosen. Savor, the restaurant downstairs, also serves its own menu, with mains from RM25. To bring a cake, message us first.'),
     ]
     for question, answer in group_faqs:
         count = len(re.findall(r"[A-Za-z0-9’']+", answer))
@@ -3169,8 +3169,8 @@ def build_groups():
         raise SystemExit(f'groups description is {len(desc)} characters: {desc}')
     def package_row(pk):
         if pk['name'] == 'Team dinner + evening workshop':
-            return ('<li><b>Team dinner + evening workshop</b>: from RM150 a person, '
-                    'minimum 10 people (from RM1,500). Drinks are RM15 a person extra. The price depends on the workshop chosen.</li>')
+            return ('<li><b>Team dinner + evening workshop</b>: from RM165 a person including drinks, '
+                    'minimum 10 people (from RM1,650). Premium menus cost more. The price depends on the workshop chosen.</li>')
         return (f'<li><b>{e(pk["name"])}</b>: {rm(pk["per_person"])} a person, minimum {pk["min_pax"]} people '
                 f'({rm(pk["per_person"] * pk["min_pax"])}).</li>')
     xmas_rows = ''.join(package_row(pk) for pk in g['packages'])
@@ -3258,8 +3258,8 @@ def build_prices():
         if pk['name'] == 'Team dinner + evening workshop':
             extra_rows.append((
                 pk['name'],
-                'a person, minimum 10 (from RM1,500). Drinks are RM15 a person extra. The price depends on the workshop chosen.',
-                'from RM150',
+                'a person including drinks, minimum 10 (from RM1,650). Premium menus cost more. The price depends on the workshop chosen.',
+                'from RM165',
                 '/groups/',
             ))
         else:

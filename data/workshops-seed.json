@@ -298,9 +298,8 @@
       },
       {
         "name": "Team dinner + evening workshop",
-        "per_person": 150,
-        "min_pax": 10,
-        "drinks_extra": 15
+        "per_person": 165,
+        "min_pax": 10
       }
     ],
     "extra_pax": 120,
