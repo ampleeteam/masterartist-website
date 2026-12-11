@@ -11,6 +11,8 @@ import datetime as dt, html, json, pathlib, re, subprocess, sys, urllib.request
 from zoneinfo import ZoneInfo
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import this_week_blog  # noqa: E402
 SITE = 'https://masterartist.co'
 API = 'https://fudaosneozobacdalncv.supabase.co/rest/v1/blog_public'
 # Public, read-only key (same one the website uses)
@@ -444,8 +446,10 @@ def main():
     template = (ROOT / 'post.html').read_text()
     remote = [p for p in fetch_posts() if re.fullmatch(r'[a-z0-9]+(-[a-z0-9]+)*', p.get('slug') or '')]
     local = load_local_posts()
+    # "Creative Workshops KL This Week": fill the current seven days from the session data.
+    local = this_week_blog.refresh_posts(local)
     write_manifest(local)
-    stored = merge_posts(remote, local)
+    stored = this_week_blog.refresh_posts(merge_posts(remote, local))
     flagged = [p['slug'] for p in stored if mentions_banned(p)]
     posts = [scrub_post(p) for p in stored]
     out_dir = ROOT / 'blog'

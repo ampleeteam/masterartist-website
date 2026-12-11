@@ -38,6 +38,11 @@
     },
     {
       "format": "acrylic-canvas",
+      "date": "2026-12-10",
+      "url": "/workshops/acrylic-canvas/2026-12-10/"
+    },
+    {
+      "format": "acrylic-canvas",
       "date": "2026-12-20",
       "url": "/workshops/acrylic-canvas/2026-12-20/"
     },
@@ -125,6 +130,11 @@
       "format": "bake-lab",
       "date": "2026-12-08",
       "url": "/workshops/bake-lab/2026-12-08/"
+    },
+    {
+      "format": "bake-lab",
+      "date": "2026-12-09",
+      "url": "/workshops/bake-lab/2026-12-09/"
     },
     {
       "format": "bake-lab",

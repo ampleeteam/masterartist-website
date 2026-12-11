@@ -298,3 +298,13 @@ test('painting and kids pages, and the classes link both ways', () => {
   assert.doesNotMatch(sitemap, /workshops\/bake-lab\/2026-12-16\//);
   assert.equal(fs.existsSync(path.join(root, '.github/workflows/schedule.yml')), false);
 });
+
+test('format pages and the Christmas page describe single pricing, with no early bird or regular price copy', () => {
+  for (const rel of ['workshops/acrylic-canvas/index.html', 'workshops/textured-canvas/index.html', 'christmas-workshops-kl/index.html']) {
+    const html = read(rel);
+    assert.doesNotMatch(html, /early bird|regular price/i, rel);
+  }
+  for (const rel of ['workshops/acrylic-canvas/index.html', 'workshops/textured-canvas/index.html']) {
+    assert.match(read(rel), /Each date lists its price, and a 2-person price where offered\./, rel);
+  }
+});

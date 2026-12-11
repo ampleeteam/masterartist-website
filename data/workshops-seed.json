@@ -283,26 +283,27 @@
     "packages": [
       {
         "name": "Art team day",
-        "pax": 10,
-        "price": 1200
+        "per_person": 120,
+        "min_pax": 6
       },
       {
         "name": "Baking team day",
-        "pax": 15,
-        "price": 1700
+        "per_person": 120,
+        "min_pax": 6
       },
       {
         "name": "Mixed team day (two or three streams in parallel)",
-        "pax": 20,
-        "price": 2400
+        "per_person": 120,
+        "min_pax": 6
       },
       {
         "name": "Team dinner + evening workshop",
-        "per_person": 150,
+        "per_person": 165,
         "min_pax": 10
       }
     ],
-    "extra_pax": 100,
+    "extra_pax": 120,
+    "_pricing": "Per head from 10 Dec 2026 (David Ng): minimum 6 people at RM120 each (RM720), extra people RM120 each. Replaces the flat team packages (RM1,200/10, RM1,700/15, RM2,400/20, extra RM100).",
     "friday_hard_stop": "12:30",
     "rooms_in_parallel": [
       "L2 front room",
@@ -716,6 +717,28 @@
         "pair_word": "2 pax"
       },
       {
+        "date": "2026-12-14",
+        "time": "15:00",
+        "end": "17:00",
+        "format": "textured-canvas",
+        "theme": "Floral Impasto",
+        "room": "l2-front",
+        "price": 89,
+        "pair_price": 168,
+        "pair_word": "2 pax"
+      },
+      {
+        "date": "2026-12-14",
+        "time": "19:30",
+        "end": "21:30",
+        "format": "textured-canvas",
+        "theme": "Floral Impasto",
+        "room": "l2-front",
+        "price": 89,
+        "pair_price": 168,
+        "pair_word": "2 pax"
+      },
+      {
         "date": "2026-12-15",
         "time": "15:00",
         "end": "17:00",
@@ -781,11 +804,9 @@
         "time": "15:00",
         "end": "17:00",
         "format": "bake-lab",
-        "theme": "Brownies",
+        "theme": "Focaccia Bread",
         "room": "l1-kitchen",
-        "price": 120,
-        "pair_price": 225,
-        "pair_word": "2 pax"
+        "price": 95
       },
       {
         "date": "2026-12-20",

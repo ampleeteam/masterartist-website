@@ -181,6 +181,53 @@ def main():
         elif offer.get('price') != price:
             errors.append(f'{rel} Offer price {offer.get("price")}, expected {price}')
 
+    # Voice lessons page from the 7 Dec SEO brief: kids answer, 5 FAQs, FAQPage and BreadcrumbList.
+    voice_rel = 'classes/voice/index.html'
+    voice_html = (ROOT / voice_rel).read_text()
+    def voice_words(text):
+        return len(re.findall(r"[A-Za-z0-9’']+", text or ''))
+    v_lead = re.search(r'<p class="lead">(.*?)</p>', voice_html, re.S)
+    v_lead_text = unescape(re.sub(r'<[^>]+>', '', v_lead.group(1))) if v_lead else ''
+    if not v_lead:
+        errors.append(f'{voice_rel} missing answer block under the hero')
+    elif not 40 <= voice_words(v_lead_text) <= 60:
+        errors.append(f'{voice_rel} answer block is {voice_words(v_lead_text)} words')
+    v_faq_html = re.search(r'Questions <em>parents ask</em>.*?</section>', voice_html, re.S)
+    v_visible = [(unescape(q), unescape(re.sub(r'<[^>]+>', '', a))) for q, a in
+                 re.findall(r'<summary>(.*?)</summary><div><p>(.*?)</p></div>', v_faq_html.group(0) if v_faq_html else '', re.S)]
+    if len(v_visible) != 5:
+        errors.append(f'{voice_rel} visible FAQ count {len(v_visible)}')
+    for q, a in v_visible:
+        if not 40 <= voice_words(a) <= 60:
+            errors.append(f'{voice_rel} FAQ answer length {voice_words(a)}: {q}')
+    v_blocks = [json.loads(raw) for raw in re.findall(r'<script type="application/ld\+json">(.*?)</script>', voice_html, re.S)]
+    v_faq = next((b for b in v_blocks if b.get('@type') == 'FAQPage'), None)
+    v_crumbs = next((b for b in v_blocks if b.get('@type') == 'BreadcrumbList'), None)
+    if not v_faq:
+        errors.append(f'{voice_rel} missing FAQPage JSON-LD')
+    else:
+        v_pairs = [(q.get('name'), (q.get('acceptedAnswer') or {}).get('text')) for q in v_faq.get('mainEntity') or []]
+        if v_pairs != v_visible:
+            errors.append(f'{voice_rel} FAQPage does not match the visible FAQ')
+    if not v_crumbs:
+        errors.append(f'{voice_rel} missing BreadcrumbList JSON-LD')
+    else:
+        v_items = [(i.get('position'), i.get('name'), i.get('item')) for i in v_crumbs.get('itemListElement') or []]
+        if v_items != [(1, 'Home', f'{SITE}/'), (2, 'Classes', f'{SITE}/classes/'), (3, 'Music & voice lessons', f'{SITE}/classes/voice/')]:
+            errors.append(f'{voice_rel} BreadcrumbList items {v_items}')
+    v_title = re.search(r'<title>(.*?)</title>', voice_html)
+    v_title_text = unescape(v_title.group(1)) if v_title else ''
+    if not v_title_text or len(v_title_text) > 60:
+        errors.append(f'{voice_rel} title is {len(v_title_text)} characters: {v_title_text}')
+    v_meta = re.search(r'<meta name="description" content="(.*?)">', voice_html)
+    v_meta_text = unescape(v_meta.group(1)) if v_meta else ''
+    if not v_meta_text or len(v_meta_text) > 155:
+        errors.append(f'{voice_rel} meta description is {len(v_meta_text)} characters')
+    v_new_copy = (v_lead_text + ' ' + ' '.join(q + ' ' + a for q, a in v_visible)).lower()
+    for needle in ('exam', 'grade', 'certificate', 'piano lessons are', 'plant', 'vegan'):
+        if needle in v_new_copy:
+            errors.append(f'{voice_rel} new copy contains {needle}')
+
     # FAQ + BreadcrumbList on the three format pages from the 3 Dec SEO brief.
     format_faq_pages = {
         'workshops/acrylic-canvas/index.html': 'Acrylic Canvas',
@@ -258,6 +305,50 @@ def main():
             want = [f'{SITE}/', f'{SITE}/workshops/', f'{SITE}/{rel[:-len("index.html")]}']
             if urls != want:
                 errors.append(f'{rel} BreadcrumbList urls {urls}')
+
+    # Christmas hub: kids heading, answer block and kids craft FAQ from the 9 Dec SEO brief.
+    xmas = 'christmas-workshops-kl/index.html'
+    html = (ROOT / xmas).read_text()
+    title = re.search(r'<title>(.*?)</title>', html)
+    title_text = unescape(title.group(1)) if title else ''
+    if not title_text or len(title_text) > 60:
+        errors.append(f'{xmas} title is {len(title_text)} characters: {title_text}')
+    desc = re.search(r'<meta name="description" content="(.*?)">', html)
+    desc_text = unescape(desc.group(1)) if desc else ''
+    if not desc_text or len(desc_text) > 155:
+        errors.append(f'{xmas} description is {len(desc_text)} characters')
+    kids = re.search(r'<section[^>]*id="kids-christmas"[^>]*>(.*?)</section>', html, re.S)
+    if not kids or '<h2>Kids Christmas workshops in KL</h2>' not in kids.group(1):
+        errors.append(f'{xmas} missing "Kids Christmas workshops in KL" heading')
+    else:
+        lead = re.search(r'<p class="lead">(.*?)</p>', kids.group(1), re.S)
+        answer = unescape(re.sub(r'<[^>]+>', '', lead.group(1))) if lead else ''
+        count = word_count(answer)
+        if not 40 <= count <= 60:
+            errors.append(f'{xmas} kids answer block is {count} words')
+        for href in ('/workshops/kids/', '/birthdays/'):
+            if f'href="{href}"' not in (lead.group(1) if lead else ''):
+                errors.append(f'{xmas} kids answer block missing link {href}')
+        lowered = answer.lower()
+        for needle_word in ('book online', 'academy', 'plant-based', 'cheaper than', 'vegan', 'hrdc'):
+            if needle_word in lowered:
+                errors.append(f'{xmas} kids answer block uses {needle_word!r}')
+    section = re.search(r'<section[^>]*id="faq"[^>]*>(.*?)</section>', html, re.S)
+    visible = []
+    if section:
+        for q, a in re.findall(r'<h3>(.*?)</h3>\s*<p>(.*?)</p>', section.group(1), re.S):
+            visible.append((unescape(re.sub(r'<[^>]+>', '', q)), unescape(re.sub(r'<[^>]+>', '', a))))
+    blocks = [json.loads(b) for b in re.findall(r'<script type="application/ld\+json">(.*?)</script>', html, re.S)]
+    faq = next((b for b in blocks if b.get('@type') == 'FAQPage'), None)
+    schema_pairs = [(q['name'], q['acceptedAnswer']['text']) for q in (faq or {}).get('mainEntity', [])]
+    if not faq or schema_pairs != visible:
+        errors.append(f'{xmas} FAQPage does not match the visible FAQ')
+    kids_q = 'Are there Christmas craft workshops for kids in KL?'
+    kids_a = next((a for q, a in visible if q == kids_q), None)
+    if kids_a is None:
+        errors.append(f'{xmas} missing FAQ {kids_q!r}')
+    elif not 40 <= word_count(kids_a) <= 60:
+        errors.append(f'{xmas} FAQ answer length {word_count(kids_a)}: {kids_q}')
 
     # Homepage: art studio wording, answer block, and FAQPage from the 4 Dec SEO brief.
     home = 'index.html'
