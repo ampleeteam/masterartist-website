@@ -555,6 +555,8 @@ import { NEXT_DATE_MSG, PASSED_HTML, dayPassed, sessionDateFromPath, slotPassed 
       track('whatsapp_click', { voice: form.getAttribute('data-voice') || 'studio', format: form.getAttribute('data-format') || '' });
       openWhatsApp(msg);
       form.classList.add('sent');
+      var done = form.querySelector('.done');
+      if (done) done.hidden = false;
     });
   });
 
