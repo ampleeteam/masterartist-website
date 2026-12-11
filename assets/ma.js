@@ -7,6 +7,7 @@ import {
 } from '../attribution.mjs';
 import { seatsLeftFrom, seatsFewText } from '../seats-left.mjs';
 import { earlyFrom, earlySeatsText, formTotal, offersFor, priceLineHtml } from '../early-seats.mjs';
+import { NEXT_DATE_MSG, PASSED_HTML, dayPassed, sessionDateFromPath, slotPassed } from '../session-passed.mjs';
 
 (function () {
   'use strict';
@@ -260,6 +261,39 @@ import { earlyFrom, earlySeatsText, formTotal, offersFor, priceLineHtml } from '
       } catch (e) { /* keep the plain link */ }
     });
   });
+
+  /* ---------- past dated session page: no booking once its time has started (session-passed.mjs) ---------- */
+  /* The nightly roll replaces a past /workshops/<format>/<date>/ page with a noindex redirect, but GitHub can
+     run it hours late. Until then each started time shows "This session has passed" instead of its booking
+     form, and once every time has started the page is noindexed and no WhatsApp link books this session. */
+  (function closePastSessionPage() {
+    var day = sessionDateFromPath(location.pathname);
+    if (!day || document.body.getAttribute('data-page') !== 'session') return;
+    var now = Date.now();
+    var all = document.querySelectorAll('.slot');
+    var open = 0;
+    [].forEach.call(all, function (slot) {
+      if (!slotPassed(day, slot.id, now)) { open++; return; }
+      var act = slot.lastElementChild;   // the booking form, event-page link or sold-out note (build_session_day)
+      if (act && !act.classList.contains('facts')) act.remove();
+      slot.querySelectorAll('form.booking, a[data-event-book]').forEach(function (el) { el.remove(); });
+      slot.insertAdjacentHTML('beforeend', PASSED_HTML);
+      slot.classList.add('passed');
+    });
+    if (open || (!all.length && !dayPassed(day, now))) return;
+    if (!document.querySelector('meta[name="robots"]')) {
+      var robots = document.createElement('meta');
+      robots.name = 'robots'; robots.content = 'noindex';
+      document.head.appendChild(robots);
+    }
+    /* Header, floating and footer WhatsApp buttons carry this session's booking message: ask for the next date instead. */
+    document.querySelectorAll('a[data-session]').forEach(function (a) {
+      if (!a.getAttribute('data-session')) return;
+      a.setAttribute('data-session', '');
+      a.setAttribute('data-wa-msg', NEXT_DATE_MSG);
+      a.href = hrefFor(withSource(NEXT_DATE_MSG), false);
+    });
+  })();
 
   /* ---------- booking embed (WhatsApp fallback until a payment tool is chosen) ---------- */
   /* formats that run twice in a day: one slot visible at a time, chosen by #tHHMM */
@@ -521,6 +555,8 @@ import { earlyFrom, earlySeatsText, formTotal, offersFor, priceLineHtml } from '
       track('whatsapp_click', { voice: form.getAttribute('data-voice') || 'studio', format: form.getAttribute('data-format') || '' });
       openWhatsApp(msg);
       form.classList.add('sent');
+      var done = form.querySelector('.done');
+      if (done) done.hidden = false;
     });
   });
 
