@@ -4028,6 +4028,9 @@ def build_sitemap():
 
 
 if __name__ == '__main__':
+    import sys as _sys
+    _sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+    from book_links import build_book_links
     build_styleguide()
     build_home()
     n = build_workshops()
@@ -4038,6 +4041,7 @@ if __name__ == '__main__':
     build_christmas_hub()
     build_static()
     build_redirects()
+    build_book_links()   # /book/<id>/ pages from assets/sessions.json (scripts/book_links.py)
     build_blog_shells()
     build_404()
     urls, posts = build_sitemap()
