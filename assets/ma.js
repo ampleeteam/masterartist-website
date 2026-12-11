@@ -521,6 +521,8 @@ import { earlyFrom, earlySeatsText, formTotal, offersFor, priceLineHtml } from '
       track('whatsapp_click', { voice: form.getAttribute('data-voice') || 'studio', format: form.getAttribute('data-format') || '' });
       openWhatsApp(msg);
       form.classList.add('sent');
+      var done = form.querySelector('.done');
+      if (done) done.hidden = false;
     });
   });
 
