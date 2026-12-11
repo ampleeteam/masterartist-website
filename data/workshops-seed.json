@@ -804,11 +804,9 @@
         "time": "15:00",
         "end": "17:00",
         "format": "bake-lab",
-        "theme": "Brownies",
+        "theme": "Focaccia Bread",
         "room": "l1-kitchen",
-        "price": 120,
-        "pair_price": 225,
-        "pair_word": "2 pax"
+        "price": 95
       },
       {
         "date": "2026-12-20",
