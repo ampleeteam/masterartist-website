@@ -211,6 +211,26 @@ def rewrite_shadow_hrefs(doc):
         doc)
 
 
+def retarget_past_session_links(doc, today=None):
+    """Point links to past dated session pages at the format page.
+
+    Those dated URLs are redirect stubs once the day has passed (see
+    build_site.past_session), so an internal link to one is a link to a redirect.
+    Same cut-off as drop_past_dated_sessions: the URL date is before today in KL.
+    """
+    if today is None:
+        today = kl_today()
+
+    def fix(m):
+        try:
+            day = dt.date.fromisoformat(m.group(3))
+        except ValueError:
+            return m.group(0)
+        return f'{m.group(1) or ""}/workshops/{m.group(2)}/' if day < today else m.group(0)
+
+    return re.sub(r'(https://masterartist\.co)?/workshops/([a-z0-9-]+)/(\d{4}-\d{2}-\d{2})/', fix, doc)
+
+
 def rewrite_legacy_hrefs(doc):
     """Clean destinations for the Moved stubs, and the retired 25 Nov session.
 
@@ -219,6 +239,7 @@ def rewrite_legacy_hrefs(doc):
     """
     doc = rewrite_shadow_hrefs(doc)
     doc = doc.replace('/workshops/textured-canvas/2026-11-25/', '/workshops/textured-canvas/')
+    doc = retarget_past_session_links(doc)
 
     def stub(m):
         dest = LEGACY_STUBS[m.group(2)]

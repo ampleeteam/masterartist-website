@@ -539,7 +539,7 @@ def main():
             errors.append(f'{rel} should refresh to {target}')
         if f'rel="canonical" href="{SITE}{target}"' not in html:
             errors.append(f'{rel} should canonicalize to {SITE}{target}')
-        if 'name="robots" content="noindex"' not in html:
+        if 'name="robots" content="noindex,follow"' not in html:
             errors.append(f'{rel} should stay noindex')
         found = re.search(r'<title>(.*?)</title>', html)
         got = found.group(1) if found else ''
