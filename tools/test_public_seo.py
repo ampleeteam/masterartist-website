@@ -431,6 +431,56 @@ def main():
             if 'art studio' not in desc.lower() and 'art and baking studio' not in desc.lower():
                 errors.append(f'{home} LocalBusiness description missing art studio wording')
 
+    # Adult art class page: answer block, visible FAQs and FAQPage from the 8 Dec SEO brief.
+    adult = 'classes/adult-art/index.html'
+    html = (ROOT / adult).read_text()
+    meta = re.search(r'<meta name="description" content="(.*?)"', html)
+    meta_text = unescape(meta.group(1)) if meta else ''
+    if not 130 <= len(meta_text) <= 155:
+        errors.append(f'{adult} meta description is {len(meta_text)} characters')
+    for needle in ('adult art classes in KL', 'beginners welcome', 'Desa Sri Hartamas'):
+        if needle not in meta_text:
+            errors.append(f'{adult} meta description missing {needle}')
+    for prop in ('og:description', 'twitter:description'):
+        social = re.search(rf'<meta (?:property|name)="{prop}" content="(.*?)"', html)
+        if not social or unescape(social.group(1)) != meta_text:
+            errors.append(f'{adult} {prop} does not match the meta description')
+    new_copy = ' '.join(re.sub(r'<script\b[^>]*>.*?</script>', ' ', b, flags=re.S)
+                        for b in re.findall(r'<section[^>]*id="(?:answer|faq)"[^>]*>.*?</section>', html, re.S)) + ' ' + meta_text
+    new_text = unescape(re.sub(r'<[^>]+>', ' ', new_copy)).lower()
+    for needle in ('book online', 'academy', 'plant-based', 'cheaper than', 'vegan', 'hrdc', 'sip and paint', 'exam'):
+        if needle in new_text:
+            errors.append(f'{adult} new copy contains {needle}')
+    lead = re.search(r'<section[^>]*id="answer"[^>]*>.*?<p class="lead">(.*?)</p>', html, re.S)
+    if not lead:
+        errors.append(f'{adult} missing answer block under the hero')
+    else:
+        answer = unescape(re.sub(r'<[^>]+>', '', lead.group(1)))
+        if not 45 <= word_count(answer) <= 60:
+            errors.append(f'{adult} answer block is {word_count(answer)} words')
+        for needle in ('Desa Sri Hartamas', 'RM320', 'RM50'):
+            if needle not in answer:
+                errors.append(f'{adult} answer block missing {needle}')
+    section = re.search(r'<section[^>]*id="faq"[^>]*>(.*?)</section>', html, re.S)
+    visible = [(unescape(q), unescape(a)) for q, a in re.findall(r'<h3>(.*?)</h3>\s*<p>(.*?)</p>', section.group(1), re.S)] if section else []
+    blocks = [json.loads(raw) for raw in re.findall(r'<script type="application/ld\+json">(.*?)</script>', html, re.S)]
+    faq = next((b for b in blocks if b.get('@type') == 'FAQPage'), None)
+    course = next((b for b in blocks if b.get('@type') == 'Course'), None)
+    if not faq:
+        errors.append(f'{adult} missing FAQPage JSON-LD')
+    else:
+        pairs = [(q.get('name'), (q.get('acceptedAnswer') or {}).get('text')) for q in faq.get('mainEntity') or []
+                 if q.get('@type') == 'Question' and (q.get('acceptedAnswer') or {}).get('@type') == 'Answer']
+        if faq.get('@context') != 'https://schema.org' or pairs != visible:
+            errors.append(f'{adult} FAQPage does not match the visible FAQ')
+        if len(pairs) != 7:
+            errors.append(f'{adult} FAQ count {len(pairs)}, expected 7 (5 new plus class size and discounts)')
+        for q, a in pairs:
+            if not 40 <= word_count(a) <= 60:
+                errors.append(f'{adult} FAQ answer length {word_count(a)}: {q}')
+    if not course or (course.get('provider') or {}).get('name') != 'Master Artist':
+        errors.append(f'{adult} Course schema missing Master Artist as provider')
+
     banned = ('plant' + '-based', 'plant based', 'cheaper than', 'vegan', 'hrdc', 'hrd corp')
     for rel in pages + ['404.html']:
         visible = re.sub(r'<script\b[^>]*>.*?</script>', ' ', (ROOT / rel).read_text(), flags=re.S).lower()

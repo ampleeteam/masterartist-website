@@ -1429,6 +1429,11 @@ CHANGE_FAQ = ('Can I change my booking date?',
               'We will confirm if a seat is available on the new date. 1 free change per booking.')
 
 
+def sentence_case(text):
+    """Capital first letter only. str.capitalize() lowercases the rest ("mon 7:30pm. we agree")."""
+    return text[:1].upper() + text[1:]
+
+
 def faq_ld(items):
     return {'@context': 'https://schema.org', '@type': 'FAQPage', 'mainEntity': [
         {'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': faq_visible_text(a)}} for q, a in items]}
@@ -2681,6 +2686,41 @@ def class_faqs():
     return items + [CHANGE_FAQ]
 
 
+ADULT_ART_DESC = 'Weekly adult art classes in KL, beginners welcome. Mondays at our Desa Sri Hartamas studio, RM320/month. Start with a RM50 trial, credited in full.'
+
+
+def adult_art_answer_copy():
+    """40–60 word direct answer under the hero on /classes/adult-art/. Facts from classes-seed.json and programme-copy.json."""
+    return 'Master Artist runs weekly adult art classes in Desa Sri Hartamas, KL, near Mont Kiara. Class is every Monday, 7:30pm to 9:30pm, with up to 8 adults. You choose drawing, acrylic or watercolour and build your own project week to week. It is RM320 a month. Start with a RM50 trial, credited in full against your first month.'
+
+
+def adult_art_faqs():
+    """Visible Questions on /classes/adult-art/, also used word for word in the FAQPage schema."""
+    items = [
+        ('Can complete beginners join?',
+         'Yes. Beginners are welcome, and you do not need any drawing experience to start. The first weeks cover drawing and colour basics, with short exercises that build confidence quickly. With up to 8 adults a class, the teacher sees your work every week and guides you one to one. You never need to keep up with anyone else.'),
+        ('What will I paint?',
+         'You choose. Work in drawing, acrylic or watercolour, and carry one project from week to week. You start with drawing and colour basics, then take on a longer piece in the medium you pick. Over the months you build a finished body of work, with a place at the showcase if you want it.'),
+        ('When is the class?',
+         'Adult art is every Monday, 7:30pm to 9:30pm. Each class runs two hours, in the L2 front room of our Desa Sri Hartamas studio, near Mont Kiara. It is the same teacher every week, so your progress carries on. Fees are RM320 a month, or RM840 for a 12-class term.'),
+        ('How does the RM50 trial work?',
+         'Book one Monday class for RM50 on the trial page, or message us on WhatsApp. You join a real class, with materials included. If you decide to continue, the full RM50 is credited against your first month of RM320. Ask us anything on WhatsApp before you book.'),
+        ('Do I need to bring materials?',
+         'No. Materials are included, so you can come straight from work with nothing in hand. That covers whichever medium you choose, whether drawing, acrylic or watercolour. Class runs on Monday evenings, 7:30pm to 9:30pm, so wear clothes you do not mind getting a little paint on.'),
+        # Class size and referral, restored from the earlier page. The sibling discount is left out on purpose:
+        # it is written for families, and the site data does not say how it applies to an adult class.
+        ('How big are the classes?',
+         "Up to 8 adults, so the teacher sees everyone's work every week. With a small group, you get one-to-one guidance on your own project in every class. Seats are capped at 8, so message us on WhatsApp or use the trial page to check there is space before you come."),
+        ('Are there discounts?',
+         'Yes, for referrals. Refer a friend and you get RM100 credit; they get RM50 off their first month. A 12-class term is RM840, which works out to RM70 a class instead of RM80. If you continue after your RM50 trial, that RM50 is credited in full against your first month.'),
+    ]
+    for q, a in items:
+        n = len(re.findall(r"[A-Za-z0-9’']+", a))
+        if not 40 <= n <= 60:
+            raise SystemExit(f'adult art FAQ answer for "{q}" is {n} words, wanted 40 to 60')
+    return items
+
+
 def classes_itemlist_ld():
     """ItemList of every /classes/* page linked from the /classes/ cards, in card order."""
     return {'@context': 'https://schema.org', '@type': 'ItemList', 'name': 'Master Artist weekly classes',
@@ -2808,6 +2848,10 @@ def build_programme(p):
                       hero_price + ages_fact + cap_fact, hero_cta,
                       photo(p['id'], eager=True, label=p['name']), crumbs(('/', 'Home'), ('/classes/', 'Classes'), (None, p['name'])),
                       extra=times_line)
+    if p['id'] == 'adult-art':
+        body += f'''<section class="sec tight v-academy" id="answer"><div class="wrap" style="max-width:820px">
+  <div class="prose"><p class="lead">{e(adult_art_answer_copy())}</p></div>
+</div></section>'''
     levels = Accordion([(l['name'], e(l['text'])) for l in c.get('levels', [])]) if c.get('levels') else ''
     dur = p.get('duration_min')
     span = (f"{dur // 60}-hour" if dur and dur % 60 == 0 else f"{dur}-minute") if dur else ''
@@ -2825,10 +2869,10 @@ def build_programme(p):
                             ('calendar', e(slot_text(p)))], 'v-academy')
         if trial:
             trial_faq = ('How does the trial work?', f"Book one class for {rm(TRIAL['price'])}. If you continue, the {rm(TRIAL['price'])} is {e(TRIAL['note'])}.")
-            when_faq = ('When exactly is the class?', e(p.get('slot_note') or f"Classes run {slot_text(p)}. We agree the exact time with you at the trial.").capitalize())
+            when_faq = ('When exactly is the class?', sentence_case(e(p.get('slot_note') or f"Classes run {slot_text(p)}. We agree the exact time with you at the trial.")))
         else:
             trial_faq = ('Is the RM50 trial for this class?', f"The {rm(TRIAL['price'])} trial is for weekly art classes. Message us about {p['name']} and we will tell you how to start.")
-            when_faq = ('When exactly is the class?', e(p.get('slot_note') or f"Classes run {slot_text(p)}.").capitalize())
+            when_faq = ('When exactly is the class?', sentence_case(e(p.get('slot_note') or f"Classes run {slot_text(p)}.")))
         faqs = [
             trial_faq,
             when_faq,
@@ -2837,6 +2881,19 @@ def build_programme(p):
             ('Are there discounts?', f"Siblings get {int(CL['discounts']['sibling'] * 100)}% off. Refer a friend and you get {rm(CL['discounts']['referral']['referrer_credit'])} credit; they get {rm(CL['discounts']['referral']['new_student_first_month_off'])} off their first month."),
         ]
         term_heading = 'What a term <em>looks like</em>'
+    adult = p['id'] == 'adult-art'
+    if adult:
+        faqs = adult_art_faqs()
+        # The copy is written out, so check every price in it against classes-seed.json on each build.
+        ref = CL['discounts']['referral']
+        allowed = {rm(p['price_month']), rm(p['term_price']), rm(p['term_price'] / p['term_classes']), rm(p['per_session']),
+                   rm(TRIAL['price']), rm(ref['referrer_credit']), rm(ref['new_student_first_month_off'])}
+        copy_text = ' '.join([ADULT_ART_DESC, adult_art_answer_copy()] + [q + ' ' + a for q, a in faqs])
+        stale = set(re.findall(r'RM\d+(?:,\d{3})*', copy_text)) - allowed
+        if stale or rm(p['price_month']) not in adult_art_answer_copy() or rm(TRIAL['price']) not in adult_art_answer_copy():
+            raise SystemExit(f'adult art copy no longer matches classes-seed.json prices: {sorted(stale)}')
+        if f"Up to {p['cap']} adults" not in copy_text or set(re.findall(r'capped at (\d+)', copy_text)) != {str(p['cap'])}:
+            raise SystemExit(f"adult art copy no longer matches the class cap of {p['cap']} in classes-seed.json")
     team = TeacherCards(p['id'])
     faq_links = ('<p><a href="/teachers/">Sabrina Hew</a> teaches every voice lesson. Looking for <a href="/classes/">weekly art classes</a>? '
                  'The <a href="/trial/">RM50 trial</a> is for those.</p>') if hourly else ''
@@ -2848,7 +2905,7 @@ def build_programme(p):
 </div></section>
 {PhotoRow(p['id'], 'In the <em>studio</em>', 'academy')}
 <section class="sec tight v-academy"><div class="wrap">{bottom}</div></section>
-<section class="sec v-academy"><div class="wrap" style="max-width:820px"><div class="sec-head"><h2>Questions <em>parents ask</em></h2></div>{Accordion(faqs)}{faq_links}</div></section>
+{f'<section class="sec v-academy" id="faq"><div class="wrap" style="max-width:820px"><div class="sec-head"><h2>Questions <em>adults ask</em></h2></div>{FaqList(faqs)}</div></section>' if adult else f'<section class="sec v-academy"><div class="wrap" style="max-width:820px"><div class="sec-head"><h2>Questions <em>parents ask</em></h2></div>{Accordion(faqs)}{faq_links}</div></section>'}
 <section class="sec alt v-academy"><div class="wrap"><div class="sec-head"><span class="eyebrow">Google reviews</span><h2>What families <em>say</em></h2></div>{GoogleReviews(3)}</div></section>'''
     if hourly:
         title = f"{p['name']} in Sri Hartamas, KL · {hour_band(p)} per hour · Master Artist Academy"
@@ -2856,6 +2913,8 @@ def build_programme(p):
     else:
         title = f"{p['name']} in Sri Hartamas, KL · {rm(p.get('price_month') or p.get('price_course'))}{'/month' if p.get('price_month') else ''} · Master Artist Academy"
         desc = f"{p.get('summary', '')} {price_plain}." + (f" {rm(TRIAL['price'])} trial, credited against the first month." if trial else '')
+        if p['id'] == 'adult-art':
+            desc = ADULT_ART_DESC
     page_url = f"{SITE['url']}/classes/{p['id']}/"
     if hourly:
         # Same Course block as the live voice page: an hourly range, no monthly offer.
@@ -2912,7 +2971,7 @@ def build_programme(p):
             label,
         ])
     page(f"/classes/{p['id']}/", title, desc,
-         body, voice='academy', active='/classes/', extra_head=ld(course_ld) + (('\n' + ld(faq_ld(VOICE_FAQS)) + '\n' + ld(breadcrumb_ld([('Home', f"{SITE['url']}/"), ('Classes', f"{SITE['url']}/classes/"), ('Music & voice lessons', page_url)]))) if hourly else ''), data_attrs=f' data-page="programme" data-programme="{p["id"]}"', wa=page_wa)
+         body, voice='academy', active='/classes/', extra_head=ld(course_ld) + (('\n' + ld(faq_ld(VOICE_FAQS)) + '\n' + ld(breadcrumb_ld([('Home', f"{SITE['url']}/"), ('Classes', f"{SITE['url']}/classes/"), ('Music & voice lessons', page_url)]))) if hourly else '') + ('\n' + ld(faq_ld(faqs)) if adult else ''), data_attrs=f' data-page="programme" data-programme="{p["id"]}"', wa=page_wa)
 
 
 def build_sessions_feed():
