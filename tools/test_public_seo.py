@@ -138,48 +138,99 @@ def main():
             except json.JSONDecodeError as exc:
                 errors.append(f'{path.name} invalid JSON-LD: {exc}')
 
-    # Course JSON-LD on the 7 class pages: offers live on the CourseInstance, with courseMode, url and availability.
-    course_pages = {
-        'kids-art-younger': ('Offer', 320, None),
-        'kids-art-older': ('Offer', 320, None),
-        'adult-art': ('Offer', 320, None),
-        'teen-photo-video': ('Offer', 300, None),
-        'photo-video-adult': ('Offer', 400, None),
-        'baking-course': ('Offer', 450, None),
-        'voice': ('AggregateOffer', 80, 100),
+    # Course JSON-LD on the 7 class pages: offers on the Course (MYR), a CourseInstance with courseMode Onsite,
+    # and a plain ListItem (position and url) per class on /classes/. Prices are the ones the page shows.
+    course_prices = {
+        'kids-art-younger': [320],
+        'kids-art-older': [320],
+        'adult-art': [320],
+        'teen-photo-video': [300],
+        'photo-video-adult': [400],
+        'baking-course': [450],
+        'voice': [80, 100],
     }
-    for slug, (offer_type, price, high) in course_pages.items():
+    for slug, prices in course_prices.items():
         rel = f'classes/{slug}/index.html'
         html = (ROOT / rel).read_text()
-        blocks = []
-        for raw in re.findall(r'<script type="application/ld\+json">(.*?)</script>', html, re.S):
-            blocks.append(json.loads(raw))
-        course = next((b for b in blocks if b.get('@type') == 'Course'), None)
-        if not course:
-            errors.append(f'{rel} missing Course JSON-LD')
+        blocks = [json.loads(raw) for raw in re.findall(r'<script type="application/ld\+json">(.*?)</script>', html, re.S)]
+        courses = [b for b in blocks if b.get('@type') == 'Course']
+        if len(courses) != 1:
+            errors.append(f'{rel} should have exactly one Course JSON-LD block, found {len(courses)}')
             continue
-        if 'offers' in course:
-            errors.append(f'{rel} Course still has offers; they belong on hasCourseInstance')
+        course = courses[0]
+        offers = course.get('offers')
+        offers = offers if isinstance(offers, list) else [offers] if offers else []
+        if not offers:
+            errors.append(f'{rel} Course missing offers')
+        for offer in offers:
+            if offer.get('@type') != 'Offer' or offer.get('priceCurrency') != 'MYR' or not offer.get('category'):
+                errors.append(f'{rel} offers should be an Offer with category and priceCurrency MYR: {offer}')
+        if sorted(o.get('price') for o in offers) != prices:
+            errors.append(f'{rel} offer prices {[o.get("price") for o in offers]}, expected {prices}')
         instance = course.get('hasCourseInstance') or {}
         if instance.get('@type') != 'CourseInstance':
             errors.append(f'{rel} missing hasCourseInstance CourseInstance')
-        if instance.get('courseMode') != 'onsite':
-            errors.append(f'{rel} CourseInstance missing courseMode onsite')
-        offer = instance.get('offers') or {}
-        page_url = f'{SITE}/classes/{slug}/'
-        if offer.get('@type') != offer_type:
-            errors.append(f'{rel} offers type {offer.get("@type")!r}, expected {offer_type}')
-        if offer.get('url') != page_url:
-            errors.append(f'{rel} offers url {offer.get("url")!r}, expected {page_url}')
-        if offer.get('availability') != 'https://schema.org/InStock':
-            errors.append(f'{rel} offers missing availability InStock')
-        if offer.get('priceCurrency') != 'MYR':
-            errors.append(f'{rel} offers missing priceCurrency MYR')
-        if offer_type == 'AggregateOffer':
-            if offer.get('lowPrice') != price or offer.get('highPrice') != high:
-                errors.append(f'{rel} AggregateOffer prices {offer.get("lowPrice")}/{offer.get("highPrice")}, expected {price}/{high}')
-        elif offer.get('price') != price:
-            errors.append(f'{rel} Offer price {offer.get("price")}, expected {price}')
+        if instance.get('courseMode') != 'Onsite':
+            errors.append(f'{rel} CourseInstance courseMode should be Onsite')
+        if 'offers' in instance:
+            errors.append(f'{rel} offers should sit on the Course, not the CourseInstance')
+        provider = course.get('provider') or {}
+        if provider.get('name') != 'Master Artist' or provider.get('url') != SITE:
+            errors.append(f'{rel} provider should be Master Artist, {SITE}')
+        if 'aggregateRating' in course or 'review' in course:
+            errors.append(f'{rel} Course must not carry ratings or reviews')
+    index_blocks = [json.loads(raw) for raw in re.findall(r'<script type="application/ld\+json">(.*?)</script>', (ROOT / 'classes/index.html').read_text(), re.S)]
+    for block in (b for b in index_blocks if b.get('@type') == 'ItemList'):
+        for item in block['itemListElement']:
+            if item.get('@type') != 'ListItem' or not item.get('position') or not item.get('url') or 'item' in item:
+                errors.append(f'classes/ ItemList entry should be a plain ListItem with position and url: {item.get("url")}')
+
+    # Voice lessons page from the 7 Dec SEO brief: kids answer, 5 FAQs, FAQPage and BreadcrumbList.
+    voice_rel = 'classes/voice/index.html'
+    voice_html = (ROOT / voice_rel).read_text()
+    def voice_words(text):
+        return len(re.findall(r"[A-Za-z0-9’']+", text or ''))
+    v_lead = re.search(r'<p class="lead">(.*?)</p>', voice_html, re.S)
+    v_lead_text = unescape(re.sub(r'<[^>]+>', '', v_lead.group(1))) if v_lead else ''
+    if not v_lead:
+        errors.append(f'{voice_rel} missing answer block under the hero')
+    elif not 40 <= voice_words(v_lead_text) <= 60:
+        errors.append(f'{voice_rel} answer block is {voice_words(v_lead_text)} words')
+    v_faq_html = re.search(r'Questions <em>parents ask</em>.*?</section>', voice_html, re.S)
+    v_visible = [(unescape(q), unescape(re.sub(r'<[^>]+>', '', a))) for q, a in
+                 re.findall(r'<summary>(.*?)</summary><div><p>(.*?)</p></div>', v_faq_html.group(0) if v_faq_html else '', re.S)]
+    if len(v_visible) != 5:
+        errors.append(f'{voice_rel} visible FAQ count {len(v_visible)}')
+    for q, a in v_visible:
+        if not 40 <= voice_words(a) <= 60:
+            errors.append(f'{voice_rel} FAQ answer length {voice_words(a)}: {q}')
+    v_blocks = [json.loads(raw) for raw in re.findall(r'<script type="application/ld\+json">(.*?)</script>', voice_html, re.S)]
+    v_faq = next((b for b in v_blocks if b.get('@type') == 'FAQPage'), None)
+    v_crumbs = next((b for b in v_blocks if b.get('@type') == 'BreadcrumbList'), None)
+    if not v_faq:
+        errors.append(f'{voice_rel} missing FAQPage JSON-LD')
+    else:
+        v_pairs = [(q.get('name'), (q.get('acceptedAnswer') or {}).get('text')) for q in v_faq.get('mainEntity') or []]
+        if v_pairs != v_visible:
+            errors.append(f'{voice_rel} FAQPage does not match the visible FAQ')
+    if not v_crumbs:
+        errors.append(f'{voice_rel} missing BreadcrumbList JSON-LD')
+    else:
+        v_items = [(i.get('position'), i.get('name'), i.get('item')) for i in v_crumbs.get('itemListElement') or []]
+        if v_items != [(1, 'Home', f'{SITE}/'), (2, 'Classes', f'{SITE}/classes/'), (3, 'Music & voice lessons', f'{SITE}/classes/voice/')]:
+            errors.append(f'{voice_rel} BreadcrumbList items {v_items}')
+    v_title = re.search(r'<title>(.*?)</title>', voice_html)
+    v_title_text = unescape(v_title.group(1)) if v_title else ''
+    if not v_title_text or len(v_title_text) > 60:
+        errors.append(f'{voice_rel} title is {len(v_title_text)} characters: {v_title_text}')
+    v_meta = re.search(r'<meta name="description" content="(.*?)">', voice_html)
+    v_meta_text = unescape(v_meta.group(1)) if v_meta else ''
+    if not v_meta_text or len(v_meta_text) > 155:
+        errors.append(f'{voice_rel} meta description is {len(v_meta_text)} characters')
+    v_new_copy = (v_lead_text + ' ' + ' '.join(q + ' ' + a for q, a in v_visible)).lower()
+    for needle in ('exam', 'grade', 'certificate', 'piano lessons are', 'plant', 'vegan'):
+        if needle in v_new_copy:
+            errors.append(f'{voice_rel} new copy contains {needle}')
 
     # FAQ + BreadcrumbList on the three format pages from the 3 Dec SEO brief.
     format_faq_pages = {
@@ -258,6 +309,76 @@ def main():
             want = [f'{SITE}/', f'{SITE}/workshops/', f'{SITE}/{rel[:-len("index.html")]}']
             if urls != want:
                 errors.append(f'{rel} BreadcrumbList urls {urls}')
+
+    # /workshops/painting/: weekend, weeknight, date-night and art jamming answers (7 and 8 Dec SEO briefs). Seven FAQs, not four.
+    rel = 'workshops/painting/index.html'
+    html = (ROOT / rel).read_text()
+    new_copy = ''
+    for block in re.findall(r'<section[^>]*id="(?:about-workshop|art-jamming|faq)"[^>]*>.*?</section>', html, re.S):
+        new_copy += ' ' + re.sub(r'<script\b[^>]*>.*?</script>', ' ', block, flags=re.S)
+    lowered = new_copy.lower()
+    for needle in ('academy', 'plant-based', 'plant based', 'cheaper than', 'vegan', 'hrdc', 'hrd corp'):
+        if needle in lowered:
+            errors.append(f'{rel} new copy contains {needle}')
+    lead = re.search(r'<section[^>]*id="about-workshop"[^>]*>.*?<p class="lead">(.*?)</p>', html, re.S)
+    if not lead:
+        errors.append(f'{rel} missing answer block under the hero')
+    else:
+        count = word_count(unescape(re.sub(r'<[^>]+>', '', lead.group(1))))
+        if not 40 <= count <= 60:
+            errors.append(f'{rel} answer block is {count} words')
+    jam = re.search(r'<section[^>]*id="art-jamming"[^>]*>.*?<h2>(.*?)</h2>\s*<p class="lead">(.*?)</p>', html, re.S)
+    if not jam:
+        errors.append(f'{rel} missing art jamming block')
+    else:
+        if unescape(jam.group(1)) != 'Guided art jamming in Desa Sri Hartamas':
+            errors.append(f'{rel} art jamming heading is {unescape(jam.group(1))!r}')
+        count = word_count(unescape(re.sub(r'<[^>]+>', '', jam.group(2))))
+        if not 50 <= count <= 60:
+            errors.append(f'{rel} art jamming block is {count} words')
+        if html.find('id="art-jamming"') < html.find('id="about-workshop"'):
+            errors.append(f'{rel} art jamming block should come after the answer block')
+    section = re.search(r'<section[^>]*id="faq"[^>]*>(.*?)</section>', html, re.S)
+    prose = re.search(r'<div class="prose">(.*?)</div>', section.group(1), re.S) if section else None
+    visible = [(unescape(q), unescape(a)) for q, a in re.findall(r'<h3>(.*?)</h3>\s*<p>(.*?)</p>', prose.group(1), re.S)] if prose else []
+    blocks = [json.loads(raw) for raw in re.findall(r'<script type="application/ld\+json">(.*?)</script>', html, re.S)]
+    faq = next((b for b in blocks if b.get('@type') == 'FAQPage'), None)
+    crumbs = next((b for b in blocks if b.get('@type') == 'BreadcrumbList'), None)
+    if not section:
+        errors.append(f'{rel} missing Questions section')
+    if not faq:
+        errors.append(f'{rel} missing FAQPage JSON-LD')
+    else:
+        schema_pairs = [(q.get('name'), (q.get('acceptedAnswer') or {}).get('text')) for q in faq.get('mainEntity') or []]
+        if faq.get('@context') != 'https://schema.org':
+            errors.append(f'{rel} FAQPage missing schema.org context')
+        if schema_pairs != visible:
+            errors.append(f'{rel} FAQPage does not match the visible FAQ')
+        if len(schema_pairs) != 7:
+            errors.append(f'{rel} FAQ count {len(schema_pairs)}')
+        for name, text in schema_pairs:
+            count = word_count(text)
+            if not 40 <= count <= 60:
+                errors.append(f'{rel} FAQ answer length {count}: {name}')
+    if not crumbs:
+        errors.append(f'{rel} missing BreadcrumbList JSON-LD')
+    else:
+        items = crumbs.get('itemListElement') or []
+        if [i.get('name') for i in items] != ['Home', 'Workshops', 'Painting']:
+            errors.append(f'{rel} BreadcrumbList names {[i.get("name") for i in items]}')
+        if [i.get('item') for i in items] != [f'{SITE}/', f'{SITE}/workshops/', f'{SITE}/workshops/painting/']:
+            errors.append(f'{rel} BreadcrumbList urls {[i.get("item") for i in items]}')
+    found = re.search(r'<title>(.*?)</title>', html)
+    title_text = unescape(found.group(1)) if found else ''
+    if not title_text or len(title_text) > 60:
+        errors.append(f'{rel} title is {len(title_text)} characters: {title_text}')
+    found = re.search(r'<meta name="description" content="(.*?)"', html)
+    meta_text = unescape(found.group(1)) if found else ''
+    if not meta_text or len(meta_text) > 155:
+        errors.append(f'{rel} meta description is {len(meta_text)} characters: {meta_text}')
+    for needle in ('plant-based', 'plant based', 'cheaper than', 'vegan', 'hrdc', 'hrd corp'):
+        if needle in html.lower():
+            errors.append(f'{rel} contains banned wording {needle}')
 
     # Christmas hub: kids heading, answer block and kids craft FAQ from the 9 Dec SEO brief.
     xmas = 'christmas-workshops-kl/index.html'
@@ -384,6 +505,56 @@ def main():
             if 'art studio' not in desc.lower() and 'art and baking studio' not in desc.lower():
                 errors.append(f'{home} LocalBusiness description missing art studio wording')
 
+    # Adult art class page: answer block, visible FAQs and FAQPage from the 8 Dec SEO brief.
+    adult = 'classes/adult-art/index.html'
+    html = (ROOT / adult).read_text()
+    meta = re.search(r'<meta name="description" content="(.*?)"', html)
+    meta_text = unescape(meta.group(1)) if meta else ''
+    if not 130 <= len(meta_text) <= 155:
+        errors.append(f'{adult} meta description is {len(meta_text)} characters')
+    for needle in ('adult art classes in KL', 'beginners welcome', 'Desa Sri Hartamas'):
+        if needle not in meta_text:
+            errors.append(f'{adult} meta description missing {needle}')
+    for prop in ('og:description', 'twitter:description'):
+        social = re.search(rf'<meta (?:property|name)="{prop}" content="(.*?)"', html)
+        if not social or unescape(social.group(1)) != meta_text:
+            errors.append(f'{adult} {prop} does not match the meta description')
+    new_copy = ' '.join(re.sub(r'<script\b[^>]*>.*?</script>', ' ', b, flags=re.S)
+                        for b in re.findall(r'<section[^>]*id="(?:answer|faq)"[^>]*>.*?</section>', html, re.S)) + ' ' + meta_text
+    new_text = unescape(re.sub(r'<[^>]+>', ' ', new_copy)).lower()
+    for needle in ('book online', 'academy', 'plant-based', 'cheaper than', 'vegan', 'hrdc', 'sip and paint', 'exam'):
+        if needle in new_text:
+            errors.append(f'{adult} new copy contains {needle}')
+    lead = re.search(r'<section[^>]*id="answer"[^>]*>.*?<p class="lead">(.*?)</p>', html, re.S)
+    if not lead:
+        errors.append(f'{adult} missing answer block under the hero')
+    else:
+        answer = unescape(re.sub(r'<[^>]+>', '', lead.group(1)))
+        if not 45 <= word_count(answer) <= 60:
+            errors.append(f'{adult} answer block is {word_count(answer)} words')
+        for needle in ('Desa Sri Hartamas', 'RM320', 'RM50'):
+            if needle not in answer:
+                errors.append(f'{adult} answer block missing {needle}')
+    section = re.search(r'<section[^>]*id="faq"[^>]*>(.*?)</section>', html, re.S)
+    visible = [(unescape(q), unescape(a)) for q, a in re.findall(r'<h3>(.*?)</h3>\s*<p>(.*?)</p>', section.group(1), re.S)] if section else []
+    blocks = [json.loads(raw) for raw in re.findall(r'<script type="application/ld\+json">(.*?)</script>', html, re.S)]
+    faq = next((b for b in blocks if b.get('@type') == 'FAQPage'), None)
+    course = next((b for b in blocks if b.get('@type') == 'Course'), None)
+    if not faq:
+        errors.append(f'{adult} missing FAQPage JSON-LD')
+    else:
+        pairs = [(q.get('name'), (q.get('acceptedAnswer') or {}).get('text')) for q in faq.get('mainEntity') or []
+                 if q.get('@type') == 'Question' and (q.get('acceptedAnswer') or {}).get('@type') == 'Answer']
+        if faq.get('@context') != 'https://schema.org' or pairs != visible:
+            errors.append(f'{adult} FAQPage does not match the visible FAQ')
+        if len(pairs) != 7:
+            errors.append(f'{adult} FAQ count {len(pairs)}, expected 7 (5 new plus class size and discounts)')
+        for q, a in pairs:
+            if not 40 <= word_count(a) <= 60:
+                errors.append(f'{adult} FAQ answer length {word_count(a)}: {q}')
+    if not course or (course.get('provider') or {}).get('name') != 'Master Artist':
+        errors.append(f'{adult} Course schema missing Master Artist as provider')
+
     banned = ('plant' + '-based', 'plant based', 'cheaper than', 'vegan', 'hrdc', 'hrd corp')
     for rel in pages + ['404.html']:
         visible = re.sub(r'<script\b[^>]*>.*?</script>', ' ', (ROOT / rel).read_text(), flags=re.S).lower()
@@ -442,7 +613,7 @@ def main():
             errors.append(f'{rel} should refresh to {target}')
         if f'rel="canonical" href="{SITE}{target}"' not in html:
             errors.append(f'{rel} should canonicalize to {SITE}{target}')
-        if 'name="robots" content="noindex"' not in html:
+        if 'name="robots" content="noindex,follow"' not in html:
             errors.append(f'{rel} should stay noindex')
         found = re.search(r'<title>(.*?)</title>', html)
         got = found.group(1) if found else ''

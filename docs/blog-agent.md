@@ -41,9 +41,9 @@ emoji, no exclamation marks in headings.
 - 4–6 <h2> sections; <h3> only when needed. Lists where they help.
 - A short "Frequently asked questions" <h2> near the end with 3–4 questions,
   each as <h3> + <p>.
-- 2–4 internal links using root paths, e.g. <a href="/music.html#piano">piano lessons</a>,
+- 2–4 internal links using root paths, e.g. <a href="/classes/voice/">vocal lessons</a>,
   plus 1–2 links to reputable external sources where a claim needs one.
-- End with a short paragraph inviting a RM50 trial, linking to /pricing.html#trial
+- End with a short paragraph inviting a RM50 trial, linking to /trial/
   or the relevant programme page.
 - Allowed tags: p, h2, h3, ul, ol, li, strong, em, a, blockquote, img, figure,
   figcaption, table, thead, tbody, tr, th, td.
