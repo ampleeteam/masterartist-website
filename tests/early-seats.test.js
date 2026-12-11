@@ -99,33 +99,29 @@ test('JSON-LD: early Offer then listed Offer while seats are left (no priceValid
   assert.equal(offersFor({ price: 99, pair: 188, left: 0, seatsLeft: 0 }, 99, url).availability, 'https://schema.org/SoldOut');
 });
 
-test('sessions.json: early_seats 10 / 15 added, early tier and early_until kept, after prices are price / pair_price', () => {
+test('sessions.json: the 15 Dec sessions carry one price and no early fields', () => {
   const feed = JSON.parse(read('assets/sessions.json'));
   const byId = Object.fromEntries(feed.sessions.map((s) => [s.id, s]));
   const want = {
-    'acrylic-canvas-2026-12-15-1500': { early_seats: 10, early_price: 85, early_pair_price: 160, early_until: '2026-12-15', price: 99, pair_price: 188 },
-    'textured-canvas-2026-12-15-1900': { early_seats: 15, early_price: 89, early_pair_price: 168, early_until: '2026-12-15', price: 109, pair_price: 208 },
+    'acrylic-canvas-2026-12-15-1500': { price: 85, pair_price: 160 },
+    'textured-canvas-2026-12-15-1900': { price: 89, pair_price: 168 },
   };
   for (const [id, fields] of Object.entries(want)) {
     const s = byId[id];
     if (!s) continue;   // rolled off the feed after the day
     for (const [k, v] of Object.entries(fields)) assert.equal(s[k], v, `${id} ${k}`);
-    assert.equal('price_step' in s, false, id);
-    assert.equal('early_note' in s, false, id);
+    for (const k of ['early_seats', 'early_price', 'early_pair_price', 'early_until', 'price_step', 'early_note']) assert.equal(k in s, false, `${id} ${k}`);
   }
-  // only these two carry early_seats
-  assert.deepEqual(feed.sessions.filter((s) => 'early_seats' in s).map((s) => s.id).sort(),
-    Object.keys(want).filter((id) => byId[id]).sort());
   assert.doesNotMatch(read('data/workshops-seed.json'), /early_note/);
 });
 
-test('Brownies and the date-based sessions are unchanged by early_seats', () => {
+test('Brownies and the other 17 Dec sessions carry one price and no early fields', () => {
   const feed = JSON.parse(read('assets/sessions.json'));
   const bro = feed.sessions.find((s) => s.id === 'bake-lab-2026-12-17-1500');
   if (bro) {
-    assert.equal(bro.price_step, 'after_early_minus_10');
-    assert.equal('early_seats' in bro, false);
-    assert.equal(bro.early_price, 150);
+    assert.equal(bro.price, 120);
+    assert.equal(bro.pair_price, 225);
+    for (const k of ['early_seats', 'early_price', 'early_pair_price', 'early_until', 'price_step', 'standard_price', 'standard_pair_price']) assert.equal(k in bro, false, k);
   }
   const html = read('workshops/bake-lab/2026-12-17/index.html');
   assert.doesNotMatch(html, /data-early-seats|data-live-price/);
