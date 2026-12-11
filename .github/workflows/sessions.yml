@@ -4,9 +4,16 @@
 # coordinator edits data/bookings.json or data/themes.json.
 name: Roll workshop sessions
 on:
+  # GitHub often starts scheduled runs hours late or skips them (in Dec 2026 the 00:05 run usually
+  # landed between 11am and 6pm KL), so the roll is asked for several times after midnight at
+  # off-peak minutes. The first one that runs does the roll; the rest find nothing to change and
+  # commit nothing. Session pages also close themselves in the browser (session-passed.mjs).
   schedule:
-    - cron: '5 16 * * *'   # 00:05 in Kuala Lumpur
-    - cron: '5 22 * * *'   # 06:05 in Kuala Lumpur, if the midnight run is delayed or skipped
+    - cron: '5 16 * * *'    # 00:05 in Kuala Lumpur
+    - cron: '37 16 * * *'   # 00:37 in Kuala Lumpur, safety run
+    - cron: '13 17 * * *'   # 01:13 in Kuala Lumpur, safety run
+    - cron: '43 18 * * *'   # 02:43 in Kuala Lumpur, safety run
+    - cron: '5 22 * * *'    # 06:05 in Kuala Lumpur, safety run before the morning
   workflow_dispatch:
   push:
     branches: [main]
