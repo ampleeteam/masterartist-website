@@ -56,6 +56,8 @@
   if (m) location.replace('/post.html?slug=' + m[1]);
   var w = location.pathname.match(/^\/workshops\/([a-z0-9-]+)\/\d{4}-\d{2}-\d{2}\/?$/);
   if (w) location.replace('/workshops/' + w[1] + '/' + location.search + location.hash);
+  var c = location.pathname.match(/^\/book\/(immanuel-christmas-concert-[0-9-]+)\/?$/);
+  if (c) location.replace('https://event.savoroflife.com/event/' + c[1] + location.search + location.hash);
 })();
 </script>
 <meta property="og:site_name" content="Master Artist">
