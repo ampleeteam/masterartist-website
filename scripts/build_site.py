@@ -3193,10 +3193,28 @@ def build_groups():
     xmas_rows = ''.join(package_row(pk) for pk in g['packages'])
     if not WS['gift_vouchers'].get('any_workshop'):
         raise SystemExit('gift vouchers no longer cover any workshop; fix the groups Christmas copy')
+    # Answer block under the hero (8 Dec 2026): team building in KL plus year-end and Christmas parties.
+    # Price and minimum come from the data checked above; no dates or menus.
+    answer_block = (f'Looking for team building activities in KL? Bring your team to our studio in Desa Sri Hartamas, KL. '
+                    f'Corporate and private team days are {rm(pp)} a person, from {min_pax} people ({rm(min_total)} minimum), '
+                    'with art, baking or a mix, in rooms side by side. '
+                    'It works as a year-end or Christmas party. '
+                    'Message us on WhatsApp to plan it.')
+    if 'Desa Sri Hartamas' not in SITE['address']['street'] or (pp, min_pax) != (120, 6):
+        raise SystemExit('groups answer block facts drifted')
+    n_words = len(re.findall(r"[A-Za-z0-9’']+", answer_block))
+    if not 45 <= n_words <= 60:
+        raise SystemExit(f'groups answer block is {n_words} words')
+    for needle in ('plant-based', 'plant based', 'vegan', 'cheaper than', 'hrdc', 'hrd corp', 'academy', 'book online'):
+        if needle in answer_block.lower():
+            raise SystemExit(f'groups answer block contains {needle}')
     body = hero_band('Master Artist Studio Sessions', 'Team building activities in KL: team days and <em>private groups</em>',
                      f'Team building in Malaysia, for a group in KL. Art, baking or a mix, with up to {len(g["rooms_in_parallel"])} rooms side by side. Taught by working artists. Everyone takes something home.',
                      '<a class="btn" href="#quote">Ask for a quote</a><a class="btn ghost" href="#activities">Activities</a>',
                      crumbs(('/', 'Home'), (None, 'Groups')), img=('focaccia-workshop-3.jpg', 'A group shaping dough at the kitchen tables'))
+    body += f'''<section class="sec tight v-studio" id="answer"><div class="wrap" style="max-width:820px"><div class="prose">
+  <p class="lead">{e(answer_block)}</p>
+</div></div></section>'''
     body += f'''<section class="sec v-studio" id="packages"><div class="wrap">
   <div class="sec-head"><span class="eyebrow">Packages</span><h2>Choose a <em>package</em></h2><p>Prices include materials and a teacher for each stream.</p></div>
   <div class="grid-cards">{''.join(cards)}</div>
