@@ -2812,13 +2812,12 @@ def adult_art_faqs():
 
 
 def classes_itemlist_ld():
-    """ItemList of every /classes/* page linked from the /classes/ cards, in card order."""
+    """ItemList of every /classes/* page linked from the /classes/ cards, in card order.
+    Each ListItem carries only position, url and name. The Course markup lives once, on the class page."""
     return {'@context': 'https://schema.org', '@type': 'ItemList', 'name': 'Master Artist weekly classes',
             'itemListOrder': 'https://schema.org/ItemListUnordered', 'numberOfItems': len(PROGS),
             'itemListElement': [
-                {'@type': 'ListItem', 'position': i, 'url': f"{SITE['url']}/classes/{p['id']}/", 'name': p['name'],
-                 'item': {'@type': 'Course', 'name': p['name'], 'url': f"{SITE['url']}/classes/{p['id']}/",
-                          'provider': {'@type': 'Organization', 'name': SITE['name'], 'url': SITE['url']}}}
+                {'@type': 'ListItem', 'position': i, 'url': f"{SITE['url']}/classes/{p['id']}/", 'name': p['name']}
                 for i, p in enumerate(PROGS, start=1)]}
 
 
@@ -2843,6 +2842,38 @@ def build_classes_index():
          ]),
          classes_meta(),
          body, voice='academy', active='/classes/', extra_head=ld(classes_itemlist_ld()) + '\n' + ld(faq_ld(class_faqs())), data_attrs=' data-page="classes"', wa={'msg': f"Hi, I'd like to book the {rm(TRIAL['price'])} trial. Source: {{source}}.", 'trial': True})
+
+
+def iso_duration(minutes):
+    h, m = divmod(minutes, 60)
+    return 'PT' + (f'{h}H' if h else '') + (f'{m}M' if m else '')
+
+
+def course_schedule(p, body):
+    """Schedule for a class page's CourseInstance, or None when the page shows no session length.
+    Every value comes from classes-seed.json and is checked against the page body, so nothing is invented."""
+    slots = [s for s in p.get('slots') or [] if re.match(r'^\d{1,2}:\d{2}-\d{1,2}:\d{2}$', s.get('time') or '')]
+    minutes = p.get('duration_min')
+    if not minutes and slots and len({s['time'] for s in slots}) == 1:
+        a, b = (list(map(int, t.split(':'))) for t in slots[0]['time'].split('-'))
+        minutes = (b[0] * 60 + b[1]) - (a[0] * 60 + a[1])
+    if not minutes or minutes <= 0:
+        return None
+    if slots and e(slot_text({'slots': slots})) not in body:
+        raise SystemExit(f"{p['id']} class times are not on the page: {slot_text({'slots': slots})}")
+    sched = {'@type': 'Schedule', 'repeatFrequency': 'P1W', 'duration': iso_duration(minutes)}
+    if p.get('duration_min') and f"One {minutes // 60}-hour class a week" not in body:
+        raise SystemExit(f"{p['id']} class length is not on the page")
+    if p['id'] == 'baking-course':
+        if 'Six weekly sessions' not in body:
+            raise SystemExit('baking-course six weekly sessions are not on the page')
+        sched['repeatCount'] = 6
+    elif len(slots) == 1:
+        days = {'Mon': 'Monday', 'Tue': 'Tuesday', 'Wed': 'Wednesday', 'Thu': 'Thursday', 'Fri': 'Friday'}
+        start, end = slots[0]['time'].split('-')
+        if slots[0]['day'] in days:
+            sched.update({'byDay': 'https://schema.org/' + days[slots[0]['day']], 'startTime': start.zfill(5), 'endTime': end.zfill(5)})
+    return sched
 
 
 VOICE_FAQS = [
@@ -3007,14 +3038,17 @@ def build_programme(p):
             desc = ADULT_ART_DESC
     page_url = f"{SITE['url']}/classes/{p['id']}/"
     if hourly:
-        # Same Course block as the live voice page: an hourly range, no monthly offer.
-        # Offers sit on the CourseInstance so the markup matches Google's Course rules.
+        # A visible range, so two Offers (the low and the high end), both shown on the page.
+        for amount in (p['price_hour_min'], p['price_hour_max']):
+            if rm(amount) not in body:
+                raise SystemExit(f'{p["id"]} hourly price {rm(amount)} is not on the page')
         course_ld = {'@context': 'https://schema.org', '@type': 'Course', 'name': p['name'], 'description': p.get('summary', ''),
-                     'provider': {'@type': 'Organization', 'name': SITE['labels']['academy'], 'url': SITE['url']},
-                     'hasCourseInstance': {'@type': 'CourseInstance', 'courseMode': 'onsite', 'location': place(),
-                                           'offers': {'@type': 'AggregateOffer', 'lowPrice': p['price_hour_min'],
-                                                      'highPrice': p['price_hour_max'], 'priceCurrency': 'MYR',
-                                                      'url': page_url, 'availability': 'https://schema.org/InStock'}}}
+                     'provider': {'@type': 'Organization', 'name': SITE['name'], 'url': SITE['url']},
+                     'offers': [{'@type': 'Offer', 'category': 'Paid', 'price': amount, 'priceCurrency': 'MYR',
+                                 'description': f"{hour_band(p)} per student per hour", 'url': page_url,
+                                 'availability': 'https://schema.org/InStock'}
+                                for amount in (p['price_hour_min'], p['price_hour_max'])],
+                     'hasCourseInstance': {'@type': 'CourseInstance', 'courseMode': 'Onsite', 'location': place()}}
     else:
         # The course name is the class named in the heading, so the schema and the page say the same thing.
         headline = re.sub(r'<[^>]+>', '', c.get('headline') or p['name'])
@@ -3035,13 +3069,16 @@ def build_programme(p):
         # Piano has no fee. Do not invent one. A monthly or course price is included only when the page shows it.
         if price_num is not None and rm(price_num) not in body:
             raise SystemExit(f'{p["id"]} price {rm(price_num)} is not on the page')
-        instance = {'@type': 'CourseInstance', 'courseMode': 'onsite', 'location': place()}
-        if price_num is not None:
-            instance['offers'] = {'@type': 'Offer', 'price': price_num, 'priceCurrency': 'MYR',
-                                  'url': page_url, 'availability': 'https://schema.org/InStock'}
+        instance = {'@type': 'CourseInstance', 'courseMode': 'Onsite', 'location': place()}
+        sched = course_schedule(p, body)
+        if sched:
+            instance['courseSchedule'] = sched
         course_ld = {'@context': 'https://schema.org', '@type': 'Course', 'name': course_name, 'description': schema_desc,
                      'provider': {'@type': 'Organization', 'name': SITE['name'], 'url': SITE['url']},
                      'hasCourseInstance': instance}
+        if price_num is not None:
+            course_ld['offers'] = {'@type': 'Offer', 'category': 'Paid', 'price': price_num, 'priceCurrency': 'MYR',
+                                   'url': page_url, 'availability': 'https://schema.org/InStock'}
     if hourly:
         title = clip_title([
             'Kids Singing Lessons in KL · One-to-One · Master Artist',
