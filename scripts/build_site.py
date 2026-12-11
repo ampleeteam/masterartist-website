@@ -2453,9 +2453,13 @@ def build_this_sunday():
          body, voice='studio', active='/workshops/', data_attrs=' data-page="this-sunday"', wa={'msg': f"Hi, I'd like to book a session this Sunday, {title_day}. Source: {{source}}.", 'fmt': 'this-sunday'})
 
 
-CHRISTMAS_TITLE = 'Christmas Workshops KL 2026: Kids, Craft & Baking'
-CHRISTMAS_DESC = ('Christmas workshops in KL 2026: festive craft, canvas painting and Bake Lab baking in Desa Sri Hartamas. '
-                  'Kids welcome at Bake Lab. Materials included.')
+CHRISTMAS_TITLE_BASE = 'Christmas Workshops KL, December 2026'
+CHRISTMAS_DESC_DONE = ('Our December 2026 Christmas workshops have finished. See the next painting, baking and craft dates '
+                       'in Desa Sri Hartamas, KL, and book on WhatsApp.')
+CHRISTMAS_WEEK_H2 = 'Christmas workshops this week in KL'
+CHRISTMAS_DEC_FAQ_Q = 'What Christmas workshops are on in KL in December?'
+NUMBER_WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten',
+                'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen', 'Twenty']
 CHRISTMAS_KIDS_H2 = 'Kids Christmas workshops in KL'
 CHRISTMAS_KIDS_FAQ_Q = 'Are there Christmas craft workshops for kids in KL?'
 CHRISTMAS_H1 = 'Christmas workshops in KL, December 2026'
@@ -2476,6 +2480,122 @@ def date_list(days):
     parts = [str(d.day) if len(months) == 1 else f"{d.day} {d.strftime('%b')}" for d in ds]
     text = parts[0] if len(parts) == 1 else ', '.join(parts[:-1]) + ' and ' + parts[-1]
     return text + (f' {ds[0].strftime("%b")}' if len(months) == 1 else '')
+
+
+def christmas_title(rows):
+    """'Christmas Workshops KL, December 2026: Kids, Craft & Baking', claiming only what the listed dates hold (60 max)."""
+    open_all, craft_kids = christmas_kid_rows(rows)
+    kinds = []
+    if open_all or craft_kids:
+        kinds.append('Kids')
+    if any(s.get('discipline') == 'craft' for s in rows):
+        kinds.append('Craft')
+    if any(s['format'] == 'bake-lab' for s in rows):
+        kinds.append('Baking')
+    if not kinds and any(s['format'] in PAINTING_IDS for s in rows):
+        kinds.append('Painting')
+    while kinds:
+        tail = kinds[0] if len(kinds) == 1 else ', '.join(kinds[:-1]) + ' & ' + kinds[-1]
+        title = f'{CHRISTMAS_TITLE_BASE}: {tail}'
+        if len(title) <= 60:
+            return title
+        kinds.pop()
+    return CHRISTMAS_TITLE_BASE
+
+
+def christmas_short_name(s):
+    """'Cranberry Rolls', 'Ornament painting', 'Beary Christmas Tree craft': what a date is, in a few words."""
+    name = christmas_kid_theme(s)
+    if s['format'] in PAINTING_IDS and s.get('discipline') == 'art':
+        return f'{name} painting'
+    if s.get('discipline') == 'craft' and s['format'] not in ('wood-slices', 'candle-making'):
+        return f'{name} craft'
+    return name
+
+
+def christmas_amount(s):
+    """What a seat costs today, or None while the date still asks on WhatsApp."""
+    s = listed(s)
+    return None if s.get('confirm') or not s.get('price') else charge_price(s)
+
+
+def christmas_desc(rows):
+    """Meta description (155 max) that leads with the next dates, so past dates drop off at each rebuild."""
+    if not rows:
+        return CHRISTMAS_DESC_DONE
+    def item(s):
+        a = christmas_amount(s)
+        return f"{day_date(s['date'])} {christmas_short_name(s)}" + (f' {rm(a)}' if a else '')
+    tails = [' Christmas workshops in Desa Sri Hartamas, KL. Materials included.',
+             ' Christmas workshops in Desa Sri Hartamas, KL.',
+             ' Desa Sri Hartamas, KL.']
+    combos = [(3, tails[0]), (3, tails[1]), (2, tails[0]), (2, tails[1]), (1, tails[1]), (1, tails[2])]
+    for want, tail in combos:
+        picked = []
+        for s in rows:
+            trial = picked + [item(s)]
+            if len('Next: ' + ', '.join(trial) + '.' + tail) > 155:
+                break
+            picked = trial
+        if len(picked) >= min(want, len(rows)):
+            return 'Next: ' + ', '.join(picked) + '.' + tail
+    return f'Next: {item(rows[0])}.'[:155]
+
+
+def christmas_week_rows(rows, days=7):
+    """Dates from today through the next 6 days; if none, the next three dates."""
+    end = (kl_today() + dt.timedelta(days=days - 1)).isoformat()
+    week = [s for s in rows if s['date'] <= end]
+    return (week, True) if week else (rows[:3], False)
+
+
+def christmas_dec_faq(rows):
+    """'What Christmas workshops are on in KL in December?', 40-60 words, from the dates still listed."""
+    if not rows:
+        return (CHRISTMAS_DEC_FAQ_Q,
+                'The December 2026 Christmas workshops at our Desa Sri Hartamas studio have finished. See the workshops page '
+                'for the next painting, Bake Lab baking, candle making and craft dates, or WhatsApp us and we will tell you '
+                'what is next. Beginners are welcome, and you take home what you make the same day.')
+    groups = []
+    for s in rows:
+        if s['format'] in PAINTING_IDS and s.get('discipline') == 'art':
+            key = 'canvas painting'
+        elif s['format'] == 'bake-lab':
+            key = 'Bake Lab baking'
+        else:
+            key = s['name'].lower()
+        g = next((g for g in groups if g[0] == key), None)
+        if not g:
+            g = (key, [])
+            groups.append(g)
+        g[1].append(s)
+
+    def part(key, ss):
+        days = sorted({s['date'] for s in ss})
+        amounts = sorted({a for a in (christmas_amount(s) for s in ss) if a})
+        price = ''
+        if amounts:
+            price = f' from {rm(amounts[0])}' if len(amounts) > 1 else f' at {rm(amounts[0])}'
+        return f'{key} on {date_list(days)}{price}'
+
+    parts = [part(k, ss) for k, ss in groups]
+    listing = parts[0] if len(parts) == 1 else ', '.join(parts[:-1]) + ' and ' + parts[-1]
+    n = len(rows)
+    count = NUMBER_WORDS[n] if n < len(NUMBER_WORDS) else str(n)
+    opener = f"{count} {'date is' if n == 1 else 'dates are'} left at our Desa Sri Hartamas studio: {listing}."
+    closes = [f' Beginners are welcome, {POL["included"]} are included, and you take home what you make the same day. '
+              'Pick a date above and book your seat on WhatsApp.',
+              f' Beginners are welcome, {POL["included"]} are included, and you take home what you make the same day.',
+              ' Beginners are welcome, and you take home what you make the same day.',
+              ' You take home what you make, the same day.',
+              ' You take home what you make.',
+              '']
+    options = [opener + c for c in closes]
+    for text in options:
+        if 40 <= words(text) <= 60:
+            return (CHRISTMAS_DEC_FAQ_Q, text)
+    text = min(options, key=lambda t: abs(words(t) - 50))
+    return (CHRISTMAS_DEC_FAQ_Q, text)
 
 
 def christmas_faqs(rows):
@@ -2631,7 +2751,7 @@ def christmas_kids_faq(rows):
 def build_christmas_hub():
     """/christmas-workshops-kl/: the festive December dates, linked to their session pages."""
     rows = christmas_sessions()
-    title, desc = CHRISTMAS_TITLE, CHRISTMAS_DESC
+    title, desc = christmas_title(rows), christmas_desc(rows)
     if len(title) > 60:
         raise SystemExit(f'Christmas hub title is {len(title)} characters: {title}')
     if len(desc) > 155:
@@ -2642,7 +2762,7 @@ def build_christmas_hub():
     dinner = next(p for p in WS['groups']['packages'] if p['name'] == 'Team dinner + evening workshop')
     team_pp, team_min, team_total, team_extra = team_day_pricing()
     base = christmas_faqs(rows)
-    faqs = base[:2] + [christmas_kids_faq(rows)] + base[2:] + [CHANGE_FAQ]
+    faqs = [christmas_dec_faq(rows)] + base[:2] + [christmas_kids_faq(rows)] + base[2:] + [CHANGE_FAQ]
     kids_answer = christmas_kids_answer(rows)
 
     trs = ''.join(
@@ -2657,12 +2777,24 @@ def build_christmas_hub():
     else:
         lineup = f'<div class="empty">The Christmas dates have finished. See the <a href="/workshops/">workshops page</a> for what is next.</div>'
 
+    week, this_week = christmas_week_rows(rows)
+    week_html = ''
+    if week:
+        items = ''.join(
+            f'<li><b>{e(day_date(s["date"]))} · {e(fmt_range(s["time"] + "-" + s["end"]))}</b> · '
+            f'<a href="{e(session_url(s))}">{e(christmas_label(s))}</a> · {one_price_html(s)}</li>' for s in week)
+        week_h2 = CHRISTMAS_WEEK_H2 if this_week else 'Next Christmas workshops in KL'
+        week_html = (f'<section class="sec v-studio" id="this-week"><div class="wrap" style="max-width:820px">'
+                     f'<div class="sec-head"><h2>{e(week_h2)}</h2></div>'
+                     f'<div class="prose"><ul>{items}</ul><p><a href="#dates">See every December date</a></p></div></div></section>\n')
+
     body = hero_band('Master Artist Studio Sessions', 'Christmas workshops in KL, <em>December 2026</em>',
                      'Paint a festive canvas, make candles or wood slices, or bake and decorate a Christmas treat, in the room with the view in Desa Sri Hartamas. '
                      f'Beginners are welcome, {e(POL["included"])} are included, and you take your work home the same day.',
                      '<a class="btn" href="#dates">See the dates</a><a class="btn ghost" href="/workshops/">All workshops</a>',
                      crumbs(('/', 'Home'), ('/workshops/', 'Workshops'), (None, 'Christmas workshops in KL')),
                      img=('golden-shores-workshop-1.jpg', 'Adults painting at a Sunday workshop'))
+    body += week_html
     body += f'''<section class="sec v-studio" id="dates"><div class="wrap">
   <div class="sec-head"><span class="eyebrow">The lineup</span><h2>Christmas dates, <em>December 2026</em></h2><p>Pick a date, open it, and book your seat. Every theme is taught step by step.</p></div>
   {lineup}
