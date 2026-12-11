@@ -1913,7 +1913,36 @@ def UpcomingBlock(sessions, ask, limit=3, show_format=False):
 
 
 
-FORMAT_FAQ_PAGES = ('acrylic-canvas', 'textured-canvas', 'candle-making')
+FORMAT_FAQ_PAGES = ('acrylic-canvas', 'textured-canvas', 'candle-making', 'bake-lab')
+
+
+def bake_lab_live_prices():
+    """Every seat price a listed Bake Lab date shows, lowest first.
+
+    Read from the dated sessions (workshops.json, the same data as assets/sessions.json),
+    never from the format's fixed numbers, so copy follows the live dates.
+    """
+    # Same source as /prices/ and /groups/ (dated_price_facts), so every page agrees.
+    facts = dated_price_facts('bake-lab')
+    return facts['prices'] if facts else []
+
+
+def bake_lab_price_text():
+    """'RM120 a person' when every listed date shares one price, 'from RMx a person' when
+    they differ, '' when no date shows a price. The Bake Lab meta and FAQs leave the pair price out."""
+    price = from_rm(bake_lab_live_prices())
+    return f"{price} a person" if price else ''
+
+
+def count_words(text):
+    return len(re.findall(r"[A-Za-z0-9’']+", faq_visible_text(text)))
+
+
+def check_words(label, text, lo=40, hi=60):
+    n = count_words(text)
+    if not lo <= n <= hi:
+        raise SystemExit(f'{label} is {n} words, wanted {lo} to {hi}: {text[:60]}')
+    return text
 
 
 def format_answer_copy(f):
@@ -1939,6 +1968,16 @@ def format_answer_copy(f):
             "Beginners are welcome. A teacher takes you through it step by step. "
             "Check each date for its price, or message us if none is shown."
         )
+    if f['id'] == 'bake-lab':
+        price = bake_lab_price_text()
+        cost = (f"A seat is {price}, with {POL['included']} included. " if price
+                else f"{POL['included'].capitalize()} are included, and each date shows its price. ")
+        return check_words('Bake Lab answer block', (
+            "Bake Lab is our baking class in KL, in the L1 kitchen at Savor, below our studio in Desa Sri Hartamas. "
+            "Each date has its own bake, boxed to take home. "
+            + cost +
+            "Beginners are welcome. Each date shows its exact time. You book on WhatsApp."
+        ), 45, 60)
     raise ValueError(f"no answer copy for {f['id']}")
 
 
@@ -2002,6 +2041,50 @@ def format_faqs(f, sessions):
             "Pick a date on this page. Check each date for its listed price, or message us if none is shown. "
             f"Seats are limited to {cap} a session, and each session needs at least {POL['minimum_to_run']} people to run."
         )
+    elif f['id'] == 'bake-lab':
+        # Facts: price from the listed dates, length from each date's own times, room and
+        # ages from workshops-seed.json (audience "all", as on the Christmas page), the rest from policies.
+        price = bake_lab_price_text()
+        cost = f"A seat is {price}. " if price else "Each date shows its price. "
+        experience = (
+            "No. Beginners are welcome, and a teacher takes you through the bake step by step. "
+            f"You do not need experience or your own tools, because {POL['included']} are included. "
+            "Bake Lab runs in the L1 kitchen at Savor, in Desa Sri Hartamas, KL. "
+            f"Please arrive {POL['arrive_early_min']} minutes early."
+        )
+        ages = (
+            "Bake Lab dates are open to all ages. Bringing a child? "
+            "Message us on WhatsApp with their age before you book, and we will check that the date and the bake suit them. "
+            "Beginners are welcome, and a teacher takes you through it step by step."
+        )
+        take_home = (
+            "You take your own bake home, boxed, the same day. Each date has its own bake, named on its date card on this page. "
+            f"{POL['included'].capitalize()} are included in the seat. "
+            f"You can also add a meal at Savor, from {rm(WS['addons']['dine']['price_from'])}, chosen from the menu."
+        )
+        how_long = (
+            f"The dates listed now run {listed_length(f, sessions)}. Each date shows its exact time, "
+            "so check the start and end time on the date card before you book. "
+            f"Please arrive {POL['arrive_early_min']} minutes early. "
+            f"If you add a meal at Savor, from {rm(WS['addons']['dine']['price_from'])}, plan a little extra time."
+        )
+        book = (
+            "Message us on WhatsApp, or tap Book on a date and send the form on WhatsApp. "
+            "We confirm your seat on WhatsApp and send payment details there. "
+            f"Seats are prepaid and non-refundable. {cost}"
+            f"Each session needs at least {POL['minimum_to_run']} people to run."
+        )
+        items = [
+            ('Do I need baking experience?', experience),
+            ('Is Bake Lab for kids or adults?', ages),
+            ('What do I take home?', take_home),
+            ('How long is a Bake Lab class?', how_long),
+            ('How do I book on WhatsApp?', book),
+        ]
+        for q, a in items:
+            check_words(f'Bake Lab FAQ "{q}"', a)
+        # Five questions; the date-change rule stays in "Good to know" on this page.
+        return items
     else:
         raise ValueError(f"no FAQs for {f['id']}")
     return [
@@ -2022,6 +2105,11 @@ def format_related_links(f):
         lead = ('A private Textured Canvas session is how we run teen and adult canvas birthdays: see <a href="/birthdays/">birthday parties</a>. '
                 'For a team day, see <a href="/groups/">group packages</a>.')
         xmas = ' December textured dates are also listed on <a href="/christmas-workshops-kl/">Christmas workshops in KL</a>.'
+    elif f['id'] == 'bake-lab':
+        lead = ('Planning a team day with baking? See <a href="/groups/">group packages</a>.')
+        xmas = ' December Bake Lab dates are also listed on <a href="/christmas-workshops-kl/">Christmas workshops in KL</a>.'
+        if not any(s['format'] == 'bake-lab' for s in christmas_sessions()):
+            xmas = ''
     else:
         lead = ('Candle making is booked as a public seat, not as a team-day stream. '
                 'For a team day in art or baking, see <a href="/groups/">group packages</a>. '
@@ -2135,15 +2223,17 @@ def SoldOut(s):
 
 
 def bake_lab_seo(f):
-    """Title, H1 and meta for /workshops/bake-lab/. Price and length come from the format.
+    """Title, H1 and meta for /workshops/bake-lab/.
 
-    A dated session can cost something else (the Gingerbread workshop is one). That price
-    belongs on the session card and its Event, not in this page's meta.
+    The price comes from the listed dates (bake_lab_price_text), not the format's fixed
+    numbers. No pair price and no fixed length: both differ between dates.
     """
     title = 'Baking Class KL · Bake Lab Workshop · Master Artist'
     h1 = 'Baking workshop in Sri Hartamas, KL'
-    desc = (f"Baking class in KL. Bake Lab workshop, {money_from(f)}, {length(f)} in Desa Sri Hartamas. "
-            f"{first_sentence(f['summary'])}")
+    price = bake_lab_price_text()
+    desc = ("Baking class in KL: Bake Lab in the L1 kitchen, Desa Sri Hartamas. "
+            + (f"{price}, with {POL['included']}. " if price else f"{POL['included'].capitalize()} included. ")
+            + "One bake, boxed to take home.")
     if len(title) > 60:
         raise SystemExit(f'Bake Lab title is {len(title)} characters: {title}')
     if len(desc) > 155:
@@ -3280,7 +3370,7 @@ def build_groups():
 </div></section>
 <section class="sec alt v-studio" id="activities"><div class="wrap">
   <div class="sec-head"><span class="eyebrow">Activities</span><h2>Team building activities in <em>KL</em></h2>
-    <p>Team days are art, baking, or a mix of the two. Art is a painting workshop. Baking is Bake Lab. Each one is two hours. {e(POL['included'].capitalize())} are included, and you take the piece home the same day. The price is one public seat. A private group uses a package above.</p></div>
+    <p>Team days are art, baking, or a mix of the two. Art is a painting workshop. Baking is Bake Lab. Most workshops run about two hours; each date shows its exact time. {e(POL['included'].capitalize())} are included, and you take the piece home the same day. The price is one public seat. A private group uses a package above.</p></div>
   <div class="prose"><p>If you searched for a sip and paint, a painting workshop is that kind of evening: one guided canvas, with a drink included.</p>
     <ul>{activities}</ul>
     <p>Public workshops also include candle making and chunky crochet. You book these as a single seat, not as a team-day stream.</p>
