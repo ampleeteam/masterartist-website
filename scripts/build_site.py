@@ -594,6 +594,19 @@ def ChangeNote(voice='studio'):
             f'Changes requested less than 2 days before cannot be accepted.</p>')
 
 
+BIRTHDAY_CHANGE_WA_MSG = "Hi, I'd like to change my birthday party date. Name: . Party date: . New date: . Source: {source}."
+
+
+def BirthdayChangeNote(voice='studio'):
+    """Birthday date-change note. PROPOSED terms (7 days, deposit kept on cancellation): David to confirm before merge."""
+    href = f"https://wa.me/{SITE['whatsapp']}?text={urllib.parse.quote(BIRTHDAY_CHANGE_WA_MSG.replace('{source}', 'site'))}"
+    link = f'href="{e(href)}" data-wa-msg="{e(BIRTHDAY_CHANGE_WA_MSG)}" data-voice="{voice}" target="_blank" rel="noopener"'
+    dep = rm(WS['groups']['birthdays']['deposit'])
+    return (f'<p class="note change-note">You can move your party date once, free of charge. '
+            f'<a {link}>WhatsApp us</a> at least 7 days before your party and we\'ll confirm the new date if it\'s free. '
+            f'If you cancel, the {dep} deposit isn\'t refunded. <a {link}>{e(SITE["phone"])}</a></p>')
+
+
 def ChangePolicyCheck():
     return ('<label class="check change-check"><input type="checkbox" name="change_policy" required> I understand changes must be requested '
             'at least 2 days before my session via WhatsApp, and are subject to availability.</label>')
@@ -814,7 +827,7 @@ def ReviewList(voice, reviews=None):
 def HoursBlock():
     rows = ''.join(f'<tr><td>{e(h["days"])}</td><td>{"Closed" if h.get("closed") else fmt_time(h["open"]) + "–" + fmt_time(h["close"])}</td></tr>' for h in SITE['hours'])
     notes = ' '.join(SITE['hours_notes'])
-    return f'<div class="hours"><table>{rows}</table><p class="notes">{e(notes)} Fridays: no workshops after 12:30pm. Sundays: no workshops before 12pm.</p></div>'
+    return f'<div class="hours"><table>{rows}</table><p class="notes">{e(notes)} No workshops after 12:30pm on Fridays or before 12pm on Sundays.</p></div>'
 
 
 # ------------------------------------------------------------------ shell
@@ -942,7 +955,7 @@ def footer(voice, wa=None):
     a = SITE['address']
     return f'''<footer class="site-foot"><div class="wrap">
   <div class="cols">
-    <div><h2 class="foot-h">Visit</h2><p>{e(a['street'])}, {e(a['postcode'])} {e(a['city'])}<br>{e(a['note'].capitalize())}</p></div>
+    <div><h2 class="foot-h">Visit</h2><p>{e(a['street'])}, {e(a['postcode'])} {e(a['city'])}<br>{e(a['note'][:1].upper() + a['note'][1:])}</p></div>
     <div><h2 class="foot-h">Hours</h2>{HoursBlock()}</div>
     <div><h2 class="foot-h">Explore</h2><ul><li><a href="/workshops/">Workshops</a></li><li><a href="/classes/">Classes</a></li><li><a href="/birthdays/">Birthday parties</a></li><li><a href="/groups/">Team days</a></li><li><a href="/gift-vouchers/">Gift vouchers</a></li><li><a href="/teachers/">Teachers</a></li><li><a href="/reviews/">Reviews</a></li><li><a href="/showcase/">Showcase</a></li><li><a href="/blog/">Blog</a></li></ul></div>
     <div><h2 class="foot-h">Contact</h2><ul><li>{wa_attrs(wa, voice, SITE['phone'], cls='')}</li><li><a href="{SITE['instagram']}">Instagram</a></li><li><a href="mailto:{SITE['email']}">{SITE['email']}</a></li></ul></div>
@@ -3278,7 +3291,7 @@ def WaForm(msg, fields, button, voice='studio', fmt='', done='we will reply with
             f'{ChangePolicyCheck() if change_policy else ""}'
             f'<p class="small muted">How we use your details: <a href="/privacy/">PDPA notice</a>.</p>'
             f'<button class="btn wa block" type="submit">{WA_ICON}<span>{e(button)}</span></button>'
-            f'<div class="done" role="status"><b>Thanks.</b> Send the WhatsApp message and {e(done)}.</div></form>')
+            f'<div class="done" role="status" hidden><b>Thanks.</b> Send the WhatsApp message and {e(done)}.</div></form>')
 
 
 # Package card photos for /groups/, in package order (adults only).
@@ -3641,10 +3654,10 @@ def build_birthdays():
     <div><label for="ba">Birthday child's age <span class="muted">(or "adult")</span></label><input id="ba" name="age" required maxlength="20"></div></div>
   <div class="row"><div><label for="bx">Guests</label><input id="bx" name="n" type="number" min="4" max="30" required></div>
     <div><label for="bd">Preferred date</label><input id="bd" name="date" type="date" min="{START}" required></div></div>
-  {ChangeNote()}
+  {BirthdayChangeNote()}
   <div><label for="bm">Anything else? <span class="muted">(optional)</span></label><textarea id="bm" name="notes" rows="2" maxlength="600"></textarea></div>'''
     form = WaForm("Hi, I'd like to book a {package} for {n} guests on {date} (birthday: {age}).{notes} Name: {name}. Source: {source}.", fields,
-                  'Send on WhatsApp', fmt='birthday', done='we will check the date and reply', change_policy=True)
+                  'Send on WhatsApp', fmt='birthday', done='we will check the date and reply')
     body = hero_band('Master Artist Studio Sessions', 'Birthday parties in KL: <em>art, clay and baking</em>',
                      'Painting, air-dry clay or baking in Desa Sri Hartamas, with a teacher, all materials and time for cake. Everyone takes their piece home.',
                      '<a class="btn" href="#quote">Plan a birthday</a><a class="btn ghost" href="#parties">See the parties</a>',
@@ -3681,6 +3694,9 @@ def build_birthdays():
         ('How do I book a birthday party on WhatsApp?',
          f"Send the party, your numbers and a preferred date to {ph} on WhatsApp, or use the form on this page. We check the room and confirm on WhatsApp. "
          f"A {rm(b['deposit'])} deposit holds the date and comes off the total."),
+        ('What if I need to change the party date?',
+         f"You can move your party date once, free of charge. WhatsApp us on {ph} at least 7 days before your party, and we'll confirm "
+         f"the new date if it's free. The {rm(b['deposit'])} deposit holds your date and comes off the total. If you cancel, the deposit isn't refunded."),
     ]
     for text in [answer_block] + [a for _, a in bday_faqs]:
         n_words = len(re.findall(r"[A-Za-z0-9’']+", text))
@@ -3689,7 +3705,6 @@ def build_birthdays():
         for needle in ('plant-based', 'plant based', 'vegan', 'cheaper than', 'hrdc', 'hrd corp'):
             if needle in text.lower():
                 raise SystemExit(f'birthdays copy contains {needle}')
-    bday_faqs.append(CHANGE_FAQ)
     answer_html = f'''<section class="sec tight v-studio" id="answer"><div class="wrap" style="max-width:820px"><div class="prose">
   <h2 style="margin-top:0">Kids birthday party in <em>KL</em></h2>
   <p class="lead">{e(answer_block)}</p>
