@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-10T18:19:20",
+ "generated": "2026-12-11T19:31:23",
  "currency": "MYR",
  "formats": [
   {
@@ -486,41 +486,10 @@
   "note": "Spec 03-PROMPTS step 7: RM100, RM200 and any-workshop. Validity period TODO."
  },
  "window": {
-  "from": "2026-12-10",
+  "from": "2026-12-11",
   "days": 42
  },
  "sessions": [
-  {
-   "id": "acrylic-canvas-2026-12-10-1000",
-   "format": "acrylic-canvas",
-   "name": "Acrylic Canvas",
-   "variant": null,
-   "discipline": "art",
-   "date": "2026-12-10",
-   "day": "Thu",
-   "time": "10:00",
-   "end": "12:00",
-   "label": "Thu 10 Dec · 10am",
-   "room": "L2 front room",
-   "price": 85,
-   "pair_price": 160,
-   "price_set": "launch",
-   "price_unit": null,
-   "cap": 18,
-   "cap_unit": null,
-   "booked": 0,
-   "seats_left": 18,
-   "dine": true,
-   "dine_timing": "after",
-   "theme": "Winter Berry Cardinal",
-   "public_holiday": null,
-   "surcharge_waived": false,
-   "type": "workshop",
-   "confirm": false,
-   "pair_word": "2 pax",
-   "public": true,
-   "next_session": "acrylic-canvas-2026-12-15-1500"
-  },
   {
    "id": "bake-lab-2026-12-13-1500",
    "format": "bake-lab",
