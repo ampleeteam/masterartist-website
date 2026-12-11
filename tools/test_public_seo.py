@@ -181,6 +181,53 @@ def main():
         elif offer.get('price') != price:
             errors.append(f'{rel} Offer price {offer.get("price")}, expected {price}')
 
+    # Voice lessons page from the 7 Dec SEO brief: kids answer, 5 FAQs, FAQPage and BreadcrumbList.
+    voice_rel = 'classes/voice/index.html'
+    voice_html = (ROOT / voice_rel).read_text()
+    def voice_words(text):
+        return len(re.findall(r"[A-Za-z0-9’']+", text or ''))
+    v_lead = re.search(r'<p class="lead">(.*?)</p>', voice_html, re.S)
+    v_lead_text = unescape(re.sub(r'<[^>]+>', '', v_lead.group(1))) if v_lead else ''
+    if not v_lead:
+        errors.append(f'{voice_rel} missing answer block under the hero')
+    elif not 40 <= voice_words(v_lead_text) <= 60:
+        errors.append(f'{voice_rel} answer block is {voice_words(v_lead_text)} words')
+    v_faq_html = re.search(r'Questions <em>parents ask</em>.*?</section>', voice_html, re.S)
+    v_visible = [(unescape(q), unescape(re.sub(r'<[^>]+>', '', a))) for q, a in
+                 re.findall(r'<summary>(.*?)</summary><div><p>(.*?)</p></div>', v_faq_html.group(0) if v_faq_html else '', re.S)]
+    if len(v_visible) != 5:
+        errors.append(f'{voice_rel} visible FAQ count {len(v_visible)}')
+    for q, a in v_visible:
+        if not 40 <= voice_words(a) <= 60:
+            errors.append(f'{voice_rel} FAQ answer length {voice_words(a)}: {q}')
+    v_blocks = [json.loads(raw) for raw in re.findall(r'<script type="application/ld\+json">(.*?)</script>', voice_html, re.S)]
+    v_faq = next((b for b in v_blocks if b.get('@type') == 'FAQPage'), None)
+    v_crumbs = next((b for b in v_blocks if b.get('@type') == 'BreadcrumbList'), None)
+    if not v_faq:
+        errors.append(f'{voice_rel} missing FAQPage JSON-LD')
+    else:
+        v_pairs = [(q.get('name'), (q.get('acceptedAnswer') or {}).get('text')) for q in v_faq.get('mainEntity') or []]
+        if v_pairs != v_visible:
+            errors.append(f'{voice_rel} FAQPage does not match the visible FAQ')
+    if not v_crumbs:
+        errors.append(f'{voice_rel} missing BreadcrumbList JSON-LD')
+    else:
+        v_items = [(i.get('position'), i.get('name'), i.get('item')) for i in v_crumbs.get('itemListElement') or []]
+        if v_items != [(1, 'Home', f'{SITE}/'), (2, 'Classes', f'{SITE}/classes/'), (3, 'Music & voice lessons', f'{SITE}/classes/voice/')]:
+            errors.append(f'{voice_rel} BreadcrumbList items {v_items}')
+    v_title = re.search(r'<title>(.*?)</title>', voice_html)
+    v_title_text = unescape(v_title.group(1)) if v_title else ''
+    if not v_title_text or len(v_title_text) > 60:
+        errors.append(f'{voice_rel} title is {len(v_title_text)} characters: {v_title_text}')
+    v_meta = re.search(r'<meta name="description" content="(.*?)">', voice_html)
+    v_meta_text = unescape(v_meta.group(1)) if v_meta else ''
+    if not v_meta_text or len(v_meta_text) > 155:
+        errors.append(f'{voice_rel} meta description is {len(v_meta_text)} characters')
+    v_new_copy = (v_lead_text + ' ' + ' '.join(q + ' ' + a for q, a in v_visible)).lower()
+    for needle in ('exam', 'grade', 'certificate', 'piano lessons are', 'plant', 'vegan'):
+        if needle in v_new_copy:
+            errors.append(f'{voice_rel} new copy contains {needle}')
+
     # FAQ + BreadcrumbList on the three format pages from the 3 Dec SEO brief.
     format_faq_pages = {
         'workshops/acrylic-canvas/index.html': 'Acrylic Canvas',
