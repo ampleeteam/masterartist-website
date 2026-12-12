@@ -3639,7 +3639,8 @@ def build_groups():
     <p>Public dates are on the <a href="/workshops/">workshops page</a>. A team day is a separate booking, not a stack of public seat prices.</p>
     <h2>Team building in <em>Malaysia</em></h2>
     <p>Team building in Malaysia, for a team that wants to stay in the city, is a day at this studio. Searching for team building near me? We are upstairs above Savor, at {e(SITE['address']['street'])}, {e(SITE['address']['postcode'])} {e(SITE['address']['city'])}. Hartamas is a short drive from Mont Kiara.</p>
-    <p>Up to {len(g['rooms_in_parallel'])} rooms can run side by side: the {e(rooms)}. Friday team days finish by {friday}. Saturday is closed. Sunday workshops do not start before 12pm.</p></div>
+    <p>Up to {len(g['rooms_in_parallel'])} rooms can run side by side: the {e(rooms)}. Friday team days finish by {friday}. Saturday is closed. Sunday workshops do not start before 12pm.</p>
+    <p>Planning a corporate team day? Read our guide to <a href="/blog/team-building-activities-kl/">team building activities in KL</a>.</p></div>
 </div></section>
 <section class="sec v-studio" id="christmas"><div class="wrap">
   <div class="sec-head"><span class="eyebrow">Christmas &amp; year-end</span><h2>Christmas &amp; year-end team parties in <em>KL</em></h2>
