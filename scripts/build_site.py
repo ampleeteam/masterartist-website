@@ -1841,11 +1841,147 @@ def hub_itemlist_ld(rows):
             'itemListOrder': 'https://schema.org/ItemListOrderAscending', 'numberOfItems': len(items), 'itemListElement': items}
 
 
+HUB_WEEK_Q = 'What workshops are on in KL this week?'
+HUB_DESC_NONE = ('Art and baking workshops in Desa Sri Hartamas, KL. New dates are on the way, so WhatsApp us for the next one. '
+                 'Drink and materials included.')
+
+
+def hub_rows():
+    """Every dated workshop the hub lists (the WeekStrip cards), today or later in KL, in date order."""
+    live = {f['id'] for f in WORKSHOP_FORMATS}
+    rows = [s for s in PUB if s['format'] in live and not past_session(dt.date.fromisoformat(s['date']))]
+    return sorted(rows, key=lambda s: (s['date'], s['time'], s['format']))
+
+
+def hub_is_painting(s):
+    return s['format'] in PAINTING_IDS and s.get('discipline', FORMATS[s['format']].get('discipline')) == 'art'
+
+
+def hub_title(rows):
+    """'Art & Baking Workshops in KL: Sip & Paint, Candles, Crochet' (60 max), naming only types with a listed date."""
+    if not rows:
+        return 'Art & Baking Workshops in KL · Master Artist'
+    art = any(hub_is_painting(s) for s in rows)
+    baking = any(FORMATS[s['format']].get('discipline') == 'baking' and s.get('discipline', 'baking') == 'baking' for s in rows)
+    lead = 'Art & Baking Workshops in KL' if art and baking else 'Workshops in KL'
+    kinds = [('Sip & Paint', art)] + ([] if art and baking else [('Baking', baking)])
+    fmts = {s['format'] for s in rows if not (s['format'] in PAINTING_IDS)}
+    kinds += [(label, fid in fmts) for fid, label in
+              (('candle-making', 'Candles'), ('crochet-bag', 'Crochet'), ('wood-slices', 'Wood Slices'), ('kids-slime', 'Kids Slime'))]
+    picked = []
+    for label, on in kinds:
+        if on and len(f"{lead}: {', '.join(picked + [label])}") <= 60:
+            picked.append(label)
+    return f"{lead}: {', '.join(picked)}" if picked else lead
+
+
+def hub_desc(rows):
+    """Meta description (155 max) that leads with the next 2 or 3 dates; past dates drop off at each rebuild."""
+    if not rows:
+        return HUB_DESC_NONE
+    def item(s):
+        a = christmas_amount(s)
+        return f"{day_date(s['date'])} {christmas_short_name(s)}" + (f' {rm(a)}' if a else '')
+    tails = [' Workshops in Desa Sri Hartamas, KL. Drink and materials included.',
+             ' Desa Sri Hartamas, KL. Drink and materials included.']
+    for want, tail in [(3, tails[0]), (2, tails[0]), (3, tails[1]), (2, tails[1]), (1, tails[0]), (1, tails[1])]:
+        picked = []
+        for s in rows:
+            trial = picked + [item(s)]
+            if len('Next: ' + ', '.join(trial) + '.' + tail) > 155:
+                break
+            picked = trial
+        if picked and len(picked) >= min(want, len(rows)):
+            return 'Next: ' + ', '.join(picked) + '.' + tail
+    return HUB_DESC_NONE
+
+
+def hub_week_answer(rows, days=7):
+    """40-60 word answer to 'What workshops are on in KL this week?' from the dates in the next 7 days (today included).
+
+    Each kind of workshop gets its days and the price charged today. With nothing this week it names the next date;
+    with nothing listed at all it says new dates are coming."""
+    end = (kl_today() + dt.timedelta(days=days - 1)).isoformat()
+    week = [s for s in rows if s['date'] <= end]
+    close_opts = [f' Beginners are welcome, {POL["included"]} are included, and you take home what you make the same day. '
+                  'Book your seat on WhatsApp.',
+                  f' Beginners are welcome, {POL["included"]} are included, and you take home what you make the same day.',
+                  ' Beginners are welcome, and you take home what you make the same day.',
+                  ' You take home what you make, the same day.',
+                  ' You take home what you make.']
+    if not rows:
+        return ('New workshop dates at our Desa Sri Hartamas studio are on the way. Painting, Bake Lab baking, candle making '
+                'and craft workshops mostly run about two hours, and you take home what you make the same day. '
+                'WhatsApp us and we will tell you the next date first.')
+    if not week:
+        s = rows[0]
+        a = christmas_amount(s)
+        price = f', {rm(a)} a person' if a else ''
+        text = (f"There are no workshops at our Desa Sri Hartamas studio in the next 7 days. The next one is "
+                f"{christmas_short_name(s)} on {long_date(s['date'])} at {fmt_time(s['time'])}{price}. "
+                f'Beginners are welcome, {POL["included"]} are included, and you take home what you make the same day. '
+                'Book your seat on WhatsApp.')
+        return text
+
+    groups = []
+    for s in week:
+        if hub_is_painting(s):
+            key = 'painting'
+        elif s['format'] == 'bake-lab':
+            key = 'Bake Lab baking'
+        else:
+            key = s['name'].lower()
+        g = next((g for g in groups if g[0] == key), None)
+        if not g:
+            g = (key, [])
+            groups.append(g)
+        g[1].append(s)
+
+    def days_text(ss, weekday=True):
+        ds = sorted({s['date'] for s in ss})
+        if not weekday:
+            return date_list(ds)
+        bits = [f"{dt.date.fromisoformat(d).strftime('%a')} {dt.date.fromisoformat(d).day}" for d in ds]
+        months = {dt.date.fromisoformat(d).strftime('%b') for d in ds}
+        if len(months) > 1:
+            bits = [day_date(d) for d in ds]
+        text = bits[0] if len(bits) == 1 else ', '.join(bits[:-1]) + ' and ' + bits[-1]
+        return text + ('' if len(months) > 1 else f' {months.pop()}')
+
+    def part(key, ss, themes, weekday=True):
+        amounts = sorted({a for a in (christmas_amount(s) for s in ss) if a})
+        price = ' (price on WhatsApp)'
+        if amounts:
+            price = f' from {rm(amounts[0])}' if len(amounts) > 1 else f' at {rm(amounts[0])}'
+        label = key
+        if themes and key == 'painting':
+            names = []
+            for s in ss:
+                n = christmas_kid_theme(s)
+                if n not in names:
+                    names.append(n)
+            label = f"{key} ({', '.join(names)})"
+        return f'{label} on {days_text(ss, weekday)}{price}'
+
+    def joined(parts):
+        return parts[0] if len(parts) == 1 else ', '.join(parts[:-1]) + ' and ' + parts[-1]
+
+    options = []
+    for themes, weekday in ((True, True), (False, True), (False, False)):
+        listing = joined([part(k, ss, themes, weekday) for k, ss in groups])
+        opener = f'This week in Desa Sri Hartamas: {listing}.'
+        options += [opener + c for c in close_opts]
+    for text in options:
+        if 40 <= words(text) <= 60:
+            return text
+    return min(options, key=lambda t: abs(words(t) - 50))
+
+
 def build_workshops_index():
     sunday = coming_sunday()
-    title = 'Workshops in Kuala Lumpur: Sip & Paint, Baking & Candles'   # no brand suffix, to fit 60 (David Ng, A-073)
-    desc = ('Workshops in Kuala Lumpur, Desa Sri Hartamas: sip and paint nights, baking, candle making and crochet. '
-            'Drink and materials included. See dates and book.')
+    rows = hub_rows()
+    title, desc = hub_title(rows), hub_desc(rows)   # no brand suffix, to fit 60
+    week_q, week_a = HUB_WEEK_Q, hub_week_answer(rows)
     if len(title) > 60:
         raise SystemExit(f'workshops hub title is {len(title)} characters: {title}')
     if len(desc) > 155:
@@ -1857,6 +1993,10 @@ def build_workshops_index():
     body += f'''<section class="sec tight v-studio" id="answer"><div class="wrap" style="max-width:820px"><div class="prose">
   <h2 style="margin-top:0">What workshops are on in <em>Kuala Lumpur?</em></h2>
   <p class="lead">{hub_answer_html()}</p>
+</div></div></section>
+<section class="sec tight v-studio" id="this-week"><div class="wrap" style="max-width:820px"><div class="prose">
+  <h2 style="margin-top:0">What workshops are on in KL <em>this week?</em></h2>
+  <p class="lead">{e(week_a)}</p>
 </div></div></section>
 <section class="sec v-studio"><div class="wrap">
   <div class="sec-head"><span class="eyebrow">Every date</span><h2>Coming <em>up</em></h2>{christmas_link_line('Christmas workshops in KL')}</div>
@@ -1871,7 +2011,7 @@ def build_workshops_index():
 <section class="sec tight v-studio"><div class="wrap" style="max-width:820px"><div class="sec-head"><h2>Good to <em>know</em></h2></div>{Accordion(policy_items())}</div></section>
 <section class="sec alt v-studio" id="faq"><div class="wrap" style="max-width:820px"><div class="sec-head"><h2>Questions</h2></div>{FaqList(WORKSHOP_HUB_FAQS)}</div></section>'''
     events = hub_event_sessions()
-    schema = ld(faq_ld(WORKSHOP_HUB_FAQS)) + '\n' + ld(breadcrumb_ld([
+    schema = ld(faq_ld([(week_q, week_a)] + WORKSHOP_HUB_FAQS)) + '\n' + ld(breadcrumb_ld([
         ('Home', 'https://masterartist.co/'),
         ('Workshops', 'https://masterartist.co/workshops/'),
     ]))

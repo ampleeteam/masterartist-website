@@ -17,7 +17,16 @@ from zoneinfo import ZoneInfo
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SITE_URL = 'https://masterartist.co'
 PAINTING = {'textured-canvas', 'acrylic-canvas', 'watercolour-botanicals', 'glow-canvas'}
-HUB_TITLE = 'Workshops in Kuala Lumpur: Sip & Paint, Baking & Candles'   # approved by David Ng (A-073)
+# The title is built from the listed dates (13 Dec SEO brief): it leads with workshop wording and names only
+# workshop types that have a date today or later. Each label below needs a listed date of that kind.
+TITLE_KINDS = {
+    'Sip & Paint': lambda s, f: s['format'] in PAINTING and s.get('discipline', f.get('discipline')) == 'art',
+    'Baking': lambda s, f: f.get('discipline') == 'baking' and s.get('discipline', 'baking') == 'baking',
+    'Candles': lambda s, f: s['format'] == 'candle-making',
+    'Crochet': lambda s, f: s['format'] == 'crochet-bag',
+    'Wood Slices': lambda s, f: s['format'] == 'wood-slices',
+    'Kids Slime': lambda s, f: s['format'] == 'kids-slime',
+}
 BANNED = ('plant-based', 'plant based', 'vegan', 'cheaper than', 'hrdc', 'academy', 'book online')
 
 
@@ -55,11 +64,21 @@ def main():
     meta = unescape(re.search(r'<meta name="description" content="(.*?)">', html).group(1))
     if len(title) > 60:
         errors.append(f'title is {len(title)} characters: {title}')
-    if title != HUB_TITLE:
-        errors.append(f'title is {title!r}, approved title is {HUB_TITLE!r}')
+    if 'Workshops in KL' not in title:
+        errors.append(f'title {title!r} does not lead with workshop wording')
+    fmts = {f['id']: f for f in data['formats']}
+    live = {f['id'] for f in data['formats'] if f.get('type') != 'course' and f.get('status') != 'paused'}
+    listed = [s for s in data['sessions'] if s['public'] and s.get('type') != 'course' and s['format'] in live
+              and dt.date.fromisoformat(s['date']) >= today]
+    if not listed and '·' not in title:
+        errors.append(f'title {title!r} should be the no-dates fallback')
+    for label, test in TITLE_KINDS.items():
+        if re.search(rf'(?<![\w&]){re.escape(label)}(?!\w)', title.split(':', 1)[-1] if ':' in title else '') \
+                and not any(test(s, fmts[s['format']]) for s in listed):
+            errors.append(f'title names {label}, which has no listed date today or later')
     for prop in ('og:title', 'twitter:title'):
         tag = re.search(rf'<meta (?:property|name)="{prop}" content="(.*?)">', html)
-        if not tag or unescape(tag.group(1)) != HUB_TITLE:
+        if not tag or unescape(tag.group(1)) != title:
             errors.append(f'{prop} does not match the title')
     for prop in ('og:description', 'twitter:description'):
         tag = re.search(rf'<meta (?:property|name)="{prop}" content="(.*?)">', html)
@@ -101,6 +120,28 @@ def main():
                 continue
             if f['id'] not in linked and not (f['id'] in PAINTING and 'painting' in linked):
                 errors.append(f'answer block does not link to {f["id"]} (directly or through /workshops/painting/)')
+
+    # "What workshops are on in KL this week?" answer, also the first FAQPage question, word for word
+    w = re.search(r'<section[^>]*id="this-week"[^>]*>.*?<h2[^>]*>(.*?)</h2>\s*<p class="lead">(.*?)</p>', html, re.S)
+    if not w:
+        errors.append('missing this-week answer')
+    else:
+        q = unescape(re.sub(r'<[^>]+>', '', w.group(1)))
+        a = unescape(re.sub(r'<[^>]+>', '', w.group(2)))
+        if q != 'What workshops are on in KL this week?':
+            errors.append(f'this-week heading is {q!r}')
+        if not 40 <= words(a) <= 60:
+            errors.append(f'this-week answer is {words(a)} words')
+        if any(b in a.lower() for b in BANNED) or 'mont kiara' in a.lower():
+            errors.append('this-week answer has a banned word')
+        for amount in re.findall(r'RM(\d+)', a):
+            if not any(int(amount) in {s.get('price'), s.get('early_price'), s.get('standard_price'), s.get('display_price')} for s in listed):
+                errors.append(f'this-week answer names RM{amount}, which no listed date carries')
+        faqs = [b for b in [json.loads(raw) for raw in re.findall(r'<script type="application/ld\+json">(.*?)</script>', html, re.S)]
+                if b.get('@type') == 'FAQPage']
+        first = (faqs[0].get('mainEntity') or [{}])[0] if len(faqs) == 1 else {}
+        if first.get('name') != q or (first.get('acceptedAnswer') or {}).get('text') != a:
+            errors.append('the first FAQPage question is not the this-week answer, word for word')
 
     # ItemList of Events
     blocks = [json.loads(raw) for raw in re.findall(r'<script type="application/ld\+json">(.*?)</script>', html, re.S)]
