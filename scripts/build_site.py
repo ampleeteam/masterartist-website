@@ -3651,7 +3651,7 @@ def build_groups():
         'glow-canvas': (85, 153, 18),
         'watercolour-botanicals': (80, 144, 16),
         'candle-making': (89, 160, 16),
-        'crochet-bag': (95, 171, 14),
+        'crochet-bag': (120, 225, 14),
     }
     for fid, (price, pair, cap) in seat.items():
         f = FORMATS[fid]
