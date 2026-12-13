@@ -84,8 +84,8 @@ test('the empty-calendar sentence is not in the page text while dates are listed
 });
 
 test('a format with no dates keeps the sentence in its HTML, and ma.js writes it for passed dates', () => {
-  const none = text('workshops/crochet-bag/index.html');
-  assert.ok(!none.includes('data-start='), 'crochet has no dates in this build');
+  const none = text('workshops/glow-canvas/index.html');
+  assert.ok(!none.includes('data-start='), 'glow canvas has no dates in this build');
   assert.ok(none.includes(NONE), 'no dates listed: the sentence stays visible');
   const js = text('assets/ma.js');
   const py = text('scripts/build_site.py');

@@ -1,6 +1,6 @@
 # Sessions preview
 
-Generated 2026-12-12 — public sessions to 2027-01-23.
+Generated 2026-12-13 — public sessions to 2027-01-24.
 
 
 ## Sunday 13 December 2026
@@ -12,7 +12,8 @@ Generated 2026-12-12 — public sessions to 2027-01-23.
 - **19:30–21:30** Textured & Impasto Canvas · Floral Impasto · L2 front room · RM89 · 2 pax RM168 · Dine add-on (before) · 18 of 18 seats left
 
 ## Tuesday 15 December 2026
-- **15:00–17:00** Acrylic Canvas · Ornament · L2 front room · RM85 · 2 pax RM160 · Dine add-on (after) · 18 of 18 seats left
+- **10:00–13:00** Chunky Crochet · Chunky Yarn Bag · L2 front room · RM120 · Dine add-on (after) · 15 of 15 seats left
+- **15:00–18:00** Chunky Crochet · Chunky Yarn Bag · L2 front room · RM120 · Dine add-on (after) · 15 of 15 seats left
 - **19:00–21:00** Textured & Impasto Canvas · Christmas Tree · L2 front room · RM89 · 2 pax RM168 · Dine add-on (before) · 18 of 18 seats left
 
 ## Wednesday 16 December 2026

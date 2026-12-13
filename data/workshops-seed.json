@@ -740,14 +740,23 @@
       },
       {
         "date": "2026-12-15",
-        "time": "15:00",
-        "end": "17:00",
-        "format": "acrylic-canvas",
-        "theme": "Ornament",
+        "time": "10:00",
+        "end": "13:00",
+        "format": "crochet-bag",
+        "theme": "Chunky Yarn Bag",
         "room": "l2-front",
-        "price": 85,
-        "pair_price": 160,
-        "pair_word": "2 pax"
+        "price": 120,
+        "cap": 15
+      },
+      {
+        "date": "2026-12-15",
+        "time": "15:00",
+        "end": "18:00",
+        "format": "crochet-bag",
+        "theme": "Chunky Yarn Bag",
+        "room": "l2-front",
+        "price": 120,
+        "cap": 15
       },
       {
         "date": "2026-12-15",
