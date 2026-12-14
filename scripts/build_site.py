@@ -1572,8 +1572,9 @@ def workshops_hub_lede():
     art = {f['id'] for f in WORKSHOP_FORMATS if f.get('discipline') == 'art'}
     dated = [s for s in PUB if s['format'] in art]
     evening = bool(dated) and all(s['time'] >= '18:00' for s in dated)
-    kind = 'A sip and paint evening' if evening else 'A sip and paint session'
-    return (f'{kind}, or another painting workshop: two hours, a drink included, and you take the piece home. '
+    kind = 'a sip and paint evening' if evening else 'a sip and paint session'
+    # The paint-night angle sits here, under the H1 (14 Dec SEO brief).
+    return (f'A paint night in the room with the view: {kind}, or another painting workshop. Two hours, a drink included, and you take the piece home. '
             'Candle making, chunky crochet and baking are on this page too, with a new theme every week.')
 
 
@@ -1858,16 +1859,19 @@ def hub_is_painting(s):
 
 
 def hub_title(rows):
-    """'Art & Baking Workshops in KL: Sip & Paint, Candles, Crochet' (60 max), naming only types with a listed date."""
+    """'Art Workshops in KL: Sip & Paint, Candles, Crochet, Baking' (60 max), naming only types with a listed date."""
     if not rows:
         return 'Art & Baking Workshops in KL · Master Artist'
     art = any(hub_is_painting(s) for s in rows)
     baking = any(FORMATS[s['format']].get('discipline') == 'baking' and s.get('discipline', 'baking') == 'baking' for s in rows)
-    lead = 'Art & Baking Workshops in KL' if art and baking else 'Workshops in KL'
-    kinds = [('Sip & Paint', art)] + ([] if art and baking else [('Baking', baking)])
+    # 14 Dec SEO brief: lead with 'Art Workshops in KL' whenever a painting date is listed; baking is named after it.
+    lead = 'Art Workshops in KL' if art else 'Workshops in KL'
+    kinds = [('Sip & Paint', art)]
     fmts = {s['format'] for s in rows if not (s['format'] in PAINTING_IDS)}
     kinds += [(label, fid in fmts) for fid, label in
-              (('candle-making', 'Candles'), ('crochet-bag', 'Crochet'), ('wood-slices', 'Wood Slices'), ('kids-slime', 'Kids Slime'))]
+              (('candle-making', 'Candles'), ('crochet-bag', 'Crochet'))]
+    kinds += [('Baking', baking)]
+    kinds += [(label, fid in fmts) for fid, label in (('wood-slices', 'Wood Slices'), ('kids-slime', 'Kids Slime'))]
     picked = []
     for label, on in kinds:
         if on and len(f"{lead}: {', '.join(picked + [label])}") <= 60:
@@ -1988,7 +1992,7 @@ def build_workshops_index():
         raise SystemExit(f'workshops hub title is {len(title)} characters: {title}')
     if len(desc) > 155:
         raise SystemExit(f'workshops hub description is {len(desc)} characters: {desc}')
-    body = hero_band('Master Artist Studio Sessions', 'Workshops in Kuala Lumpur: a paint night in <em>the room with the view</em>',
+    body = hero_band('Master Artist Studio Sessions', 'Art workshops in <em>Kuala Lumpur</em>',
                      workshops_hub_lede(),
                      (f'<a class="btn" href="/this-sunday/">This Sunday</a>' if sunday else '') + '<a class="btn ghost" href="#formats">All workshops</a>',
                      crumbs(('/', 'Home'), (None, 'Workshops')), studio_hero_note(), img=('golden-shores-workshop-1.jpg', 'Adults painting at a Sunday workshop'))
