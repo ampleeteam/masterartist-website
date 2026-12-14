@@ -2005,7 +2005,7 @@ def build_workshops_index():
   {WeekStrip(PUB) if PUB else EMPTY_WEEK}
 </div></section>
 <section class="sec alt v-studio" id="formats"><div class="wrap">
-  <div class="sec-head"><span class="eyebrow">Choose a workshop</span><h2>An art workshop, candle, crochet or <em>baking</em></h2><p>Pick one to see its next dates, then book a seat. Every painting date is also on <a href="/workshops/painting/">painting workshops</a>. One-off sessions for children are on <a href="/workshops/kids/">kids workshops</a>.</p></div>
+  <div class="sec-head"><span class="eyebrow">Choose a workshop</span><h2>An art workshop, candle, crochet or <em>baking</em></h2><p>Pick one to see its next dates, then book a seat. Every painting date is also on <a href="/workshops/painting/">painting workshops</a>. Candle dates are on <a href="/workshops/candle-making/">candle making workshops in KL</a>, and every bake is on <a href="/workshops/bake-lab/">baking workshops in KL</a>. One-off sessions for children are on <a href="/workshops/kids/">kids workshops</a>.</p></div>
   <div class="grid-cards">{''.join(FormatCard(f) for f in WORKSHOP_FORMATS)}</div>
 </div></section>
 <section class="sec v-studio"><div class="wrap"><div class="cta-card"><div><h2>Bringing a <em>team?</em></h2><p>Art, baking or mixed team days, with rooms running side by side. <a href="/groups/">team building activities in KL</a>.</p></div>
@@ -2953,6 +2953,17 @@ def christmas_kids_faq(rows):
     return (CHRISTMAS_KIDS_FAQ_Q, a)
 
 
+def christmas_format_links():
+    """Descriptive links from the Christmas lineup to the candle and Bake Lab pages (14 Dec SEO brief), only while
+    the Christmas list has a date of that kind."""
+    fmts = {s['format'] for s in christmas_sessions()}
+    links = [f'<a href="/workshops/{fid}/">{anchor}</a>' for fid, anchor in
+             (('candle-making', 'candle making workshop in KL'), ('bake-lab', 'baking workshops in KL')) if fid in fmts]
+    if not links:
+        return ''
+    return ' See also our ' + ' and '.join(links) + (' pages.' if len(links) > 1 else ' page.')
+
+
 def build_christmas_hub():
     """/christmas-workshops-kl/: the festive December dates, linked to their session pages."""
     rows = christmas_sessions()
@@ -3001,7 +3012,7 @@ def build_christmas_hub():
                      img=('golden-shores-workshop-1.jpg', 'Adults painting at a Sunday workshop'))
     body += week_html
     body += f'''<section class="sec v-studio" id="dates"><div class="wrap">
-  <div class="sec-head"><span class="eyebrow">The lineup</span><h2>Christmas dates, <em>December 2026</em></h2><p>Pick a date, open it, and book your seat. Every theme is taught step by step.</p></div>
+  <div class="sec-head"><span class="eyebrow">The lineup</span><h2>Christmas dates, <em>December 2026</em></h2><p>Pick a date, open it, and book your seat. Every theme is taught step by step.{christmas_format_links()}</p></div>
   {lineup}
 </div></section>
 <section class="sec v-studio" id="kids-christmas"><div class="wrap" style="max-width:820px"><div class="sec-head"><h2>{e(CHRISTMAS_KIDS_H2)}</h2></div>
