@@ -1884,14 +1884,16 @@ def hub_desc(rows):
         return f"{day_date(s['date'])} {christmas_short_name(s)}" + (f' {rm(a)}' if a else '')
     tails = [' Workshops in Desa Sri Hartamas, KL. Drink and materials included.',
              ' Desa Sri Hartamas, KL. Drink and materials included.']
+    # Two times of the same theme on one day (3pm and 7:30pm) read the same, so name them once.
+    items = list(dict.fromkeys(item(s) for s in rows))
     for want, tail in [(3, tails[0]), (2, tails[0]), (3, tails[1]), (2, tails[1]), (1, tails[0]), (1, tails[1])]:
         picked = []
-        for s in rows:
-            trial = picked + [item(s)]
+        for it in items:
+            trial = picked + [it]
             if len('Next: ' + ', '.join(trial) + '.' + tail) > 155:
                 break
             picked = trial
-        if picked and len(picked) >= min(want, len(rows)):
+        if picked and len(picked) >= min(want, len(items)):
             return 'Next: ' + ', '.join(picked) + '.' + tail
     return HUB_DESC_NONE
 
