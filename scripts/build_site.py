@@ -2068,6 +2068,7 @@ def UpcomingBlock(sessions, ask, limit=3, show_format=False):
 
 
 FORMAT_FAQ_PAGES = ('acrylic-canvas', 'textured-canvas', 'candle-making', 'bake-lab')
+CANDLE_H1 = 'Candle making workshop in KL'   # /workshops/candle-making/ H1 (14 Dec SEO brief)
 
 
 def bake_lab_live_prices():
@@ -2384,6 +2385,12 @@ def build_format(f):
             raise SystemExit(f'expected one Bake Lab h1, found {body.count(marker)}')
         body = body.replace(marker, f'<h1>{e(h1)}</h1>', 1)
         extra_head = '\n'.join(ld(event_ld(s, f"/workshops/{s['format']}/{s['date']}/")) for s in sessions)
+    if f['id'] == 'candle-making':
+        # 14 Dec SEO brief: the H1 names the workshop type and KL, not just the craft. Title, meta and crumbs stay.
+        marker = f'<h1>{e(f["name"])}</h1>'
+        if body.count(marker) != 1:
+            raise SystemExit(f'expected one Candle Making h1, found {body.count(marker)}')
+        body = body.replace(marker, f'<h1>{e(CANDLE_H1)}</h1>', 1)
     if faqs:
         url = SITE['url'] + f"/workshops/{f['id']}/"
         schema = ld(faq_ld(faqs)) + '\n' + ld(breadcrumb_ld([
@@ -3721,7 +3728,18 @@ def build_groups():
     public_only = ''.join(activity_line(fid, fid != 'candle-making') for fid in ('candle-making', 'crochet-bag'))
     check_prices_match_sessions('/groups/', activities + public_only, r'<li><a href="/workshops/{fid}/">.*?</li>',
                                 team_ids + ['candle-making', 'crochet-bag'])
+    # Direct answer near the top (14 Dec 2026). Shown under the hero and first in the FAQPage markup,
+    # with the same text. Facts: address, team-day price and minimum, POL['included'], the
+    # "about two hours" length already on this page, and the studio WhatsApp number.
+    where_q = 'Where can we do a team building workshop in KL?'
+    where_a = (f'At our studio in Desa Sri Hartamas, KL. Team days are {rm(pp)} a person, from {min_pax} people '
+               f'({rm(min_total)} minimum), with art, baking or a mix. Most workshops run about two hours. '
+               f'{POL["included"].capitalize()} are included, and everyone takes their piece home. '
+               'Message us on WhatsApp at +60 10-277 9426 to plan it.')
+    if POL['included'] != 'a drink and all materials' or '102779426' not in re.sub(r'\D', '', SITE['phone']):
+        raise SystemExit('groups direct answer facts drifted')
     group_faqs = [
+        (where_q, where_a),
         ('What team building activities do you run in KL?',
          'Team days in KL are art, baking, or a mix of the two. Art is a painting workshop. Baking is Bake Lab. Public workshops also include candle making and chunky crochet, booked as a single seat, not as a team-day stream. A drink and all materials are included, and you take the piece home the same day.'),
         ('How much does a team day cost?',
@@ -3753,9 +3771,11 @@ def build_groups():
         if not 40 <= count <= 60:
             raise SystemExit(f'groups FAQ answer is {count} words: {question}')
     group_faqs.append(CHANGE_FAQ)
-    # Title test (1 Dec 2026): year-end party wording. The brief's 'workshops in KL' version is 62 characters, so 'in' is dropped.
-    title = 'Team building & year-end party workshops KL · Master Artist'
-    desc = f'Team building & year-end party workshops in KL: art, baking or mixed team days in Desa Sri Hartamas, from {rm(pp)} a person.'
+    # Title (14 Dec 2026): brand first, because most /groups/ impressions are brand searches
+    # ("master artist kuala lumpur"). Meta leads with what is included, group size and the from-price.
+    title = 'Master Artist KL: Team Building & Year-End Party Workshops'
+    desc = (f'A drink, all materials and a teacher included. Art, baking or mixed team days for {min_pax}+ people, '
+            f'from {rm(pp)} a person, in Desa Sri Hartamas, KL.')
     if len(title) > 60:
         raise SystemExit(f'groups title is {len(title)} characters: {title}')
     if len(desc) > 155:
@@ -3789,7 +3809,9 @@ def build_groups():
                      '<a class="btn" href="#quote">Ask for a quote</a><a class="btn ghost" href="#activities">Activities</a>',
                      crumbs(('/', 'Home'), (None, 'Groups')), img=('focaccia-workshop-3.jpg', 'A group shaping dough at the kitchen tables'))
     body += f'''<section class="sec tight v-studio" id="answer"><div class="wrap" style="max-width:820px"><div class="prose">
-  <p class="lead">{e(answer_block)}</p>
+  <h2 class="h3">{e(where_q)}</h2>
+  <p class="lead">{e(where_a)}</p>
+  <p>{e(answer_block)}</p>
 </div></div></section>'''
     body += f'''<section class="sec v-studio" id="packages"><div class="wrap">
   <div class="sec-head"><span class="eyebrow">Packages</span><h2>Choose a <em>package</em></h2><p>Prices include materials and a teacher for each stream.</p></div>
