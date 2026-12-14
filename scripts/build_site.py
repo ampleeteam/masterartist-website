@@ -2068,6 +2068,7 @@ def UpcomingBlock(sessions, ask, limit=3, show_format=False):
 
 
 FORMAT_FAQ_PAGES = ('acrylic-canvas', 'textured-canvas', 'candle-making', 'bake-lab')
+CANDLE_H1 = 'Candle making workshop in KL'   # /workshops/candle-making/ H1 (14 Dec SEO brief)
 
 
 def bake_lab_live_prices():
@@ -2360,6 +2361,12 @@ def build_format(f):
             raise SystemExit(f'expected one Bake Lab h1, found {body.count(marker)}')
         body = body.replace(marker, f'<h1>{e(h1)}</h1>', 1)
         extra_head = '\n'.join(ld(event_ld(s, f"/workshops/{s['format']}/{s['date']}/")) for s in sessions)
+    if f['id'] == 'candle-making':
+        # 14 Dec SEO brief: the H1 names the workshop type and KL, not just the craft. Title, meta and crumbs stay.
+        marker = f'<h1>{e(f["name"])}</h1>'
+        if body.count(marker) != 1:
+            raise SystemExit(f'expected one Candle Making h1, found {body.count(marker)}')
+        body = body.replace(marker, f'<h1>{e(CANDLE_H1)}</h1>', 1)
     if faqs:
         url = SITE['url'] + f"/workshops/{f['id']}/"
         schema = ld(faq_ld(faqs)) + '\n' + ld(breadcrumb_ld([
