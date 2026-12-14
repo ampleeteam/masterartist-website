@@ -2009,7 +2009,7 @@ def build_workshops_index():
   {WeekStrip(PUB) if PUB else EMPTY_WEEK}
 </div></section>
 <section class="sec alt v-studio" id="formats"><div class="wrap">
-  <div class="sec-head"><span class="eyebrow">Choose a workshop</span><h2>An art workshop, candle, crochet or <em>baking</em></h2><p>Pick one to see its next dates, then book a seat. Every painting date is also on <a href="/workshops/painting/">painting workshops</a>. One-off sessions for children are on <a href="/workshops/kids/">kids workshops</a>.</p></div>
+  <div class="sec-head"><span class="eyebrow">Choose a workshop</span><h2>An art workshop, candle, crochet or <em>baking</em></h2><p>Pick one to see its next dates, then book a seat. Every painting date is also on <a href="/workshops/painting/">painting workshops</a>. Candle dates are on <a href="/workshops/candle-making/">candle making workshops in KL</a>, and every bake is on <a href="/workshops/bake-lab/">baking workshops in KL</a>. One-off sessions for children are on <a href="/workshops/kids/">kids workshops</a>.</p></div>
   <div class="grid-cards">{''.join(FormatCard(f) for f in WORKSHOP_FORMATS)}</div>
 </div></section>
 <section class="sec v-studio"><div class="wrap"><div class="cta-card"><div><h2>Bringing a <em>team?</em></h2><p>Art, baking or mixed team days, with rooms running side by side. <a href="/groups/">team building activities in KL</a>.</p></div>
@@ -2072,6 +2072,7 @@ def UpcomingBlock(sessions, ask, limit=3, show_format=False):
 
 
 FORMAT_FAQ_PAGES = ('acrylic-canvas', 'textured-canvas', 'candle-making', 'bake-lab')
+CANDLE_H1 = 'Candle making workshop in KL'   # /workshops/candle-making/ H1 (14 Dec SEO brief)
 
 
 def bake_lab_live_prices():
@@ -2232,16 +2233,25 @@ def format_faqs(f, sessions):
             f"Seats are prepaid and non-refundable. {cost}"
             f"Each session needs at least {POL['minimum_to_run']} people to run."
         )
+        # Group bookings (14 Dec SEO brief): the same per-head team-day price as /groups/ (team_day_pricing).
+        pp, min_pax, min_total, extra = team_day_pricing()
+        group = (
+            f"Yes. Corporate and private groups can book a baking team day in the L1 kitchen at {rm(pp)} a person, "
+            f"from {min_pax} people ({rm(min_total)} minimum). Each extra person is {rm(extra)}. "
+            f"A teacher, {POL['included']} are included, and everyone takes a boxed bake home. "
+            "WhatsApp us your date and headcount for a quote."
+        )
         items = [
             ('Do I need baking experience?', experience),
             ('Is Bake Lab for kids or adults?', ages),
             ('What do I take home?', take_home),
             ('How long is a Bake Lab class?', how_long),
+            ('Can I book Bake Lab for a group?', group),
             ('How do I book on WhatsApp?', book),
         ]
         for q, a in items:
             check_words(f'Bake Lab FAQ "{q}"', a)
-        # Five questions; the date-change rule stays in "Good to know" on this page.
+        # Six questions; the date-change rule stays in "Good to know" on this page.
         return items
     else:
         raise ValueError(f"no FAQs for {f['id']}")
@@ -2280,6 +2290,19 @@ def format_related_links(f):
     return f'<p>{lead}{xmas}</p>'
 
 
+def UpcomingBakes(sessions):
+    """Every listed Bake Lab date with its own bake, time and price (14 Dec SEO brief), from the same sessions as the cards."""
+    items = ''.join(
+        f'<li><a href="{session_url(s)}">{e(s.get("theme") or s["name"])}</a>: '
+        f'{e(day_date(s["date"]))}, {e(fmt_range(s["time"] + "-" + s["end"]))} · {one_price_html(s)}</li>'
+        for s in sessions)
+    return f'''<section class="sec tight v-studio" id="upcoming-bakes"><div class="wrap" style="max-width:820px"><div class="prose">
+  <h2 style="margin-top:0">Upcoming <em>bakes</em></h2>
+  <p>Each Bake Lab date has its own bake. Pick one, open it, and book your seat on WhatsApp.</p>
+  <ul>{items}</ul>
+</div></div></section>'''
+
+
 def build_format(f):
     sessions = by_format(f['id'])
     rest = sessions[3:]
@@ -2300,6 +2323,8 @@ def build_format(f):
         body += f'''<section class="sec v-studio" id="about-workshop"><div class="wrap" style="max-width:820px">
   <div class="prose"><p class="lead">{e(format_answer_copy(f))}</p></div>
 </div></section>'''
+    if f['id'] == 'bake-lab' and sessions:
+        body += UpcomingBakes(sessions)
     more = ''
     if rest:
         more = ('<details class="acc" style="margin-top:20px"><summary>More dates</summary><div><div class="grid-cards">'
@@ -2364,6 +2389,12 @@ def build_format(f):
             raise SystemExit(f'expected one Bake Lab h1, found {body.count(marker)}')
         body = body.replace(marker, f'<h1>{e(h1)}</h1>', 1)
         extra_head = '\n'.join(ld(event_ld(s, f"/workshops/{s['format']}/{s['date']}/")) for s in sessions)
+    if f['id'] == 'candle-making':
+        # 14 Dec SEO brief: the H1 names the workshop type and KL, not just the craft. Title, meta and crumbs stay.
+        marker = f'<h1>{e(f["name"])}</h1>'
+        if body.count(marker) != 1:
+            raise SystemExit(f'expected one Candle Making h1, found {body.count(marker)}')
+        body = body.replace(marker, f'<h1>{e(CANDLE_H1)}</h1>', 1)
     if faqs:
         url = SITE['url'] + f"/workshops/{f['id']}/"
         schema = ld(faq_ld(faqs)) + '\n' + ld(breadcrumb_ld([
@@ -2926,6 +2957,17 @@ def christmas_kids_faq(rows):
     return (CHRISTMAS_KIDS_FAQ_Q, a)
 
 
+def christmas_format_links():
+    """Descriptive links from the Christmas lineup to the candle and Bake Lab pages (14 Dec SEO brief), only while
+    the Christmas list has a date of that kind."""
+    fmts = {s['format'] for s in christmas_sessions()}
+    links = [f'<a href="/workshops/{fid}/">{anchor}</a>' for fid, anchor in
+             (('candle-making', 'candle making workshop in KL'), ('bake-lab', 'baking workshops in KL')) if fid in fmts]
+    if not links:
+        return ''
+    return ' See also our ' + ' and '.join(links) + (' pages.' if len(links) > 1 else ' page.')
+
+
 def build_christmas_hub():
     """/christmas-workshops-kl/: the festive December dates, linked to their session pages."""
     rows = christmas_sessions()
@@ -2974,7 +3016,7 @@ def build_christmas_hub():
                      img=('golden-shores-workshop-1.jpg', 'Adults painting at a Sunday workshop'))
     body += week_html
     body += f'''<section class="sec v-studio" id="dates"><div class="wrap">
-  <div class="sec-head"><span class="eyebrow">The lineup</span><h2>Christmas dates, <em>December 2026</em></h2><p>Pick a date, open it, and book your seat. Every theme is taught step by step.</p></div>
+  <div class="sec-head"><span class="eyebrow">The lineup</span><h2>Christmas dates, <em>December 2026</em></h2><p>Pick a date, open it, and book your seat. Every theme is taught step by step.{christmas_format_links()}</p></div>
   {lineup}
 </div></section>
 <section class="sec v-studio" id="kids-christmas"><div class="wrap" style="max-width:820px"><div class="sec-head"><h2>{e(CHRISTMAS_KIDS_H2)}</h2></div>
@@ -3701,7 +3743,18 @@ def build_groups():
     public_only = ''.join(activity_line(fid, fid != 'candle-making') for fid in ('candle-making', 'crochet-bag'))
     check_prices_match_sessions('/groups/', activities + public_only, r'<li><a href="/workshops/{fid}/">.*?</li>',
                                 team_ids + ['candle-making', 'crochet-bag'])
+    # Direct answer near the top (14 Dec 2026). Shown under the hero and first in the FAQPage markup,
+    # with the same text. Facts: address, team-day price and minimum, POL['included'], the
+    # "about two hours" length already on this page, and the studio WhatsApp number.
+    where_q = 'Where can we do a team building workshop in KL?'
+    where_a = (f'At our studio in Desa Sri Hartamas, KL. Team days are {rm(pp)} a person, from {min_pax} people '
+               f'({rm(min_total)} minimum), with art, baking or a mix. Most workshops run about two hours. '
+               f'{POL["included"].capitalize()} are included, and everyone takes their piece home. '
+               'Message us on WhatsApp at +60 10-277 9426 to plan it.')
+    if POL['included'] != 'a drink and all materials' or '102779426' not in re.sub(r'\D', '', SITE['phone']):
+        raise SystemExit('groups direct answer facts drifted')
     group_faqs = [
+        (where_q, where_a),
         ('What team building activities do you run in KL?',
          'Team days in KL are art, baking, or a mix of the two. Art is a painting workshop. Baking is Bake Lab. Public workshops also include candle making and chunky crochet, booked as a single seat, not as a team-day stream. A drink and all materials are included, and you take the piece home the same day.'),
         ('How much does a team day cost?',
@@ -3733,9 +3786,11 @@ def build_groups():
         if not 40 <= count <= 60:
             raise SystemExit(f'groups FAQ answer is {count} words: {question}')
     group_faqs.append(CHANGE_FAQ)
-    # Title test (1 Dec 2026): year-end party wording. The brief's 'workshops in KL' version is 62 characters, so 'in' is dropped.
-    title = 'Team building & year-end party workshops KL · Master Artist'
-    desc = f'Team building & year-end party workshops in KL: art, baking or mixed team days in Desa Sri Hartamas, from {rm(pp)} a person.'
+    # Title (14 Dec 2026): brand first, because most /groups/ impressions are brand searches
+    # ("master artist kuala lumpur"). Meta leads with what is included, group size and the from-price.
+    title = 'Master Artist KL: Team Building & Year-End Party Workshops'
+    desc = (f'A drink, all materials and a teacher included. Art, baking or mixed team days for {min_pax}+ people, '
+            f'from {rm(pp)} a person, in Desa Sri Hartamas, KL.')
     if len(title) > 60:
         raise SystemExit(f'groups title is {len(title)} characters: {title}')
     if len(desc) > 155:
@@ -3769,7 +3824,9 @@ def build_groups():
                      '<a class="btn" href="#quote">Ask for a quote</a><a class="btn ghost" href="#activities">Activities</a>',
                      crumbs(('/', 'Home'), (None, 'Groups')), img=('focaccia-workshop-3.jpg', 'A group shaping dough at the kitchen tables'))
     body += f'''<section class="sec tight v-studio" id="answer"><div class="wrap" style="max-width:820px"><div class="prose">
-  <p class="lead">{e(answer_block)}</p>
+  <h2 class="h3">{e(where_q)}</h2>
+  <p class="lead">{e(where_a)}</p>
+  <p>{e(answer_block)}</p>
 </div></div></section>'''
     body += f'''<section class="sec v-studio" id="packages"><div class="wrap">
   <div class="sec-head"><span class="eyebrow">Packages</span><h2>Choose a <em>package</em></h2><p>Prices include materials and a teacher for each stream.</p></div>
