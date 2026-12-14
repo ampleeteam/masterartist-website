@@ -2229,16 +2229,25 @@ def format_faqs(f, sessions):
             f"Seats are prepaid and non-refundable. {cost}"
             f"Each session needs at least {POL['minimum_to_run']} people to run."
         )
+        # Group bookings (14 Dec SEO brief): the same per-head team-day price as /groups/ (team_day_pricing).
+        pp, min_pax, min_total, extra = team_day_pricing()
+        group = (
+            f"Yes. Corporate and private groups can book a baking team day in the L1 kitchen at {rm(pp)} a person, "
+            f"from {min_pax} people ({rm(min_total)} minimum). Each extra person is {rm(extra)}. "
+            f"A teacher, {POL['included']} are included, and everyone takes a boxed bake home. "
+            "WhatsApp us your date and headcount for a quote."
+        )
         items = [
             ('Do I need baking experience?', experience),
             ('Is Bake Lab for kids or adults?', ages),
             ('What do I take home?', take_home),
             ('How long is a Bake Lab class?', how_long),
+            ('Can I book Bake Lab for a group?', group),
             ('How do I book on WhatsApp?', book),
         ]
         for q, a in items:
             check_words(f'Bake Lab FAQ "{q}"', a)
-        # Five questions; the date-change rule stays in "Good to know" on this page.
+        # Six questions; the date-change rule stays in "Good to know" on this page.
         return items
     else:
         raise ValueError(f"no FAQs for {f['id']}")
@@ -2277,6 +2286,19 @@ def format_related_links(f):
     return f'<p>{lead}{xmas}</p>'
 
 
+def UpcomingBakes(sessions):
+    """Every listed Bake Lab date with its own bake, time and price (14 Dec SEO brief), from the same sessions as the cards."""
+    items = ''.join(
+        f'<li><a href="{session_url(s)}">{e(s.get("theme") or s["name"])}</a>: '
+        f'{e(day_date(s["date"]))}, {e(fmt_range(s["time"] + "-" + s["end"]))} · {one_price_html(s)}</li>'
+        for s in sessions)
+    return f'''<section class="sec tight v-studio" id="upcoming-bakes"><div class="wrap" style="max-width:820px"><div class="prose">
+  <h2 style="margin-top:0">Upcoming <em>bakes</em></h2>
+  <p>Each Bake Lab date has its own bake. Pick one, open it, and book your seat on WhatsApp.</p>
+  <ul>{items}</ul>
+</div></div></section>'''
+
+
 def build_format(f):
     sessions = by_format(f['id'])
     rest = sessions[3:]
@@ -2297,6 +2319,8 @@ def build_format(f):
         body += f'''<section class="sec v-studio" id="about-workshop"><div class="wrap" style="max-width:820px">
   <div class="prose"><p class="lead">{e(format_answer_copy(f))}</p></div>
 </div></section>'''
+    if f['id'] == 'bake-lab' and sessions:
+        body += UpcomingBakes(sessions)
     more = ''
     if rest:
         more = ('<details class="acc" style="margin-top:20px"><summary>More dates</summary><div><div class="grid-cards">'
