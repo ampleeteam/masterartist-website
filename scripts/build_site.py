@@ -834,7 +834,7 @@ def HoursBlock():
 NAV = [('/workshops/', 'Workshops'), ('/classes/', 'Classes'), ('/groups/', 'Groups'), ('/prices/', 'Prices'), ('/blog/', 'Blog'), ('/about/', 'About')]
 
 # These titles belong to other pulls. /prices/ is also left as it is: this change only adds its social tags.
-TITLE_UNTOUCHED = {'/workshops/', '/workshops/bake-lab/', '/groups/', '/prices/'}
+TITLE_UNTOUCHED = {'/workshops/', '/workshops/bake-lab/', '/groups/'}
 # Heroes already published on each page. Absolute URLs are built from SITE['url'].
 OG_IMAGE = {
     '/': 'hero-1.jpg',
@@ -3922,26 +3922,49 @@ def build_prices():
     cell = lambda n, u: f'<a href="{u}">{e(n)}</a>' if u else e(n)
     rows = ''.join(f'<tr><td>{cell(n, u)}</td><td class="muted">{e(x)}</td><td class="num">{p_}</td></tr>' for n, x, p_, u in extra_rows)
     more_table = f'<table class="price-table" style="margin-top:24px"><caption>Classes, add-ons and groups</caption><thead><tr><th>Item</th><th>Details</th><th>Price</th></tr></thead><tbody>{rows}</tbody></table>'
+    studio_table = PriceTable('studio')
+    # Direct answer (15 Dec 2026 GEO brief): the workshop price range as the workshop table below shows it.
+    shown = [int(n.replace(',', '')) for cell in re.findall(r'<td class="num">(.*?)</td>', studio_table) for n in re.findall(r'RM([\d,]+)', cell)]
+    lo, hi = min(shown), max(shown)
+    price_q = 'How much is a workshop in KL?'
+    price_a = (f"A one-off workshop at Master Artist in Desa Sri Hartamas, KL, is {rm(lo)} to {rm(hi)} a person. "
+               "Most workshops have a pair price when two of you come together. "
+               f"{POL['included'].capitalize()} are included, a teacher guides every step, and you take your piece home. "
+               "Each date shows its own price. Book your seat on WhatsApp.")
+    n_words = len(re.findall(r"[A-Za-z0-9’']+", price_a))
+    if not 40 <= n_words <= 60:
+        raise SystemExit(f'/prices/ answer is {n_words} words')
+    for needle in ('plant-based', 'plant based', 'vegan', 'cheaper than', 'hrdc', 'academy', 'book online', 'mont kiara'):
+        if needle in price_a.lower():
+            raise SystemExit(f'/prices/ answer contains {needle}')
     body = hero_band('Prices', 'Every price, <em>in one place</em>',
-                     'Weekly classes and one-off workshops at Master Artist, in Desa Sri Hartamas. Materials are always included.',
-                     '<a class="btn" href="#academy">Classes</a><a class="btn ghost" href="#studio">Workshops</a>',
+                     'One-off workshops and weekly classes at Master Artist, in Desa Sri Hartamas. Materials are always included.',
+                     '<a class="btn" href="#studio">Workshops</a><a class="btn ghost" href="#academy">Classes</a>',
                      crumbs(('/', 'Home'), (None, 'Prices')), img=('golden-shores-workshop-4.jpg', 'A finished canvas held up at the end of a workshop'))
-    body += f'''<section class="sec v-academy" id="academy"><div class="wrap">
+    body += f'''<section class="sec tight v-studio" id="answer"><div class="wrap" style="max-width:820px"><div class="prose">
+  <h2 style="margin-top:0">{e(price_q)}</h2>
+  <p class="lead">{e(price_a)}</p>
+</div></div></section>
+<section class="sec v-studio" id="studio"><div class="wrap">
+  <div class="sec-head"><span class="eyebrow">{e(SITE['labels']['studio'])}</span><h2>One-off <em>workshops</em></h2><p>Per seat, with pair prices where two of you come together.</p></div>
+  {strip(('golden-shores-workshop-5.jpg', 'A guest with her finished canvas'), ('focaccia-workshop-2.jpg', 'A full baking workshop in the L1 kitchen'), ('golden-shores-workshop-1.jpg', 'Adults painting at a workshop'))}
+  {studio_table}{more_table}
+  <p style="margin-top:24px"><a class="btn" href="/workshops/">See all workshops</a></p>
+</div></section>
+<section class="sec alt v-academy" id="academy"><div class="wrap">
   <div class="sec-head"><span class="eyebrow">Master Artist classes</span><h2>Weekly <em>classes</em></h2><p>Monthly fees for weekly art, photo, video and baking. Music and voice lessons are one to one, at {hour_band(next(p for p in PROGS if p['id'] == 'voice'))} per hour. Enquire to arrange a time.</p></div>
   {strip(('art-photo-1.jpg', 'Young students holding up their paintings'), ('vocal-teaching-1.jpg', 'A one-to-one singing lesson'), ('painting-4.jpg', 'A teacher helping students paint'))}
   {PriceTable('academy')}{aca_notes}{camp_table}
   <p style="margin-top:24px"><a class="btn" href="/trial/">Book a {rm(TRIAL['price'])} trial</a></p>
-</div></section>
-<section class="sec alt v-studio" id="studio"><div class="wrap">
-  <div class="sec-head"><span class="eyebrow">{e(SITE['labels']['studio'])}</span><h2>One-off <em>workshops</em></h2><p>Per seat, with pair prices where two of you come together.</p></div>
-  {strip(('golden-shores-workshop-5.jpg', 'A guest with her finished canvas'), ('focaccia-workshop-2.jpg', 'A full baking workshop in the L1 kitchen'), ('golden-shores-workshop-1.jpg', 'Adults painting at a workshop'))}
-  {PriceTable('studio')}{more_table}
-  <p style="margin-top:24px"><a class="btn" href="/workshops/">See all workshops</a></p>
 </div></section>'''
     check_prices_match_sessions('/prices/', body, r'<tr><td><a href="/workshops/{fid}/">.*?</tr>', [f['id'] for f in WS['formats']])
-    page('/prices/', 'Prices · art, voice and baking classes and workshops · Master Artist KL',
-         'Monthly class fees, workshop prices, holiday camps and team day prices at Master Artist in Desa Sri Hartamas, KL.',
-         body, voice='both', active='/prices/', data_attrs=' data-page="prices"')
+    title = 'Prices in KL: Workshops, Classes & Team Days · Master Artist'
+    desc = (f'Workshops from {rm(lo)} a person, then monthly class fees, holiday camps, team days and birthday parties '
+            'at Master Artist in Desa Sri Hartamas, KL.')
+    if len(desc) > 155:
+        raise SystemExit(f'/prices/ description is {len(desc)} characters')
+    schema = ld(faq_ld([(price_q, price_a)])) + '\n' + ld(breadcrumb_ld([('Home', SITE['url'] + '/'), ('Prices', SITE['url'] + '/prices/')]))
+    page('/prices/', title, desc, body, voice='both', active='/prices/', extra_head=schema + '\n', data_attrs=' data-page="prices"')
 
 
 def build_gift_vouchers():
