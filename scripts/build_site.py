@@ -1112,7 +1112,7 @@ def build_styleguide():
     # here and leave sitemap.xml and the dated pages stale.
     sample = (next((s for s in pub if s['format'] == 'textured-canvas' and s['dine']), None)
               or next((s for s in pub if s['dine']), None) or pub[0])
-    bake = next(s for s in pub if s['format'] == 'bake-lab')
+    bake = next((s for s in pub if s['format'] == 'bake-lab'), sample)   # no Bake Lab on sale: reuse the sample card
     family = next((s for s in pub if s.get('bundle')), None)   # Family Sunday may be paused
     sold = dict(sample, seats_left=0)
     nearly = dict(bake, seats_left=4)
@@ -4338,10 +4338,12 @@ def blog_cards_from_pages():
 
 
 def blog_cta():
-    ws_from = rm(min(s['price'] for s in PUB if s.get('price')))
+    # No upcoming public workshop (for example after the dated schedule runs out): no "from" price.
+    prices = [s['price'] for s in PUB if s.get('price')]
+    ws_from = f', from {rm(min(prices))}' if prices else ''
     return (f'<section class="sec alt"><div class="wrap"><div class="doors">'
             f'<a class="door v-studio" href="/workshops/" style="padding:24px"><span class="label" style="margin:0 0 4px">{e(SITE["labels"]["studio"])}</span>'
-            f'<h3 style="margin:0 0 8px">Come to a workshop</h3><p style="margin:0">A weeknight or a Sunday, a new theme every week, from {ws_from}.</p></a>'
+            f'<h3 style="margin:0 0 8px">Come to a workshop</h3><p style="margin:0">A weeknight or a Sunday, a new theme every week{ws_from}.</p></a>'
             f'<a class="door v-academy" href="/trial/" style="padding:24px"><span class="label" style="margin:0 0 4px">{e(SITE["labels"]["academy"])}</span>'
             f'<h3 style="margin:0 0 8px">Try a class</h3><p style="margin:0">Weekly classes for kids, teens and adults. Start with a {rm(TRIAL["price"])} trial, '
             f'credited against the first month.</p></a></div></div></section>')
