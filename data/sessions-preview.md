@@ -1,12 +1,7 @@
 # Sessions preview
 
-Generated 2026-12-15 — public sessions to 2027-01-26.
+Generated 2026-12-16 — public sessions to 2027-01-27.
 
-
-## Tuesday 15 December 2026
-- **10:00–13:00** Chunky Crochet · Chunky Yarn Bag · L2 front room · RM120 · Dine add-on (after) · 15 of 15 seats left
-- **15:00–18:00** Chunky Crochet · Chunky Yarn Bag · L2 front room · RM120 · Dine add-on (after) · 15 of 15 seats left
-- **19:00–21:00** Textured & Impasto Canvas · Christmas Tree · L2 front room · RM89 · 2 pax RM168 · Dine add-on (before) · 18 of 18 seats left
 
 ## Wednesday 16 December 2026
 - **15:00–17:00** Pipe Cleaner Craft · Beary Christmas Tree · L2 front room · RM97 · 2 pax RM184 · Dine add-on (after) · 18 of 18 seats left

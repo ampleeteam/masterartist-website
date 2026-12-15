@@ -267,6 +267,11 @@
       "url": "/workshops/crochet-bag/2026-11-22/"
     },
     {
+      "format": "crochet-bag",
+      "date": "2026-12-15",
+      "url": "/workshops/crochet-bag/2026-12-15/"
+    },
+    {
       "format": "glow-canvas",
       "date": "2026-11-12",
       "url": "/workshops/glow-canvas/2026-11-12/"
@@ -445,6 +450,11 @@
       "format": "textured-canvas",
       "date": "2026-12-14",
       "url": "/workshops/textured-canvas/2026-12-14/"
+    },
+    {
+      "format": "textured-canvas",
+      "date": "2026-12-15",
+      "url": "/workshops/textured-canvas/2026-12-15/"
     },
     {
       "format": "watercolour-botanicals",
