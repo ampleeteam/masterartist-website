@@ -156,6 +156,32 @@
       "live_from": "2026-12-01"
     },
     {
+      "id": "christmas-quilling",
+      "name": "Christmas Quilling",
+      "discipline": "craft",
+      "duration_min": 150,
+      "price": null,
+      "cap": 18,
+      "room": "L2 front room",
+      "audience": "adults",
+      "summary": "Roll, shape and glue strips of paper into Christmas quilling designs to take home. No experience needed; all materials included.",
+      "dine_addon": true,
+      "live_from": "2026-12-23"
+    },
+    {
+      "id": "soap-making",
+      "name": "Soap Making",
+      "discipline": "craft",
+      "duration_min": 120,
+      "price": null,
+      "cap": 18,
+      "room": "L2 front room",
+      "audience": "adults",
+      "summary": "Make your own soaps to take home. No experience needed; all materials included.",
+      "dine_addon": true,
+      "live_from": "2026-12-24"
+    },
+    {
       "id": "kids-slime",
       "name": "Kids Slime",
       "discipline": "craft",
@@ -814,6 +840,58 @@
         "theme": "Candle Making",
         "room": "l1-front",
         "confirm": true
+      },
+      {
+        "date": "2026-12-22",
+        "time": "11:00",
+        "end": "13:00",
+        "format": "textured-canvas",
+        "theme": "Textured Beach Art",
+        "room": "l2-front",
+        "price": 99,
+        "cap": 18
+      },
+      {
+        "date": "2026-12-22",
+        "time": "15:00",
+        "end": "18:00",
+        "format": "bake-lab",
+        "theme": "Cinnamon Rolls",
+        "room": "l1-kitchen",
+        "room_label": "Savor Restaurant, Level 1, Sri Hartamas",
+        "price": 110,
+        "cap": 20
+      },
+      {
+        "date": "2026-12-23",
+        "time": "10:00",
+        "end": "12:30",
+        "format": "christmas-quilling",
+        "theme": "Christmas Quilling",
+        "room": "l2-front",
+        "price": 89,
+        "cap": 18
+      },
+      {
+        "date": "2026-12-23",
+        "time": "15:00",
+        "end": "18:00",
+        "format": "bake-lab",
+        "theme": "Christmas Cookies baking and decorating workshop",
+        "room": "l1-kitchen",
+        "room_label": "Savor Restaurant, Level 1, Sri Hartamas",
+        "price": 120,
+        "cap": 20
+      },
+      {
+        "date": "2026-12-24",
+        "time": "15:00",
+        "end": "17:00",
+        "format": "soap-making",
+        "theme": "Soap Making",
+        "room": "l2-front",
+        "price": 99,
+        "cap": 18
       }
     ]
   }
