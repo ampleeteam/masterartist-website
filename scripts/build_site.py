@@ -2016,6 +2016,8 @@ def build_workshops_index():
 </div></section>
 <section class="sec v-studio"><div class="wrap"><div class="cta-card"><div><h2>Bringing a <em>team?</em></h2><p>Art, baking or mixed team days, with rooms running side by side. <a href="/groups/">team building activities in KL</a>.</p></div>
   <div class="hero-cta"><a class="btn" href="/groups/">Group packages</a></div></div></div></section>
+<section class="sec v-studio"><div class="wrap"><div class="cta-card"><div><h2>Planning a <em>date night?</em></h2><p>Paint side by side or bake together, with a price for two. See <a href="/date-night-kl/">date night ideas in KL</a>.</p></div>
+  <div class="hero-cta"><a class="btn" href="/date-night-kl/">Date night for two</a></div></div></div></section>
 <section class="sec tight v-studio"><div class="wrap" style="max-width:820px"><div class="sec-head"><h2>Good to <em>know</em></h2></div>{Accordion(policy_items())}</div></section>
 <section class="sec alt v-studio" id="faq"><div class="wrap" style="max-width:820px"><div class="sec-head"><h2>Questions</h2></div>{FaqList(WORKSHOP_HUB_FAQS)}</div></section>'''
     events = hub_event_sessions()
@@ -3038,6 +3040,97 @@ def build_christmas_hub():
     page(CHRISTMAS_PATH, title, desc, body, voice='studio', active='/workshops/', extra_head=schema + '\n', noindex=not rows,
          data_attrs=' data-page="christmas-workshops"',
          wa={'msg': "Hi, I'd like to book a Christmas workshop. Which dates have seats? Source: {source}.", 'fmt': 'christmas-workshops'})
+
+
+DATE_NIGHT_PATH = '/date-night-kl/'
+# Formats offered for two (15 Dec 2026 GEO brief). Prices and pair prices are the formats' own (data/workshops.json),
+# the same as the format pages. Bake Lab prices follow each date, so it shows its from-price and no fixed pair price.
+DATE_NIGHT_PAINT = ['acrylic-canvas', 'textured-canvas', 'watercolour-botanicals', 'glow-canvas']
+DATE_NIGHT_OTHER = ['candle-making', 'bake-lab']
+
+
+def build_date_night():
+    """/date-night-kl/: couples sip and paint and baking, for date nights and Valentine's (draft, 15 Dec 2026).
+    TODO(Feb 2027 dates): no Valentine's or February sessions are on the Schedule sheet yet, so the page names no
+    February dates. Add them here (and to the workshops data) once Sabrina puts them on the sheet."""
+    ids = [i for i in DATE_NIGHT_PAINT + DATE_NIGHT_OTHER if FORMATS.get(i) and FORMATS[i].get('status') != 'paused']
+    acr, tex, bake = FORMATS['acrylic-canvas'], FORMATS['textured-canvas'], FORMATS['bake-lab']
+    if (acr['price'], acr['pair_price'], tex['price'], tex['pair_price']) != (89, 160, 89, 160):
+        raise SystemExit('date night: canvas price or pair price drifted, check the copy')
+    dine = WS['addons']['dine']
+    inc = POL['included']
+    pct = int(POL['pair_discount'] * 100)
+    answer_q = 'Where can we go for a creative date night in KL?'
+    answer_a = (f"At Master Artist in Desa Sri Hartamas, KL. Paint side by side at a two-hour sip and paint on weeknight evenings, "
+                f"or bake together at Bake Lab. Painting is {rm(acr['pair_price'])} for two on acrylic or textured canvas. "
+                f"{inc.capitalize()} are included, a teacher guides every step, and you both take your work home.")
+    faqs = [
+        ('Is a sip and paint a good date night in KL?',
+         f"Yes. Each of you paints your own canvas while a teacher guides every step, and a drink is included. "
+         f"Book a pair seat and you both get {pct}% off: {rm(acr['pair_price'])} for two on acrylic or textured canvas. "
+         f"It runs two hours in Desa Sri Hartamas, in a shared session of up to {acr['cap']} seats."),
+        ('Can couples do a baking workshop together?',
+         f"Yes. Bake Lab is one bake, made in the L1 kitchen and boxed to take home. It is from {rm(bake['price'])} a person, "
+         f"and many dates have a price for two. Each date shows its own bake, time and price. "
+         f"{inc.capitalize()} are included, and beginners are welcome."),
+        ("Do you have Valentine's Day workshops?",
+         f"Our Valentine's dates for February 2027 are not out yet. When they open, they will be listed on the workshops page with their prices. "
+         f"Message us on WhatsApp at {SITE['phone']} and we will send them to you. "
+         "We are closed on Saturdays, so weekend sessions run on Sundays."),
+        ('Can we have dinner with the workshop?',
+         f"Yes. Add {dine['name']} and have a meal at Savor, the restaurant downstairs. Mains are from {rm(dine['price_from'])}, some dishes more, "
+         "and you choose from Savor's menu and pay online. Eat before an evening session, or after a daytime one. "
+         "Book your seats with us on WhatsApp."),
+    ]
+    for text in [answer_a] + [a for _, a in faqs]:
+        n_words = len(re.findall(r"[A-Za-z0-9’']+", text))
+        if not 40 <= n_words <= 60:
+            raise SystemExit(f'date night answer is {n_words} words: {text[:60]}')
+    for text in [answer_q, answer_a] + [q + ' ' + a for q, a in faqs]:
+        for needle in ('plant-based', 'plant based', 'vegan', 'cheaper than', 'hrdc', 'academy', 'book online', 'mont kiara'):
+            if needle in text.lower():
+                raise SystemExit(f'date night copy contains {needle}')
+
+    def row(f):
+        per = (f"from {rm(f['price'])}" if f['id'] == 'bake-lab' else rm(f['price'])) if f.get('price') else 'Ask us on WhatsApp'
+        two = 'Shown on each date' if f['id'] == 'bake-lab' else (rm(f['pair_price']) if f.get('pair_price') else 'Ask us on WhatsApp')
+        return (f'<tr><td><a href="/workshops/{f["id"]}/">{e(f["name"])}</a></td><td class="muted">{e(length(f))}</td>'
+                f'<td class="num">{per}</td><td class="num">{two}</td></tr>')
+    table = (f'<table class="price-table" aria-label="Date night workshops and prices for two"><thead><tr><th>Workshop</th><th>Length</th>'
+             f'<th>A person</th><th>For two</th></tr></thead><tbody>{"".join(row(FORMATS[i]) for i in ids)}</tbody></table>'
+             f'<p class="price-note">Prices in MYR, {e(inc)} included. Themed dates can be priced differently, so each date shows the price that applies, '
+             f'and a price for two where offered.</p>')
+    title = 'Date Night in KL: Sip and Paint or Baking for Two'
+    desc = (f'Date night in Desa Sri Hartamas, KL: paint side by side or bake together. {inc.capitalize()} included, '
+            f'{rm(acr["pair_price"])} for two on canvas.')
+    if len(title) > 60 or len(desc) > 155:
+        raise SystemExit(f'date night title {len(title)} or description {len(desc)} too long')
+    msg = "Hi, we'd like to book a date night workshop for two. Which dates are next? Source: {source}."
+    body = hero_band('Master Artist Studio Sessions', 'Date night in KL: <em>paint or bake for two</em>',
+                     'Paint side by side or bake together in Desa Sri Hartamas. A teacher guides every step, and you both take your work home.',
+                     '<a class="btn" href="#for-two">See prices for two</a><a class="btn ghost" href="/workshops/">All dates</a>',
+                     crumbs(('/', 'Home'), ('/workshops/', 'Workshops'), (None, 'Date night in KL')),
+                     img=('golden-shores-workshop-5.jpg', 'A guest with her finished canvas'))
+    body += f'''<section class="sec tight v-studio" id="answer"><div class="wrap" style="max-width:820px"><div class="prose">
+  <h2 style="margin-top:0">{e(answer_q)}</h2>
+  <p class="lead">{e(answer_a)}</p>
+</div></div></section>
+<section class="sec v-studio" id="for-two"><div class="wrap">
+  <div class="sec-head"><span class="eyebrow">For two</span><h2>Pick your <em>date night</em></h2><p>Book two seats together and you both get {pct}% off, shown as the price for two. Painting runs 7 to 9pm on weeknights, and Sunday sessions start from 12pm. We are closed on Saturdays.</p></div>
+  {strip(('golden-shores-workshop-1.jpg', 'Adults painting at a workshop'), ('golden-shores-workshop-5.jpg', 'A guest with her finished canvas'), ('focaccia-workshop-2.jpg', 'A full baking workshop in the L1 kitchen'))}
+  {table}
+  <p style="margin-top:24px"><a class="btn" href="/workshops/">See the next dates</a> <a class="btn ghost" href="/gift-vouchers/">Give it as a gift voucher</a></p>
+</div></section>
+<section class="sec alt v-studio" id="valentines"><div class="wrap" style="max-width:820px"><div class="prose">
+  <h2 style="margin-top:0">Valentine's <em>2027</em></h2>
+  <p>Valentine's Day falls on a Sunday in 2027. Our February dates are coming soon. Message us on WhatsApp and we will send them as soon as they open.</p>
+</div></div></section>
+<section class="sec v-studio" id="faq"><div class="wrap" style="max-width:820px"><div class="sec-head"><h2>Questions</h2></div>{FaqList(faqs)}
+  <p>More ideas: <a href="/workshops/painting/">painting workshops</a>, <a href="/workshops/bake-lab/">baking workshops in KL</a> and <a href="/gift-vouchers/">gift vouchers</a>.</p></div></section>'''
+    schema = '\n'.join([ld(breadcrumb_ld([('Home', SITE['url'] + '/'), ('Workshops', SITE['url'] + '/workshops/'), ('Date night in KL', SITE['url'] + DATE_NIGHT_PATH)])),
+                        ld(faq_ld([(answer_q, answer_a)] + faqs))])
+    page(DATE_NIGHT_PATH, title, desc, body, voice='studio', active='/workshops/', extra_head=schema + '\n',
+         data_attrs=' data-page="date-night"', wa={'msg': msg, 'fmt': 'date-night'})
 
 
 PAINTING_ANSWER = ('Our sip and paint is a two-hour painting workshop in Desa Sri Hartamas, KL, a short drive from Mont Kiara. '
@@ -4710,6 +4803,7 @@ if __name__ == '__main__':
     build_prices()
     build_gift_vouchers()
     build_christmas_hub()
+    build_date_night()
     build_static()
     build_redirects()
     build_book_links()   # /book/<id>/ pages from assets/sessions.json (scripts/book_links.py)
