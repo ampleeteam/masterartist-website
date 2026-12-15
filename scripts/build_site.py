@@ -3655,6 +3655,55 @@ GROUP_PHOTOS = [('golden-shores-workshop-1.jpg', 'Adults painting together at a 
                 ('golden-shores-workshop-5.jpg', 'A guest with her finished canvas')]
 
 
+def _unit_offer(name, price, unit, min_qty=None, max_qty=None, from_price=False, description=None):
+    """One Offer priced per unit (a person, or a party), with the group size the page shows."""
+    spec = {'@type': 'UnitPriceSpecification', 'priceCurrency': 'MYR', ('minPrice' if from_price else 'price'): price}
+    if unit:
+        spec['referenceQuantity'] = {'@type': 'QuantitativeValue', 'value': 1, 'unitText': unit}
+    offer = {'@type': 'Offer', 'name': name, 'priceCurrency': 'MYR', 'priceSpecification': spec,
+             'availability': 'https://schema.org/InStock'}
+    if not from_price:
+        offer['price'] = price
+    if description:
+        offer['description'] = description
+    if min_qty or max_qty:
+        q = {'@type': 'QuantitativeValue', 'unitText': unit or 'person'}
+        if min_qty:
+            q['minValue'] = min_qty
+        if max_qty:
+            q['maxValue'] = max_qty
+        offer['eligibleQuantity'] = q
+    return offer
+
+
+def groups_offer_ld():
+    """Offer schema for /groups/ (15 Dec 2026): the team-day packages exactly as the package cards show them.
+    RM120 a person, minimum 6, and the team dinner from RM165 a person, minimum 10. Same data as the cards."""
+    offers = []
+    for pk in WS['groups']['packages']:
+        dinner = pk['name'] == 'Team dinner + evening workshop'
+        offers.append(_unit_offer(pk['name'], pk['per_person'], 'person', min_qty=pk['min_pax'], from_price=dinner))
+    return {'@context': 'https://schema.org', '@type': 'Service', 'name': 'Team days and corporate workshops',
+            'serviceType': 'Team building workshop', 'url': SITE['url'] + '/groups/',
+            'provider': {'@id': SITE['url'] + '/#business'}, 'offers': offers}
+
+
+def birthdays_offer_ld():
+    """Offer schema for /birthdays/ (15 Dec 2026): each party as its card shows it. Kids parties are a price
+    for the children included (up to the max), the Teen & Adult Canvas Birthday is a price a person, min to max."""
+    offers = []
+    for pk in WS['groups']['birthdays']['packages']:
+        if pk.get('price_format'):
+            f = FORMATS[pk['price_format']]
+            offers.append(_unit_offer(pk['name'], f['price'], 'person', min_qty=pk['min'], max_qty=pk['max']))
+        else:
+            offers.append(_unit_offer(pk['name'], pk['price'], None,
+                                      description=f"For {pk['kids_included']} children, extra child {rm(pk['extra_child'])}, up to {pk['max']}"))
+    return {'@context': 'https://schema.org', '@type': 'Service', 'name': 'Birthday parties',
+            'serviceType': 'Birthday party workshop', 'url': SITE['url'] + '/birthdays/',
+            'provider': {'@id': SITE['url'] + '/#business'}, 'offers': offers}
+
+
 def build_groups():
     g = WS['groups']
     cards = []
@@ -3876,7 +3925,7 @@ def build_groups():
     for needle in ('plant-based', 'plant based', 'vegan', 'cheaper than', 'hrdc', 'hrd corp'):
         if needle in body.lower() or needle in desc.lower():
             raise SystemExit(f'groups copy contains {needle}')
-    schema = ld(faq_ld(group_faqs)) + '\n' + ld(breadcrumb_ld([
+    schema = ld(groups_offer_ld()) + '\n' + ld(faq_ld(group_faqs)) + '\n' + ld(breadcrumb_ld([
         ('Home', 'https://masterartist.co/'),
         ('Groups', 'https://masterartist.co/groups/'),
     ]))
@@ -4082,7 +4131,7 @@ def build_birthdays():
 </div></div></section>'''
     faq_html = f'''<section class="sec v-studio" id="faq"><div class="wrap" style="max-width:820px"><div class="sec-head"><h2>Birthday party <em>questions</em></h2></div>{FaqList(bday_faqs)}
   <p>Ready to plan? <a href="#quote">Fill in the form</a> or <a href="https://wa.me/{SITE['whatsapp']}">message us on WhatsApp</a>. Want a different kind of day out? Try <a href="/groups/">team days</a>, <a href="/workshops/">workshops</a> or a <a href="/gift-vouchers/">gift voucher</a>.</p></div></section>'''
-    schema = ld(faq_ld(bday_faqs)) + '\n' + ld(breadcrumb_ld([
+    schema = ld(birthdays_offer_ld()) + '\n' + ld(faq_ld(bday_faqs)) + '\n' + ld(breadcrumb_ld([
         ('Home', 'https://masterartist.co/'),
         ('Groups', 'https://masterartist.co/groups/'),
         ('Birthdays', 'https://masterartist.co/birthdays/'),
