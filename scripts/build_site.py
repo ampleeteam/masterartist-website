@@ -3040,6 +3040,91 @@ def build_christmas_hub():
          wa={'msg': "Hi, I'd like to book a Christmas workshop. Which dates have seats? Source: {source}.", 'fmt': 'christmas-workshops'})
 
 
+CNY_PATH = '/chinese-new-year-workshops-kl/'
+
+
+def cny_sessions():
+    """Chinese New Year dates for the CNY hub, in date order (data/cny-hub.json, same rules as the Christmas hub)."""
+    wanted = set(load('cny-hub.json')['session_ids'])
+    rows = [s for s in PUB if s['id'] in wanted and not past_session(dt.date.fromisoformat(s['date']))]
+    return sorted(rows, key=lambda s: (s['date'], s['time'], s['format']))
+
+
+def build_cny_hub():
+    """/chinese-new-year-workshops-kl/: Chinese New Year 2027 workshops (draft, 15 Dec 2026).
+    TODO(CNY dates): no CNY sessions are on the Schedule sheet yet, so the page says 'dates coming soon' and stays
+    noindex until data/cny-hub.json names at least one public date."""
+    rows = cny_sessions()
+    url = SITE['url'] + CNY_PATH
+    team_pp, team_min, team_total, team_extra = team_day_pricing()
+    gv = WS.get('gift_vouchers', {})
+    vouchers = ' or '.join(rm(a) for a in gv.get('amounts', []))
+    inc = POL['included']
+    faqs = [
+        ('When are the Chinese New Year workshops in KL?',
+         ("Our Chinese New Year 2027 dates are listed below, each with its own price. " if rows else "Our Chinese New Year 2027 dates are coming soon. ")
+         + "Chinese New Year falls on Saturday 6 February 2027, and we are closed on Saturdays. "
+         + ("Each date opens its own page, where you book your seat on WhatsApp." if rows else
+            "When the dates open, they will be listed on this page and on the workshops page with their prices. Message us on WhatsApp and we will send them.")),
+        ('What can we do for a Chinese New Year team gathering?',
+         f"Book a team day at our studio in Desa Sri Hartamas. Art, baking or mixed team days are {rm(team_pp)} a person, from {team_min} people "
+         f"({rm(team_total)} minimum). Each extra person is {rm(team_extra)}. {inc.capitalize()} are included, and everyone takes their piece home. "
+         "Plan it with us on WhatsApp."),
+        ('Can I give a workshop as a Chinese New Year gift?',
+         f"Yes. Give a {vouchers} gift voucher, or a seat at a workshop they choose, for one or for two. "
+         "The recipient picks a date on the workshops page and books on WhatsApp, quoting the voucher. "
+         "We confirm on WhatsApp and send you the voucher to pass on."),
+    ]
+    for _, text in faqs:
+        n_words = len(re.findall(r"[A-Za-z0-9’']+", text))
+        if not 40 <= n_words <= 60:
+            raise SystemExit(f'CNY hub answer is {n_words} words: {text[:60]}')
+        for needle in ('plant-based', 'plant based', 'vegan', 'cheaper than', 'hrdc', 'academy', 'book online', 'mont kiara'):
+            if needle in text.lower():
+                raise SystemExit(f'CNY hub copy contains {needle}')
+    title = 'Chinese New Year Workshops KL 2027 · Master Artist'
+    desc = ('Chinese New Year 2027 workshops in Desa Sri Hartamas, KL: painting, baking and team days. '
+            + ('See the dates and prices.' if rows else 'Dates coming soon, ask us on WhatsApp.'))
+    if len(title) > 60 or len(desc) > 155:
+        raise SystemExit(f'CNY hub title {len(title)} or description {len(desc)} too long')
+    if rows:
+        trs = ''.join(
+            f'<tr><td><b>{e(day_date(s["date"]))} · {e(fmt_range(s["time"] + "-" + s["end"]))}</b><br>'
+            f'<a href="{e(session_url(s))}">{e(christmas_label(s))}</a></td>'
+            f'<td class="muted">{e(session_length(s))}</td>'
+            f'<td><b>{one_price_html(s)}</b>{seats_html(s)}</td></tr>' for s in rows)
+        lineup = (f'<table class="price-table" aria-label="Chinese New Year workshop dates"><thead><tr><th>Date and workshop</th><th>Length</th><th>Price</th></tr></thead>'
+                  f'<tbody>{trs}</tbody></table>'
+                  f'<p class="price-note">Prices are per person in MYR and include {e(inc)}. Each date opens its own page, where you book your seat.</p>')
+    else:
+        lineup = ('<div class="empty">Dates coming soon. Our Chinese New Year dates are not on the calendar yet. '
+                  'Message us on WhatsApp and we will send them as soon as they open, or see the <a href="/workshops/">workshops page</a> for what is on now.</div>')
+    body = hero_band('Master Artist Studio Sessions', 'Chinese New Year workshops in KL, <em>2027</em>',
+                     f'Painting, baking and team days for the new year, in Desa Sri Hartamas. Beginners are welcome, {e(inc)} are included, and you take your work home.',
+                     '<a class="btn" href="#dates">See the dates</a><a class="btn ghost" href="/workshops/">All workshops</a>',
+                     crumbs(('/', 'Home'), ('/workshops/', 'Workshops'), (None, 'Chinese New Year workshops in KL')),
+                     img=('golden-shores-workshop-1.jpg', 'Adults painting at a Sunday workshop'))
+    body += f'''<section class="sec v-studio" id="dates"><div class="wrap">
+  <div class="sec-head"><span class="eyebrow">The lineup</span><h2>Chinese New Year dates, <em>2027</em></h2><p>Chinese New Year falls on Saturday 6 February 2027. We are closed on Saturdays.</p></div>
+  {lineup}
+</div></section>
+<section class="sec alt v-studio"><div class="wrap"><div class="cta-card"><div><h2>New year <em>team days</em></h2>
+  <p>Art, baking or mixed team days are {rm(team_pp)} a person, minimum {team_min} people ({rm(team_total)}). Each extra person is {rm(team_extra)}.</p></div>
+  <div class="hero-cta"><a class="btn" href="/groups/">Team days</a></div></div></div></section>
+<section class="sec v-studio"><div class="wrap"><div class="cta-card"><div><h2>Give a <em>gift voucher</em></h2><p>A {vouchers} voucher, or a seat at a workshop they choose. We confirm on WhatsApp and send you the voucher to pass on.</p></div>
+  <div class="hero-cta"><a class="btn" href="/gift-vouchers/">Gift vouchers</a></div></div></div></section>
+<section class="sec alt v-studio" id="faq"><div class="wrap" style="max-width:820px"><div class="sec-head"><h2>Questions</h2></div>{FaqList(faqs)}</div></section>'''
+    parts = [ld(breadcrumb_ld([('Home', SITE['url'] + '/'), ('Workshops', SITE['url'] + '/workshops/'), ('Chinese New Year workshops in KL', url)]))]
+    if rows:
+        parts.append(ld({'@context': 'https://schema.org', '@type': 'CollectionPage', 'name': 'Chinese New Year workshops in KL, 2027', 'url': url, 'description': desc,
+                         'mainEntity': {'@type': 'ItemList', 'numberOfItems': len(rows), 'itemListElement': [
+                             {'@type': 'ListItem', 'position': i, 'name': christmas_label(s), 'url': SITE['url'] + session_url(s)} for i, s in enumerate(rows, start=1)]}}))
+    parts.append(ld(faq_ld(faqs)))
+    page(CNY_PATH, title, desc, body, voice='studio', active='/workshops/', extra_head='\n'.join(parts) + '\n', noindex=not rows,
+         data_attrs=' data-page="cny-workshops"',
+         wa={'msg': "Hi, please send me the Chinese New Year workshop dates when they open. Source: {source}.", 'fmt': 'cny-workshops'})
+
+
 PAINTING_ANSWER = ('Our sip and paint is a two-hour painting workshop in Desa Sri Hartamas, KL, a short drive from Mont Kiara. '
                    'Weeknight evenings run 7 to 9pm, and Sunday sessions start from 12pm. We are closed on Saturday. '
                    'A drink and all materials are included, beginners are welcome, and you take your canvas home the same day.')
@@ -4710,6 +4795,7 @@ if __name__ == '__main__':
     build_prices()
     build_gift_vouchers()
     build_christmas_hub()
+    build_cny_hub()
     build_static()
     build_redirects()
     build_book_links()   # /book/<id>/ pages from assets/sessions.json (scripts/book_links.py)
