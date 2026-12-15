@@ -2970,9 +2970,75 @@ def christmas_format_links():
     return ' See also our ' + ' and '.join(links) + (' pages.' if len(links) > 1 else ' page.')
 
 
+CHRISTMAS_YEAR = 2026
+CHRISTMAS_NEXT = CHRISTMAS_YEAR + 1
+CHRISTMAS_EVERGREEN_TITLE = f'Christmas Workshops KL · Back in December {CHRISTMAS_NEXT}'
+CHRISTMAS_EVERGREEN_H1 = f'Christmas workshops in KL, back in December {CHRISTMAS_NEXT}'
+CHRISTMAS_EVERGREEN_DESC = (f'Our December {CHRISTMAS_YEAR} Christmas workshops have finished. Christmas workshops in KL are back in '
+                            f'December {CHRISTMAS_NEXT}. See what is on now in Desa Sri Hartamas.')
+CHRISTMAS_EVERGREEN_LEDE = (f'Our December {CHRISTMAS_YEAR} Christmas workshops have finished. Thank you for painting, baking and making with us. '
+                            f'Christmas workshops in KL are back in December {CHRISTMAS_NEXT}. Until then, see what is on now at our studio in Desa Sri Hartamas.')
+CHRISTMAS_NEXT_FAQ = ('When are the next Christmas workshops in KL?',
+                      f'Christmas workshops in KL are back in December {CHRISTMAS_NEXT} at our Desa Sri Hartamas studio. '
+                      f'Our December {CHRISTMAS_YEAR} dates have finished, and we will post the new dates on this page once they are set. '
+                      'Until then, see the workshops page for painting, baking and craft dates, or WhatsApp us on +60 10-277 9426.')
+CHRISTMAS_EVERGREEN_WA = {'msg': "Hi, I'd like to know which workshops are on. Source: {source}.", 'fmt': 'christmas-workshops'}
+
+
+def build_christmas_evergreen():
+    """/christmas-workshops-kl/ once no festive date is left (KL date): stays indexed and in the sitemap, says the
+    workshops are back next December, and sends visitors to /workshops/ and WhatsApp. No dates, no Event or ItemList."""
+    title, desc = CHRISTMAS_EVERGREEN_TITLE, CHRISTMAS_EVERGREEN_DESC
+    if len(title) > 60:
+        raise SystemExit(f'Christmas evergreen title is {len(title)} characters: {title}')
+    if len(desc) > 155:
+        raise SystemExit(f'Christmas evergreen description is {len(desc)} characters: {desc}')
+    url = SITE['url'] + CHRISTMAS_PATH
+    gv = WS.get('gift_vouchers', {})
+    vouchers = ' or '.join(rm(a) for a in gv.get('amounts', []))
+    dinner = next(p for p in WS['groups']['packages'] if p['name'] == 'Team dinner + evening workshop')
+    team_pp, team_min, team_total, team_extra = team_day_pricing()
+    a = SITE['address']
+    where = ('Where are you, and where do I park?',
+             f"We're {a['note']}, at {a['street']}, {a['postcode']} {a['city']}. Painting and crochet run on Level 2, and "
+             'Bake Lab runs in Savor Restaurant on Level 1. For parking, WhatsApp us before you come and '
+             "we'll tell you the easiest place to leave your car.")
+    faqs = [CHRISTMAS_NEXT_FAQ, christmas_kids_faq([]), where]
+    for q, a in faqs:
+        if not 40 <= words(a) <= 60:
+            raise SystemExit(f'Christmas evergreen FAQ answer is {words(a)} words: {q}')
+    wa_link = f"https://wa.me/{SITE['whatsapp']}?text={urllib.parse.quote(CHRISTMAS_EVERGREEN_WA['msg'].replace('{source}', 'site'))}"
+    body = hero_band('Master Artist Studio Sessions', f'Christmas workshops in KL, <em>back in December {CHRISTMAS_NEXT}</em>',
+                     e(CHRISTMAS_EVERGREEN_LEDE),
+                     '<a class="btn" href="/workshops/">See current workshops</a>' + wa_attrs(CHRISTMAS_EVERGREEN_WA, 'studio', 'WhatsApp us', cls='btn ghost wa'),
+                     crumbs(('/', 'Home'), ('/workshops/', 'Workshops'), (None, 'Christmas workshops in KL')),
+                     img=('golden-shores-workshop-1.jpg', 'Adults painting at a Sunday workshop'))
+    body += f'''<section class="sec v-studio" id="dates"><div class="wrap" style="max-width:820px">
+  <div class="sec-head"><span class="eyebrow">Next Christmas</span><h2>Back in <em>December {CHRISTMAS_NEXT}</em></h2></div>
+  <div class="prose"><p>We will post the new Christmas dates here once they are set. For now, see the <a href="/workshops/">workshops page</a> for the next painting, baking and craft dates, or WhatsApp us on <a href="{e(wa_link)}">+60 10-277 9426</a> and we will tell you what is on.</p></div>
+</div></section>
+<section class="sec v-studio" id="kids-christmas"><div class="wrap" style="max-width:820px"><div class="sec-head"><h2>{e(CHRISTMAS_KIDS_H2)}</h2></div>
+  <div class="prose"><p class="lead">{christmas_kids_answer([])}</p></div>
+</div></section>
+<section class="sec alt v-studio"><div class="wrap"><div class="cta-card"><div><h2>Give a <em>gift voucher</em></h2><p>A {vouchers} voucher, or a seat at a workshop they choose. We confirm on WhatsApp and send you the voucher to pass on.</p></div>
+  <div class="hero-cta"><a class="btn" href="/gift-vouchers/">Gift vouchers</a></div></div></div></section>
+<section class="sec v-studio"><div class="wrap"><div class="cta-card"><div><h2>Plan a <em>team day</em></h2>
+  <p>Art, baking or mixed team days are {rm(team_pp)} a person, minimum {team_min} people ({rm(team_total)}). Each extra person is {rm(team_extra)}. A team dinner and evening workshop is from {rm(dinner['per_person'])} a person including drinks, minimum {dinner['min_pax']} people (from {rm(dinner['per_person'] * dinner['min_pax'])}). Premium menus cost more. The price depends on the workshop chosen.</p></div>
+  <div class="hero-cta"><a class="btn" href="/groups/">Team days</a></div></div></div></section>
+<section class="sec alt v-studio" id="faq"><div class="wrap" style="max-width:820px"><div class="sec-head"><h2>Questions</h2></div>{FaqList(faqs)}</div></section>'''
+    collection = {'@context': 'https://schema.org', '@type': 'CollectionPage', 'name': CHRISTMAS_EVERGREEN_H1, 'url': url, 'description': desc}
+    schema = '\n'.join([ld(breadcrumb_ld([('Home', SITE['url'] + '/'), ('Workshops', SITE['url'] + '/workshops/'), ('Christmas workshops in KL', url)])),
+                        ld(collection), ld(faq_ld(faqs))])
+    page(CHRISTMAS_PATH, title, desc, body, voice='studio', active='/workshops/', extra_head=schema + '\n',
+         data_attrs=' data-page="christmas-workshops"', wa=CHRISTMAS_EVERGREEN_WA)
+
+
 def build_christmas_hub():
-    """/christmas-workshops-kl/: the festive December dates, linked to their session pages."""
+    """/christmas-workshops-kl/: the festive December dates, linked to their session pages.
+    Once no festive date is left (KL date), the evergreen page is built instead."""
     rows = christmas_sessions()
+    if not rows:
+        return build_christmas_evergreen()
     title, desc = christmas_title(rows), christmas_desc(rows)
     if len(title) > 60:
         raise SystemExit(f'Christmas hub title is {len(title)} characters: {title}')
