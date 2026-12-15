@@ -2148,7 +2148,7 @@ def format_answer_copy(f):
         # added to the FAQPage schema word for word. Price and length come from the listed dates.
         runs = listed_length(f, by_format('bake-lab'))
         return check_words('Bake Lab answer block', (
-            "At Bake Lab, our baking workshop in the L1 kitchen at Savor, below our studio in Desa Sri Hartamas. "
+            "Bake Lab is our baking workshop in the L1 kitchen at Savor, below our studio in Desa Sri Hartamas. "
             + cost +
             f"Each class runs {runs}, and you take your bake home, boxed. "
             "Beginners are welcome. Book on WhatsApp at +60 10-277 9426."
