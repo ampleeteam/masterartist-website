@@ -1535,9 +1535,11 @@ def FormatCard(f):
     # (Gingerbread is 2.5 hours; usual Bake Lab stays 2 hours).
     shown = session_length(nxt) if nxt else length(f)
     shown_price = money_from(f)
-    if f['id'] == 'bake-lab':
+    if f['id'] in ('bake-lab', 'acrylic-canvas'):
         # Bake Lab follows its listed dates (RM120 on 10 Dec 2026), not the format's old RM95.
-        facts = dated_price_facts('bake-lab')
+        # Acrylic Canvas follows its listed dates too, like /prices/ (16 Dec Winter Berry Cardinal is RM85
+        # in the live ad and the Schedule sheet; the sheet's Formats tab still says 89). Draft, 15 Dec 2026.
+        facts = dated_price_facts(f['id'])
         if facts and facts['prices']:
             shown_price = from_rm(facts['prices'])
     return f'''<article class="card v-studio">
