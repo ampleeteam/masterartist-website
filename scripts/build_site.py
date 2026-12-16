@@ -734,7 +734,25 @@ def CalDate(iso):
             f'<b>{d.day}</b><span class="mon">{d.strftime("%b")}</span></time>')
 
 
-NO_DATES_TEXT = 'Nothing is open on the calendar right now. Message us and we will send the next date.'
+NO_DATES_TEXT = 'New dates are coming soon. Message us on WhatsApp and we will send you the next date first.'
+NO_DATES_WA_MSG = "Hi, what's the next workshop date? Source: {source}."
+
+
+def AnytimeLine():
+    """What can be booked without a dated workshop: team days, birthdays and weekly classes.
+    Shown wherever a date list is empty, so a visitor with no date to pick still has somewhere to go."""
+    pp, min_pax = team_day_pricing()[:2]
+    return (f'<p class="small anytime">You can also book these any time: a <a href="/groups/">corporate team day</a> '
+            f'({rm(pp)} a person, minimum {min_pax}), a <a href="/birthdays/">birthday party</a> '
+            f'or <a href="/classes/">weekly classes</a>.</p>')
+
+
+def NoDatesBlock():
+    """The visible empty state for a page whose date list has nothing left (home, /workshops/, /this-sunday/):
+    next dates coming soon, WhatsApp, and what can be booked any time. Never an empty list."""
+    return ('<div class="empty no-dates"><p>' + e(NO_DATES_TEXT) + '</p>'
+            + WhatsAppButton(NO_DATES_WA_MSG, 'studio', f'WhatsApp {SITE["phone"]}')
+            + AnytimeLine() + '</div>')
 
 
 def NoneText(dates_listed):
@@ -761,8 +779,8 @@ def WeekStrip(sessions):
     # The empty-state sentence is not in the static page while dates are listed: ma.js writes it into the empty <p>
     # only when every date has passed. A page with no dates at all keeps the sentence in its HTML.
     empty = ('<div class="next-none light" hidden>' + NoneText(bool(out))
-             + WhatsAppButton("Hi, what's the next workshop date? Source: {source}.", 'studio', 'WhatsApp us')
-             + '</div>')
+             + WhatsAppButton(NO_DATES_WA_MSG, 'studio', 'WhatsApp us')
+             + ('' if out else AnytimeLine()) + '</div>')
     return '<div class="schedule" data-schedule>' + ''.join(out) + empty + '</div>'
 
 
@@ -1183,7 +1201,6 @@ PAINTING_IDS = ('textured-canvas', 'acrylic-canvas', 'watercolour-botanicals', '
 POL = WS['policies']
 TRIAL = CL['trial']
 PROGS = [p for p in CL['programmes'] if p.get('status') != 'paused']
-EMPTY_WEEK = '<div class="empty">New workshop dates will be up shortly.</div>'
 DAY_FULL = {'Mon': 'Monday', 'Tue': 'Tuesday', 'Wed': 'Wednesday', 'Thu': 'Thursday', 'Fri': 'Friday', 'Sat': 'Saturday', 'Sun': 'Sunday'}
 
 
@@ -1720,7 +1737,7 @@ def build_home():
     <a class="door v-studio" href="/groups/"><img src="/golden-shores-workshop-1.jpg" alt="A group workshop at Master Artist" loading="lazy" width="800" height="600"><span class="label">Groups</span><h3>Birthdays, team days and groups</h3>
       <p>Art, clay and baking birthday parties, and team days with rooms running side by side. Team days from {rm(team_pp)} a person.</p><span class="more">Groups and birthdays</span></a>
   </div></div></section>'''
-    strip = WeekStrip(PUB) if PUB else EMPTY_WEEK
+    strip = WeekStrip(PUB) if PUB else NoDatesBlock()
     this_week = f'''<section class="sec alt v-studio"><div class="wrap">
   <div class="sec-row"><div class="sec-head"><span class="eyebrow">Studio Sessions</span><h2>Coming <em>up</em></h2><p>Pick a session and book a seat. Prices include {e(POL['included'])}, and you take your work home.</p></div>
     <div class="hero-cta">{f'<a class="btn" href="/this-sunday/">This Sunday</a>' if sunday else ''}<a class="btn ghost" href="/workshops/">All workshops</a></div></div>
@@ -1794,21 +1811,24 @@ HUB_ANSWER_LINKS = (
 HUB_ANSWER = ('Master Artist runs workshops in Kuala Lumpur at our studio in Desa Sri Hartamas: sip and paint, Bake Lab baking, '
               'candle making, chunky crochet, wood slices, kids workshops and kids slime. Beginners are welcome. '
               'A drink and all materials are included, and you take your piece home. Choose a date below, then book on WhatsApp.')
+HUB_ANSWER_PICK = 'Choose a date below, then book on WhatsApp.'
+HUB_ANSWER_NO_DATES = 'Message us on WhatsApp for the next date.'   # same length; used while no date is listed
 
 
 def hub_answer_html():
     """40-60 word answer to 'What workshops are on in Kuala Lumpur?' with a link to each workshop type page.
     No prices. Fails the build when the length, a link target or the banned wording is wrong."""
-    words = len(re.findall(r"[A-Za-z0-9\u2019']+", HUB_ANSWER))
+    text = HUB_ANSWER if PUB else HUB_ANSWER.replace(HUB_ANSWER_PICK, HUB_ANSWER_NO_DATES)
+    words = len(re.findall(r"[A-Za-z0-9\u2019']+", text))
     if not 40 <= words <= 60:
         raise SystemExit(f'workshops hub answer block is {words} words, wanted 40 to 60')
-    if re.search(r'RM\s?\d', HUB_ANSWER):
+    if re.search(r'RM\s?\d', text):
         raise SystemExit('workshops hub answer block must not name a price')
-    low = HUB_ANSWER.lower()
+    low = text.lower()
     for needle in ('plant-based', 'vegan', 'cheaper than', 'hrdc', 'academy', 'book online'):
         if needle in low:
             raise SystemExit(f'workshops hub answer block contains {needle}')
-    out = e(HUB_ANSWER)
+    out = e(text)
     for phrase, href in HUB_ANSWER_LINKS:
         slug = href.strip('/').split('/')[-1]
         if slug != 'painting' and slug not in {f['id'] for f in WORKSHOP_FORMATS}:
@@ -2016,7 +2036,7 @@ def build_workshops_index():
 </div></div></section>
 <section class="sec v-studio"><div class="wrap">
   <div class="sec-head"><span class="eyebrow">Every date</span><h2>Coming <em>up</em></h2>{christmas_link_line('Christmas workshops in KL')}</div>
-  {WeekStrip(PUB) if PUB else EMPTY_WEEK}
+  {WeekStrip(PUB) if PUB else NoDatesBlock()}
 </div></section>
 <section class="sec alt v-studio" id="formats"><div class="wrap">
   <div class="sec-head"><span class="eyebrow">Choose a workshop</span><h2>An art workshop, candle, crochet or <em>baking</em></h2><p>Pick one to see its next dates, then book a seat. Every painting date is also on <a href="/workshops/painting/">painting workshops</a>. Candle dates are on <a href="/workshops/candle-making/">candle making workshops in KL</a>, and every bake is on <a href="/workshops/bake-lab/">baking workshops in KL</a>. One-off sessions for children are on <a href="/workshops/kids/">kids workshops</a>.</p></div>
@@ -2078,7 +2098,7 @@ def UpcomingBlock(sessions, ask, limit=3, show_format=False):
   <ul class="next-list"{list_hidden}>{''.join(items)}</ul>
   <div class="next-change"{list_hidden}>{ChangeNote()}</div>
   <div class="next-none"{none_hidden}>{NoneText(bool(rows))}
-  {WhatsAppButton(ask["msg"], "studio", "WhatsApp us", cls="btn wa", fmt=ask["id"])}</div>
+  {WhatsAppButton(ask["msg"], "studio", "WhatsApp us", cls="btn wa", fmt=ask["id"])}{'' if rows else AnytimeLine()}</div>
 </div>'''
 
 
@@ -2674,15 +2694,19 @@ def build_this_sunday():
     sunday = coming_sunday()
     sessions = [s for s in PUB if s['date'] == sunday and s['seats_left'] != 0] if sunday else []
     title_day = long_date(sunday).split(' ', 1)[1] if sunday else ''
-    body = hero_band('Master Artist Studio Sessions', f'This Sunday, <em>{e(title_day)}</em>',
-                     'Every session this Sunday that still has seats. Pick one and book.', '',
+    # No Sunday date on the calendar at all (e.g. after the last December date): no dangling "This Sunday,"
+    # heading and no "This Sunday is full"; say new dates are coming and point to what can be booked any time.
+    body = hero_band('Master Artist Studio Sessions',
+                     f'This Sunday, <em>{e(title_day)}</em>' if sunday else 'This <em>Sunday</em>',
+                     'Every session this Sunday that still has seats. Pick one and book.' if sunday
+                     else 'No Sunday workshop dates are open yet. New dates are coming soon.', '',
                      crumbs(('/', 'Home'), ('/workshops/', 'Workshops'), (None, 'This Sunday')), studio_hero_note(),
                      img=PHOTOS.get(sessions[0]['format']) if sessions else None)
-    body += f'''<section class="sec v-studio"><div class="wrap"><p>Looking for a paint night? See our <a href="/workshops/painting/">painting workshops</a>.</p>{SessionGrid(sessions, 'This Sunday is full. See the next dates on the workshops page.')}
+    body += f'''<section class="sec v-studio"><div class="wrap"><p>Looking for a paint night? See our <a href="/workshops/painting/">painting workshops</a>.</p>{SessionGrid(sessions, 'This Sunday is full. See the next dates on the workshops page.') if sunday else NoDatesBlock()}
   <p style="margin-top:24px"><a class="btn ghost" href="/workshops/">All workshops</a></p></div></section>'''
     page('/this-sunday/', f'This Sunday at Master Artist · workshops with seats left',
          'Painting, baking and family workshops this Sunday in Desa Sri Hartamas, KL, with seats left.',
-         body, voice='studio', active='/workshops/', data_attrs=' data-page="this-sunday"', wa={'msg': f"Hi, I'd like to book a session this Sunday, {title_day}. Source: {{source}}.", 'fmt': 'this-sunday'})
+         body, voice='studio', active='/workshops/', data_attrs=' data-page="this-sunday"', wa={'msg': (f"Hi, I'd like to book a session this Sunday, {title_day}. Source: {{source}}." if sunday else NO_DATES_WA_MSG), 'fmt': 'this-sunday'})
 
 
 CHRISTMAS_TITLE_BASE = 'Christmas Workshops KL, December 2026'
@@ -3368,7 +3392,7 @@ def build_painting():
 <section class="sec v-studio" id="art-jamming"><div class="wrap" style="max-width:820px"><h2>{e(PAINTING_JAM_HEADING)}</h2><p class="lead">{e(PAINTING_JAM)}</p></div></section>
 <section class="sec v-studio"><div class="wrap">
   <div class="sec-head"><span class="eyebrow">Formats</span><h2>Choose a <em>painting</em></h2>
-  <p>Each format has its own page. The dates above are the next ones across all four.</p></div>
+  <p>Each format has its own page.{' The dates above are the next ones across all four.' if sessions else ''}</p></div>
   <div class="grid-cards">{''.join(FormatCard(f) for f in formats)}</div>
 </div></section>
 <section class="sec alt v-studio" id="faq"><div class="wrap" style="max-width:820px">

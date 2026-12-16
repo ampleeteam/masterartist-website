@@ -229,7 +229,7 @@ test('type pages list the next dates with one price and WhatsApp', () => {
   }
 
   const crochet = read('workshops/crochet-bag/index.html');
-  assert.match(crochet, /Nothing is open on the calendar right now/);
+  assert.match(crochet, /New dates are coming soon/);
   assert.match(crochet, /60102779426/);
   assert.doesNotMatch(crochet, /New dates are on the way/);
 });
@@ -272,7 +272,7 @@ test('painting and kids pages, and the classes link both ways', () => {
 
   const kids = read('workshops/kids/index.html');
   assert.match(kids, /rel="canonical" href="https:\/\/masterartist\.co\/workshops\/kids\/"/);
-  assert.match(kids, /Nothing is open on the calendar right now/);
+  assert.match(kids, /New dates are coming soon/);
   assert.match(kids, /Ask on WhatsApp/);
   assert.doesNotMatch(kids, /Family Sunday/);
   assert.doesNotMatch(kids, /RM109/);

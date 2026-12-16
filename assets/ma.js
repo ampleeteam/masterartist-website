@@ -703,7 +703,7 @@ import { NEXT_DATE_MSG, PASSED_HTML, dayPassed, sessionDateFromPath, slotPassed 
     });
     /* The empty-state sentence is not in the static HTML while dates are listed (build_site.py NoneText);
        it is written here only when every date has passed. Keep the wording in step with NO_DATES_TEXT. */
-    var NONE_TEXT = 'Nothing is open on the calendar right now. Message us and we will send the next date.';
+    var NONE_TEXT = 'New dates are coming soon. Message us on WhatsApp and we will send you the next date first.';
     function showNone(none, show) {
       if (!none) return;
       var p = none.querySelector('[data-none-text]');
