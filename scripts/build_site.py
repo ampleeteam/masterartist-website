@@ -1678,6 +1678,13 @@ def home_faqs():
     ]
 
 
+def home_bake_line():
+    """Home link to Bake Lab with the anchor "baking workshops in KL" (16 Dec SEO brief)."""
+    price = bake_lab_price_text()
+    return ('<p style="margin-top:12px">Want to bake? Every Bake Lab date is on '
+            '<a href="/workshops/bake-lab/">baking workshops in KL</a>' + (f", {price}" if price else '') + '.</p>')
+
+
 def build_home():
     min_ws = min(f['price'] for f in WORKSHOP_FORMATS if f.get('price') and not f.get('price_unit') and f.get('type') != 'class')
     min_cl = min(p['price_month'] for p in PROGS if p.get('price_month'))
@@ -1719,6 +1726,7 @@ def build_home():
     <div class="hero-cta">{f'<a class="btn" href="/this-sunday/">This Sunday</a>' if sunday else ''}<a class="btn ghost" href="/workshops/">All workshops</a></div></div>
   {strip}
   {christmas_link_line('See all Christmas workshops', ' style="margin-top:20px"')}
+  {home_bake_line()}
 </div></section>'''
     made = '''<section class="sec"><div class="wrap">
   <div class="sec-head"><span class="eyebrow">Made here</span><h2>Work that goes <em>home with you</em></h2></div>
@@ -2108,6 +2116,9 @@ def check_words(label, text, lo=40, hi=60):
     return text
 
 
+BAKE_LAB_ANSWER_Q = 'Where can I take a baking workshop in KL?'
+
+
 def format_answer_copy(f):
     """40–60 word direct answer under the hero on selected format pages."""
     if f['id'] == 'acrylic-canvas':
@@ -2135,12 +2146,15 @@ def format_answer_copy(f):
         price = bake_lab_price_text()
         cost = (f"A seat is {price}, with {POL['included']} included. " if price
                 else f"{POL['included'].capitalize()} are included, and each date shows its price. ")
+        # GEO direct answer (16 Dec SEO brief): answers BAKE_LAB_ANSWER_Q, shown as its heading and
+        # added to the FAQPage schema word for word. Price and length come from the listed dates.
+        runs = listed_length(f, by_format('bake-lab'))
         return check_words('Bake Lab answer block', (
-            "Bake Lab is our baking class in KL, in the L1 kitchen at Savor, below our studio in Desa Sri Hartamas. "
-            "Each date has its own bake, boxed to take home. "
+            "Bake Lab is our baking workshop in the L1 kitchen at Savor, below our studio in Desa Sri Hartamas. "
             + cost +
-            "Beginners are welcome. Each date shows its exact time. You book on WhatsApp."
-        ), 45, 60)
+            f"Each class runs {runs}, and you take your bake home, boxed. "
+            "Beginners are welcome. Book on WhatsApp at +60 10-277 9426."
+        ), 40, 60)
     raise ValueError(f"no answer copy for {f['id']}")
 
 
@@ -2323,9 +2337,11 @@ def build_format(f):
                       photo(f['id'], eager=True), crumbs(('/', 'Home'), ('/workshops/', 'Workshops'), (None, f['name'])),
                       extra=upcoming)
     faqs = format_faqs(f, sessions) if f['id'] in FORMAT_FAQ_PAGES else []
+    answer_q = BAKE_LAB_ANSWER_Q if f['id'] == 'bake-lab' else ''
     if faqs:
+        answer_h = f'<h2 style="margin-top:0">{e(answer_q)}</h2>' if answer_q else ''
         body += f'''<section class="sec v-studio" id="about-workshop"><div class="wrap" style="max-width:820px">
-  <div class="prose"><p class="lead">{e(format_answer_copy(f))}</p></div>
+  <div class="prose">{answer_h}<p class="lead">{e(format_answer_copy(f))}</p></div>
 </div></section>'''
     if f['id'] == 'bake-lab' and sessions:
         body += UpcomingBakes(sessions)
@@ -2401,7 +2417,9 @@ def build_format(f):
         body = body.replace(marker, f'<h1>{e(CANDLE_H1)}</h1>', 1)
     if faqs:
         url = SITE['url'] + f"/workshops/{f['id']}/"
-        schema = ld(faq_ld(faqs)) + '\n' + ld(breadcrumb_ld([
+        # The Bake Lab answer block is a visible question and answer, so it leads its FAQPage too.
+        schema_faqs = ([(answer_q, format_answer_copy(f))] if answer_q else []) + faqs
+        schema = ld(faq_ld(schema_faqs)) + '\n' + ld(breadcrumb_ld([
             ('Home', SITE['url'] + '/'),
             ('Workshops', SITE['url'] + '/workshops/'),
             (f['name'], url),
@@ -2423,11 +2441,12 @@ def bake_lab_seo(f):
     The price comes from the listed dates (bake_lab_price_text), not the format's fixed
     numbers. No pair price and no fixed length: both differ between dates.
     """
-    title = 'Baking Class KL · Bake Lab Workshop · Master Artist'
-    h1 = 'Baking workshop in Sri Hartamas, KL'
+    # 16 Dec SEO brief: "baking workshop kl" leads, next to "Baking Class".
+    title = 'Baking Workshops in KL · Baking Class · Master Artist'
+    h1 = 'Baking Workshops in KL · Baking Class in Desa Sri Hartamas'
     price = bake_lab_price_text()
-    desc = ("Baking class in KL: Bake Lab in the L1 kitchen, Desa Sri Hartamas. "
-            + (f"{price}, with {POL['included']}. " if price else f"{POL['included'].capitalize()} included. ")
+    desc = ("Baking workshops in KL: a Bake Lab baking class in Desa Sri Hartamas. "
+            + (f"{sentence_case(price)}, with {POL['included']}. " if price else f"{POL['included'].capitalize()} included. ")
             + "One bake, boxed to take home.")
     if len(title) > 60:
         raise SystemExit(f'Bake Lab title is {len(title)} characters: {title}')
