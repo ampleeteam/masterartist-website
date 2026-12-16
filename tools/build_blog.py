@@ -129,6 +129,20 @@ def natural_prefixes(title):
     return found
 
 
+def clip_desc(desc, limit=158):
+    """Keep a meta description to what Google shows: whole sentences where possible, else cut at a word."""
+    desc = ' '.join(str(desc or '').split())
+    if len(desc) <= limit:
+        return desc
+    sentences = re.split(r'(?<=[.!?])\s+', desc)
+    while len(sentences) > 1 and len(' '.join(sentences)) > limit and len(' '.join(sentences[:-1])) >= 110:
+        sentences.pop()
+    desc = ' '.join(sentences)
+    if len(desc) <= limit:
+        return desc
+    return desc[:limit - 1].rsplit(' ', 1)[0].rstrip(',;:·—–-') + '…'
+
+
 def document_title(title, limit=60):
     """The <title> for a post. Keeps the article title, and the brand when it still fits."""
     suffix = ' — Master Artist'
@@ -264,7 +278,7 @@ def card(p):
 def build(template, p, others):
     slug, title = p['slug'], p['title']
     url = f'{SITE}/blog/{slug}/'
-    desc = p.get('seo_description') or p.get('excerpt') or ''
+    desc = clip_desc(p.get('seo_description') or p.get('excerpt') or '')
     body = bleach.clean(p.get('body_html') or '', tags=ALLOWED_TAGS, attributes=ALLOWED_ATTRS,
                         protocols=['http', 'https', 'mailto', 'tel'], strip=True)
     # External links open in a new tab. Collapse a repeated target/rel pair first:

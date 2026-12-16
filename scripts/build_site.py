@@ -3939,7 +3939,7 @@ def build_prices():
   <p style="margin-top:24px"><a class="btn" href="/workshops/">See all workshops</a></p>
 </div></section>'''
     check_prices_match_sessions('/prices/', body, r'<tr><td><a href="/workshops/{fid}/">.*?</tr>', [f['id'] for f in WS['formats']])
-    page('/prices/', 'Prices · art, voice and baking classes and workshops · Master Artist KL',
+    page('/prices/', 'Prices · art, voice and baking classes in KL · Master Artist',
          'Monthly class fees, workshop prices, holiday camps and team day prices at Master Artist in Desa Sri Hartamas, KL.',
          body, voice='both', active='/prices/', data_attrs=' data-page="prices"')
 

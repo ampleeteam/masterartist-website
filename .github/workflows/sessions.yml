@@ -47,6 +47,7 @@ jobs:
       - run: python3 scripts/expand_sessions.py
       - run: python3 scripts/build_site.py
       - name: Commit changes
+        id: commit
         run: |
           rm -rf data/private
           git add -A
@@ -56,3 +57,16 @@ jobs:
           git commit -m "Roll workshop sessions $(date +%F)"
           git pull --rebase
           git push
+          echo "changed=yes" >> "$GITHUB_OUTPUT"
+      # Pushes made with the workflow token don't start indexnow.yml, so tell Bing (and ChatGPT search,
+      # Copilot) about the new, changed and dropped session pages here.
+      - name: Tell Bing about changed pages (IndexNow)
+        if: steps.commit.outputs.changed == 'yes'
+        run: |
+          sleep 90
+          URLS=$(git diff --name-only HEAD~1 HEAD -- '*.html' | grep -v -E '^(admin|404|post)\.html$|^styleguide/' \
+                 | sed -e 's#index\.html$##' -e 's#^#https://masterartist.co/#' | sort -u | head -1000)
+          if [ -z "$URLS" ]; then echo "No page changes to submit"; exit 0; fi
+          echo "$URLS"
+          JSON=$(printf '%s\n' $URLS | python3 -c 'import sys,json; print(json.dumps({"host":"masterartist.co","key":"475d9c85bff5d57bf277e4d7e5d51074","keyLocation":"https://masterartist.co/475d9c85bff5d57bf277e4d7e5d51074.txt","urlList":[l.strip() for l in sys.stdin if l.strip()]}))')
+          curl -sS -o /dev/null -w "IndexNow response: %{http_code}\n" -X POST https://api.indexnow.org/indexnow -H 'Content-Type: application/json; charset=utf-8' -d "$JSON"
