@@ -1,11 +1,7 @@
 # Sessions preview
 
-Generated 2026-12-16 — public sessions to 2027-01-27.
+Generated 2026-12-17 — public sessions to 2027-01-28.
 
-
-## Wednesday 16 December 2026
-- **15:00–17:00** Pipe Cleaner Craft · Beary Christmas Tree · L2 front room · RM97 · 2 pax RM184 · Dine add-on (after) · 18 of 18 seats left
-- **19:00–21:00** Acrylic Canvas · Winter Berry Cardinal · L2 front room · RM85 · 2 pax RM160 · Dine add-on (before) · 18 of 18 seats left
 
 ## Thursday 17 December 2026
 - **10:00–11:30** Bake Lab · Vanilla Cupcake Decorating Workshop · Savor Restaurant Level 1 · RM120 · 2 pax RM230 · Dine add-on (after) · 20 of 20 seats left
