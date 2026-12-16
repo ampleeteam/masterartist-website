@@ -1577,7 +1577,8 @@ def workshops_hub_lede():
     kind = 'a sip and paint evening' if evening else 'a sip and paint session'
     # The paint-night angle sits here, under the H1 (14 Dec SEO brief).
     return (f'A paint night in the room with the view: {kind}, or another painting workshop. Two hours, a drink included, and you take the piece home. '
-            'Candle making, chunky crochet and baking are on this page too, with a new theme every week.')
+            'Candle making, chunky crochet and baking are on this page too, with a new theme every week. '
+            'New to painting? Our <a href="/blog/art-workshop-kl/">art workshops in KL guide</a> covers the themes, times and how to book.')
 
 
 def SessionGrid(sessions, empty='New dates are on the way. WhatsApp us and we will tell you first.'):
@@ -1685,6 +1686,12 @@ def home_bake_line():
             '<a href="/workshops/bake-lab/">baking workshops in KL</a>' + (f", {price}" if price else '') + '.</p>')
 
 
+def home_art_guide_line():
+    """Home link to the art workshop blog post, anchor "art workshops in KL guide" (17 Dec SEO brief: help it get indexed)."""
+    return ('<p style="margin-top:12px">New to painting? Our '
+            '<a href="/blog/art-workshop-kl/">art workshops in KL guide</a> covers the themes, times and how to book.</p>')
+
+
 def build_home():
     min_ws = min(f['price'] for f in WORKSHOP_FORMATS if f.get('price') and not f.get('price_unit') and f.get('type') != 'class')
     min_cl = min(p['price_month'] for p in PROGS if p.get('price_month'))
@@ -1727,6 +1734,7 @@ def build_home():
   {strip}
   {christmas_link_line('See all Christmas workshops', ' style="margin-top:20px"')}
   {home_bake_line()}
+  {home_art_guide_line()}
 </div></section>'''
     made = '''<section class="sec"><div class="wrap">
   <div class="sec-head"><span class="eyebrow">Made here</span><h2>Work that goes <em>home with you</em></h2></div>
