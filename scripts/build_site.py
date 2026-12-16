@@ -2670,19 +2670,27 @@ def week_from(iso):
     return [s for s in PUB if iso <= s['date'] <= end]
 
 
+SUNDAY_NONE_TEXT = 'No Sunday workshop dates are open yet. New dates are coming soon.'
+
+
 def build_this_sunday():
     sunday = coming_sunday()
     sessions = [s for s in PUB if s['date'] == sunday and s['seats_left'] != 0] if sunday else []
     title_day = long_date(sunday).split(' ', 1)[1] if sunday else ''
-    body = hero_band('Master Artist Studio Sessions', f'This Sunday, <em>{e(title_day)}</em>',
-                     'Every session this Sunday that still has seats. Pick one and book.', '',
+    # No Sunday date on the calendar at all (from Mon 21 Dec 2026 until January is set): no dangling
+    # "This Sunday," heading and no false "This Sunday is full".
+    body = hero_band('Master Artist Studio Sessions',
+                     f'This Sunday, <em>{e(title_day)}</em>' if sunday else 'This Sunday',
+                     'Every session this Sunday that still has seats. Pick one and book.' if sunday
+                     else SUNDAY_NONE_TEXT, '',
                      crumbs(('/', 'Home'), ('/workshops/', 'Workshops'), (None, 'This Sunday')), studio_hero_note(),
                      img=PHOTOS.get(sessions[0]['format']) if sessions else None)
-    body += f'''<section class="sec v-studio"><div class="wrap"><p>Looking for a paint night? See our <a href="/workshops/painting/">painting workshops</a>.</p>{SessionGrid(sessions, 'This Sunday is full. See the next dates on the workshops page.')}
+    body += f'''<section class="sec v-studio"><div class="wrap"><p>Looking for a paint night? See our <a href="/workshops/painting/">painting workshops</a>.</p>{SessionGrid(sessions, 'This Sunday is full. See the next dates on the workshops page.') if sunday else ''}
   <p style="margin-top:24px"><a class="btn ghost" href="/workshops/">All workshops</a></p></div></section>'''
     page('/this-sunday/', f'This Sunday at Master Artist · workshops with seats left',
          'Painting, baking and family workshops this Sunday in Desa Sri Hartamas, KL, with seats left.',
-         body, voice='studio', active='/workshops/', data_attrs=' data-page="this-sunday"', wa={'msg': f"Hi, I'd like to book a session this Sunday, {title_day}. Source: {{source}}.", 'fmt': 'this-sunday'})
+         body, voice='studio', active='/workshops/', data_attrs=' data-page="this-sunday"', wa={'msg': (f"Hi, I'd like to book a session this Sunday, {title_day}. Source: {{source}}." if sunday
+                 else "Hi, what's the next workshop date? Source: {source}."), 'fmt': 'this-sunday'})
 
 
 CHRISTMAS_TITLE_BASE = 'Christmas Workshops KL, December 2026'
