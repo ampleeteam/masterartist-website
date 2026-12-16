@@ -861,7 +861,9 @@
         "room": "l1-kitchen",
         "room_label": "Savor Restaurant, Level 1, Sri Hartamas",
         "price": 110,
-        "cap": 20
+        "cap": 20,
+        "pair_price": 210,
+        "pair_word": "2 pax"
       },
       {
         "date": "2026-12-23",
@@ -882,7 +884,9 @@
         "room": "l1-kitchen",
         "room_label": "Savor Restaurant, Level 1, Sri Hartamas",
         "price": 120,
-        "cap": 20
+        "cap": 20,
+        "pair_price": 225,
+        "pair_word": "2 pax"
       },
       {
         "date": "2026-12-24",

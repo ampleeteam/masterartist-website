@@ -684,7 +684,7 @@
    "label": "Tue 22 Dec · 3pm",
    "room": "Savor Restaurant, Level 1, Sri Hartamas",
    "price": 110,
-   "pair_price": null,
+   "pair_price": 210,
    "price_set": "launch",
    "price_unit": null,
    "cap": 20,
@@ -699,6 +699,7 @@
    "type": "workshop",
    "confirm": false,
    "location_name": "Savor Restaurant, Level 1, Sri Hartamas",
+   "pair_word": "2 pax",
    "public": true,
    "next_session": "bake-lab-2026-12-23-1500"
   },
@@ -745,7 +746,7 @@
    "label": "Wed 23 Dec · 3pm",
    "room": "Savor Restaurant, Level 1, Sri Hartamas",
    "price": 120,
-   "pair_price": null,
+   "pair_price": 225,
    "price_set": "launch",
    "price_unit": null,
    "cap": 20,
@@ -760,6 +761,7 @@
    "type": "workshop",
    "confirm": false,
    "location_name": "Savor Restaurant, Level 1, Sri Hartamas",
+   "pair_word": "2 pax",
    "public": true,
    "next_session": null
   },
