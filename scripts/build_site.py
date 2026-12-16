@@ -916,7 +916,7 @@ DIRECT_TAGS = f'''<script async src="https://www.googletagmanager.com/gtag/js?id
 _a = SITE['address']
 BUSINESS = {'@context': 'https://schema.org', '@type': ['LocalBusiness', 'EducationalOrganization'], '@id': SITE['url'] + '/#business',
             'name': SITE['name'], 'url': SITE['url'], 'telephone': SITE['phone'], 'email': SITE['email'], 'image': SITE['url'] + '/hero-1.jpg',
-            'logo': SITE['url'] + '/logo.svg', 'sameAs': [SITE['instagram']], 'priceRange': f"RM{CL['trial']['price']}–RM{max(g['per_person'] * g['min_pax'] for g in WS['groups']['packages']):,}",
+            'logo': SITE['url'] + '/logo.svg', 'sameAs': [u for u in (SITE['instagram'], SITE.get('google', {}).get('maps_url'), SITE.get('facebook')) if u], 'priceRange': f"RM{CL['trial']['price']}–RM{max(g['per_person'] * g['min_pax'] for g in WS['groups']['packages']):,}",
             'address': {'@type': 'PostalAddress', 'streetAddress': _a['street'], 'addressLocality': _a['city'], 'postalCode': _a['postcode'],
                         'addressRegion': _a['region'], 'addressCountry': _a['country']},
             'geo': {'@type': 'GeoCoordinates', 'latitude': _a['lat'], 'longitude': _a['lng']},
