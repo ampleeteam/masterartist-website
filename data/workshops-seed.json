@@ -815,6 +815,7 @@
         "end": "11:30",
         "format": "bake-lab",
         "theme": "Vanilla Cupcake Decorating Workshop",
+        "summary": "Pipe a wreath, a Christmas tree, a poinsettia and a snowflake on your own vanilla cupcakes, and take them home.",
         "room": "l1-kitchen",
         "room_label": "Savor Restaurant Level 1",
         "cap": 20,
