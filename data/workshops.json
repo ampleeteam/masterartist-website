@@ -544,6 +544,7 @@
    "type": "workshop",
    "confirm": false,
    "location_name": "Savor Restaurant Level 1",
+   "summary": "Pipe a wreath, a Christmas tree, a poinsettia and a snowflake on your own vanilla cupcakes, and take them home.",
    "pair_word": "2 pax",
    "event_page": true,
    "public": true,
