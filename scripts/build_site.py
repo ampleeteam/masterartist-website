@@ -2062,6 +2062,63 @@ def hub_week_answer(rows, days=7):
     return min(options, key=lambda t: abs(words(t) - 50))
 
 
+HUB_KL_BOOK_MSG = "Hi, I'd like to book a workshop. What's on this week? Source: {source}."
+
+
+def hub_workshops_in_kl_html(rows):
+    """Short 'Workshops in KL' answer block for /workshops/: what you do, what is included, the price, where, how to book.
+
+    Every price is read from the dated rows the hub lists (the charge today, same as the cards), so it follows the
+    sheet at each rebuild; with nothing listed it points to WhatsApp instead. Address and number come from site.json."""
+    amounts = sorted({a for a in (christmas_amount(s) for s in rows) if a})
+    pairs = {}
+    for s in rows:
+        ls = listed(s)
+        if ls.get('confirm') or not ls.get('price') or not ls.get('pair_price'):
+            continue
+        key = 'Bake Lab' if s['format'] == 'bake-lab' else ('painting' if hub_is_painting(s) else s['name'])
+        a = charge_pair_price(ls)
+        if a:
+            pairs.setdefault(key, set()).add(a)
+
+    def span(xs):
+        xs = sorted(xs)
+        return rm(xs[0]) if len(xs) == 1 else f'{rm(xs[0])} to {rm(xs[-1])}'
+
+    if amounts:
+        price = f'Upcoming dates are {span(amounts)} a person'
+        if pairs:
+            price += ', and ' + ', '.join(f'{k} for 2 people is {span(v)}' for k, v in pairs.items())
+        price += '. Each date shows its own price.'
+    else:
+        price = 'Each date shows its own price. New dates are on the way, so WhatsApp us for the next one.'
+    addr = SITE['address']
+    where = f"{addr['street']}, {addr['postcode']} {addr['city']}" + (f" ({addr['note']})" if addr.get('note') else '')
+    href = f"https://wa.me/{SITE['whatsapp']}?text={urllib.parse.quote(HUB_KL_BOOK_MSG.replace('{source}', 'site'))}"
+    items = [
+        ('What you do', 'Art, craft and Bake Lab baking workshops, taught step by step. Beginners are welcome.'),
+        ('What is included', f"{POL['included'].capitalize()}, and you take your piece home the same day. "
+                             'Most workshops run about two hours; each date shows its exact time.'),
+        ('Price', price),
+        ('Where', f'Our studio at {where}.'),
+        ('How to book', None),
+    ]
+    text = ' '.join(t for _, t in items if t)
+    low = text.lower()
+    for needle in ('plant-based', 'vegan', 'cheaper than', 'hrdc', 'academy', 'book online', 'voucher', 'launch season', 'mont kiara'):
+        if needle in low:
+            raise SystemExit(f'workshops hub "Workshops in KL" block contains {needle}')
+    lis = []
+    for label, t in items:
+        body = e(t) if t else (f'Pick a date below, then WhatsApp us on <a href="{href}">{e(SITE["phone"])}</a>. '
+                               'We confirm your seat and send payment details there.')
+        lis.append(f'<li><strong>{e(label)}:</strong> {body}</li>')
+    return ('<section class="sec tight v-studio" id="workshops-in-kl"><div class="wrap" style="max-width:820px"><div class="prose">\n'
+            '  <h2 style="margin-top:0">Workshops in <em>KL</em></h2>\n'
+            f'  <ul>{"".join(lis)}</ul>\n'
+            '</div></div></section>\n')
+
+
 def build_workshops_index():
     sunday = coming_sunday()
     rows = hub_rows()
@@ -2071,7 +2128,7 @@ def build_workshops_index():
         raise SystemExit(f'workshops hub title is {len(title)} characters: {title}')
     if len(desc) > 155:
         raise SystemExit(f'workshops hub description is {len(desc)} characters: {desc}')
-    body = hero_band('Master Artist Studio Sessions', 'Art workshops in <em>Kuala Lumpur</em>',
+    body = hero_band('Master Artist Studio Sessions', 'Art &amp; baking workshops in <em>Kuala Lumpur</em>',
                      workshops_hub_lede(),
                      (f'<a class="btn" href="/this-sunday/">This Sunday</a>' if sunday else '') + '<a class="btn ghost" href="#formats">All workshops</a>',
                      crumbs(('/', 'Home'), (None, 'Workshops')), studio_hero_note(), img=('golden-shores-workshop-1.jpg', 'Adults painting at a Sunday workshop'))
@@ -2079,7 +2136,7 @@ def build_workshops_index():
   <h2 style="margin-top:0">What workshops are on in <em>Kuala Lumpur?</em></h2>
   <p class="lead">{hub_answer_html()}</p>
 </div></div></section>
-<section class="sec tight v-studio" id="this-week"><div class="wrap" style="max-width:820px"><div class="prose">
+{hub_workshops_in_kl_html(rows)}<section class="sec tight v-studio" id="this-week"><div class="wrap" style="max-width:820px"><div class="prose">
   <h2 style="margin-top:0">What workshops are on in KL <em>this week?</em></h2>
   <p class="lead">{e(week_a)}</p>
 </div></div></section>
