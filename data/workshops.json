@@ -503,14 +503,6 @@
    "time": null
   }
  },
- "gift_vouchers": {
-  "amounts": [
-   100,
-   200
-  ],
-  "any_workshop": true,
-  "note": "Spec 03-PROMPTS step 7: RM100, RM200 and any-workshop. Validity period TODO."
- },
  "window": {
   "from": "2026-12-17",
   "days": 42
