@@ -1,0 +1,5 @@
+{
+ "_note": "Chinese New Year 2027 workshops listed on /chinese-new-year-workshops-kl/ (CNY is Sat 6 Feb 2027). Add session ids from data/workshops.json once the dates are on Sabrina's Schedule sheet. A date drops off by itself once it is past or no longer public. While the list is empty the page says 'dates coming soon' and stays noindex, like the Christmas hub after its dates finish.",
+ "_todo": "TODO(CNY dates): no Chinese New Year sessions are on the Schedule sheet as of 15 Dec 2026 (tabs Wk 17 Jan to Wk 07 Feb checked). Add ids here when they are.",
+ "session_ids": []
+}
