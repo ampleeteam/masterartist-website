@@ -815,6 +815,7 @@
         "end": "11:30",
         "format": "bake-lab",
         "theme": "Vanilla Cupcake Decorating Workshop",
+        "summary": "Pipe a wreath, a Christmas tree, a poinsettia and a snowflake on your own vanilla cupcakes, and take them home.",
         "room": "l1-kitchen",
         "room_label": "Savor Restaurant Level 1",
         "cap": 20,
@@ -831,15 +832,6 @@
         "theme": "Focaccia Bread",
         "room": "l1-kitchen",
         "price": 95
-      },
-      {
-        "date": "2026-12-20",
-        "time": "15:00",
-        "end": "17:30",
-        "format": "candle-making",
-        "theme": "Candle Making",
-        "room": "l1-front",
-        "confirm": true
       },
       {
         "date": "2026-12-22",
@@ -860,7 +852,9 @@
         "room": "l1-kitchen",
         "room_label": "Savor Restaurant, Level 1, Sri Hartamas",
         "price": 110,
-        "cap": 20
+        "cap": 20,
+        "pair_price": 210,
+        "pair_word": "2 pax"
       },
       {
         "date": "2026-12-23",
@@ -881,7 +875,9 @@
         "room": "l1-kitchen",
         "room_label": "Savor Restaurant, Level 1, Sri Hartamas",
         "price": 120,
-        "cap": 20
+        "cap": 20,
+        "pair_price": 225,
+        "pair_word": "2 pax"
       },
       {
         "date": "2026-12-24",
