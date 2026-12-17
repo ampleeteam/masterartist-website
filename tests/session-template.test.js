@@ -67,7 +67,7 @@ test('every built session page has a clean meta description of 155 characters or
 
 // (b) the empty-calendar sentence ----------------------------------------------------------------
 
-const NONE = 'Nothing is open on the calendar right now';
+const NONE = 'New dates are coming soon';
 
 test('the empty-calendar sentence is not in the page text while dates are listed', () => {
   for (const rel of ['index.html', 'workshops/index.html', 'workshops/candle-making/index.html',
