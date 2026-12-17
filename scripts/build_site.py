@@ -747,10 +747,18 @@ def AnytimeLine():
             f'or <a href="/classes/">weekly classes</a>.</p>')
 
 
-def NoDatesBlock():
+NO_DATES_ASK = 'Message us on WhatsApp and we will send you the next date first.'
+
+
+def NoDatesBlock(coming_soon=True):
     """The visible empty state for a page whose date list has nothing left (home, /workshops/, /this-sunday/):
-    next dates coming soon, WhatsApp, and what can be booked any time. Never an empty list."""
-    return ('<div class="empty no-dates"><p>' + e(NO_DATES_TEXT) + '</p>'
+    next dates coming soon, WhatsApp, and what can be booked any time. Never an empty list.
+    coming_soon=False on /this-sunday/, whose hero already says new dates are coming soon (said once)."""
+    if not NO_DATES_TEXT.endswith(NO_DATES_ASK):
+        raise SystemExit('NO_DATES_TEXT no longer ends with NO_DATES_ASK: rewrite NoDatesBlock()')
+    if not coming_soon and 'coming soon' not in SUNDAY_NONE_TEXT:
+        raise SystemExit('SUNDAY_NONE_TEXT no longer says new dates are coming soon: show NO_DATES_TEXT on /this-sunday/ again')
+    return ('<div class="empty no-dates"><p>' + e(NO_DATES_TEXT if coming_soon else NO_DATES_ASK) + '</p>'
             + WhatsAppButton(NO_DATES_WA_MSG, 'studio', f'WhatsApp {SITE["phone"]}')
             + AnytimeLine() + '</div>')
 
@@ -2706,7 +2714,7 @@ def build_this_sunday():
                      else SUNDAY_NONE_TEXT, '',
                      crumbs(('/', 'Home'), ('/workshops/', 'Workshops'), (None, 'This Sunday')), studio_hero_note(),
                      img=PHOTOS.get(sessions[0]['format']) if sessions else None)
-    body += f'''<section class="sec v-studio"><div class="wrap"><p>Looking for a paint night? See our <a href="/workshops/painting/">painting workshops</a>.</p>{SessionGrid(sessions, 'This Sunday is full. See the next dates on the workshops page.') if sunday else NoDatesBlock()}
+    body += f'''<section class="sec v-studio"><div class="wrap"><p>Looking for a paint night? See our <a href="/workshops/painting/">painting workshops</a>.</p>{SessionGrid(sessions, 'This Sunday is full. See the next dates on the workshops page.') if sunday else NoDatesBlock(coming_soon=False)}
   <p style="margin-top:24px"><a class="btn ghost" href="/workshops/">All workshops</a></p></div></section>'''
     page('/this-sunday/', f'This Sunday at Master Artist · workshops with seats left',
          'Painting, baking and family workshops this Sunday in Desa Sri Hartamas, KL, with seats left.',

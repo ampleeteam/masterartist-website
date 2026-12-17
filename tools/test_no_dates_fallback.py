@@ -44,7 +44,13 @@ def main():
             html = path.read_text()
             if 'location.replace(' in html[:2000]:
                 continue   # a redirect stub, not a page
-            if COMING_SOON not in html:
+            if rel == 'this-sunday/index.html':
+                # The hero already says new dates are coming soon; the block below asks for WhatsApp only.
+                if html.count('New dates are coming soon') != 1:
+                    errors.append(f'{rel}: says "New dates are coming soon" {html.count("New dates are coming soon")} times, wanted once')
+                if COMING_SOON.split('. ', 1)[1] not in html:
+                    errors.append(f'{rel}: no WhatsApp ask for the next date')
+            elif COMING_SOON not in html:
                 errors.append(f'{rel}: no "coming soon" sentence')
             if WA not in html:
                 errors.append(f'{rel}: no WhatsApp link')
