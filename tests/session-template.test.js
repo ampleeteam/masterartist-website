@@ -115,16 +115,14 @@ test('each session page shows a length that matches its own start and end time',
   }
 });
 
-test('20 Dec candle making runs 3pm to 5:30pm, 2.5 hours, on the page, in its Event and in the hub', () => {
+test('20 Dec candle making left the schedule sheet: its date page redirects to the candle hub, which lists no 20 Dec date', () => {
   const page = text('workshops/candle-making/2026-12-20/index.html');
-  assert.match(page, /<dt>Time<\/dt><dd>3pm–5:30pm<\/dd>/);
-  assert.match(page, /<dt>Length<\/dt><dd>2\.5 hours<\/dd>/);
-  const event = jsonLd(page).find((x) => x['@type'] === 'Event');
-  assert.equal(event.startDate, '2026-12-20T15:00:00+08:00');
-  assert.equal(event.endDate, '2026-12-20T17:30:00+08:00');
+  assert.match(page, /http-equiv="refresh" content="0; url=\/workshops\/candle-making\/"/);
+  assert.equal(jsonLd(page).find((x) => x['@type'] === 'Event'), undefined);
   const hub = text('workshops/candle-making/index.html');
-  // 20 Dec is the only candle date since 23 Dec left the schedule (3 Dec), so the hub shows its one length.
-  assert.ok(hub.includes('<span>2.5 hours</span>'), 'hub names the length its dates run');
+  assert.doesNotMatch(hub, /20 Dec|2026-12-20/);
+  // With no dates the hub shows the format length.
+  assert.ok(hub.includes('<span>2 hours</span>'), 'hub names the format length');
 });
 
 test('listed_length: one shared length is used as is, mixed lengths read as a range, no dates keep the format length', () => {
