@@ -4955,6 +4955,34 @@ def redirect_stub(new, title='Moved · Master Artist'):
 '''
 
 
+# Short masterartist.co URLs that send visitors to another site. Each entry is
+# (exact target URL, unique title, fallback link text). build_redirects() writes them
+# on every build, so the stub on disk always matches this table.
+# /community/ is the button link in the Meta WhatsApp templates: it must stay HTTP 200
+# and keep redirecting. Do not remove it or add it to the sitemap.
+EXTERNAL_REDIRECTS = {
+    'community/index.html': ('https://chat.whatsapp.com/CNH1KEx0PYJAnkZBb0hUHF?mode=gi_t',
+                             'Join the Master Artist WhatsApp Community · Master Artist',
+                             'Join the Master Artist WhatsApp Community'),
+}
+
+
+def external_redirect_stub(url, title, label):
+    """Same shape as redirect_stub(), for an off-site target.
+
+    The target URL is used exactly as given. The visitor's query string and hash are
+    not added, because the invite URL already has its own query.
+    """
+    href = e(url)
+    return f'''<!DOCTYPE html>
+<html lang="en-MY"><head><meta charset="utf-8"><title>{e(title)}</title>
+<link rel="canonical" href="{href}"><meta name="robots" content="noindex">
+<script>location.replace({json.dumps(url)});</script>
+<meta http-equiv="refresh" content="0; url={href}">
+</head><body><p><a href="{href}">{e(label)}</a></p></body></html>
+'''
+
+
 # Dated session pages that have left the schedule. GitHub Pages has no 301 for a
 # path we do not want to keep as a real page, so each one is the same kind of stub
 # as REDIRECTS. The target is the live format page, which lists the next date.
@@ -5074,6 +5102,10 @@ def build_redirects():
     for old, dest in REDIRECTS.items():
         new, title = dest
         (ROOT / old).write_text(redirect_stub(new, title))
+    for old, (url, title, label) in EXTERNAL_REDIRECTS.items():
+        dest = ROOT / old
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_text(external_redirect_stub(url, title, label))
     for old, new in PAST_SESSION_REDIRECTS.items():
         dest = ROOT / old
         dest.parent.mkdir(parents=True, exist_ok=True)
