@@ -1,11 +1,7 @@
 # Sessions preview
 
-Generated 2026-12-17 — public sessions to 2027-01-28.
+Generated 2026-12-18 — public sessions to 2027-01-29.
 
-
-## Thursday 17 December 2026
-- **10:00–11:30** Bake Lab · Vanilla Cupcake Decorating Workshop · Savor Restaurant Level 1 · RM120 · 2 pax RM230 · Dine add-on (after) · 20 of 20 seats left
-- **15:00–17:00** Bake Lab · Focaccia Bread · L1 kitchen (Savor) · RM95 · Dine add-on (after) · 24 of 24 seats left
 
 ## Tuesday 22 December 2026
 - **11:00–13:00** Textured & Impasto Canvas · Textured Beach Art · L2 front room · RM99 · Dine add-on (after) · 18 of 18 seats left
