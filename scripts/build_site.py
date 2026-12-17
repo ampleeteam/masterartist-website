@@ -756,7 +756,7 @@ def BookingEmbed(s):
    if PAY else
    f'<button class="btn wa block" type="submit">{WA_ICON}<span>Book on WhatsApp</span></button>'
    f'<p class="note">We confirm your seat and send payment details on WhatsApp. Prepaid; see the policies below.</p>'}
-  <div class="done" role="status"><b>Thanks, we have your request.</b> Send the WhatsApp message to confirm your seat. Everyone who comes gets a {rm(WS['policies']['trial_voucher']['value'])} voucher for a trial class at Master Artist Academy.</div>
+  <div class="done" role="status"><b>Thanks, we have your request.</b> Send the WhatsApp message to confirm your seat. Everyone who comes gets a {rm(WS['policies']['trial_voucher']['value'])} credit for a trial class.</div>
 </form>'''
 
 
@@ -1016,7 +1016,7 @@ def footer(voice, wa=None):
   <div class="cols">
     <div><h2 class="foot-h">Visit</h2><p>{e(a['street'])}, {e(a['postcode'])} {e(a['city'])}<br>{e(a['note'][:1].upper() + a['note'][1:])}</p></div>
     <div><h2 class="foot-h">Hours</h2>{HoursBlock()}</div>
-    <div><h2 class="foot-h">Explore</h2><ul><li><a href="/workshops/">Workshops</a></li><li><a href="/classes/">Classes</a></li><li><a href="/birthdays/">Birthday parties</a></li><li><a href="/groups/">Team days</a></li><li><a href="/gift-vouchers/">Gift vouchers</a></li><li><a href="/teachers/">Teachers</a></li><li><a href="/reviews/">Reviews</a></li><li><a href="/showcase/">Showcase</a></li><li><a href="/blog/">Blog</a></li></ul></div>
+    <div><h2 class="foot-h">Explore</h2><ul><li><a href="/workshops/">Workshops</a></li><li><a href="/classes/">Classes</a></li><li><a href="/birthdays/">Birthday parties</a></li><li><a href="/groups/">Team days</a></li><li><a href="/teachers/">Teachers</a></li><li><a href="/reviews/">Reviews</a></li><li><a href="/showcase/">Showcase</a></li><li><a href="/blog/">Blog</a></li></ul></div>
     <div><h2 class="foot-h">Contact</h2><ul><li>{wa_attrs(wa, voice, SITE['phone'], cls='')}</li><li><a href="{SITE['instagram']}">Instagram</a></li><li><a href="mailto:{SITE['email']}">{SITE['email']}</a></li></ul></div>
   </div>
   <div class="legal"><span>© {dt.date.today().year} MASTER ARTIST SDN. BHD.</span><a href="/privacy/">PDPA notice</a><a href="/terms/">Booking terms</a></div>
@@ -3093,8 +3093,6 @@ def build_christmas_evergreen():
     if len(desc) > 155:
         raise SystemExit(f'Christmas evergreen description is {len(desc)} characters: {desc}')
     url = SITE['url'] + CHRISTMAS_PATH
-    gv = WS.get('gift_vouchers', {})
-    vouchers = ' or '.join(rm(a) for a in gv.get('amounts', []))
     dinner = next(p for p in WS['groups']['packages'] if p['name'] == 'Team dinner + evening workshop')
     team_pp, team_min, team_total, team_extra = team_day_pricing()
     a = SITE['address']
@@ -3119,8 +3117,6 @@ def build_christmas_evergreen():
 <section class="sec v-studio" id="kids-christmas"><div class="wrap" style="max-width:820px"><div class="sec-head"><h2>{e(CHRISTMAS_KIDS_H2)}</h2></div>
   <div class="prose"><p class="lead">{christmas_kids_answer([])}</p></div>
 </div></section>
-<section class="sec alt v-studio"><div class="wrap"><div class="cta-card"><div><h2>Give a <em>gift voucher</em></h2><p>A {vouchers} voucher, or a seat at a workshop they choose. We confirm on WhatsApp and send you the voucher to pass on.</p></div>
-  <div class="hero-cta"><a class="btn" href="/gift-vouchers/">Gift vouchers</a></div></div></div></section>
 <section class="sec v-studio"><div class="wrap"><div class="cta-card"><div><h2>Plan a <em>team day</em></h2>
   <p>Art, baking or mixed team days are {rm(team_pp)} a person, minimum {team_min} people ({rm(team_total)}). Each extra person is {rm(team_extra)}. A team dinner and evening workshop is from {rm(dinner['per_person'])} a person including drinks, minimum {dinner['min_pax']} people (from {rm(dinner['per_person'] * dinner['min_pax'])}). Premium menus cost more. The price depends on the workshop chosen.</p></div>
   <div class="hero-cta"><a class="btn" href="/groups/">Team days</a></div></div></div></section>
@@ -3144,8 +3140,6 @@ def build_christmas_hub():
     if len(desc) > 155:
         raise SystemExit(f'Christmas hub description is {len(desc)} characters: {desc}')
     url = SITE['url'] + CHRISTMAS_PATH
-    gv = WS.get('gift_vouchers', {})
-    vouchers = ' or '.join(rm(a) for a in gv.get('amounts', []))
     dinner = next(p for p in WS['groups']['packages'] if p['name'] == 'Team dinner + evening workshop')
     team_pp, team_min, team_total, team_extra = team_day_pricing()
     base = christmas_faqs(rows)
@@ -3189,8 +3183,6 @@ def build_christmas_hub():
 <section class="sec v-studio" id="kids-christmas"><div class="wrap" style="max-width:820px"><div class="sec-head"><h2>{e(CHRISTMAS_KIDS_H2)}</h2></div>
   <div class="prose"><p class="lead">{kids_answer}</p></div>
 </div></section>
-<section class="sec alt v-studio"><div class="wrap"><div class="cta-card"><div><h2>Give a <em>gift voucher</em></h2><p>A {vouchers} voucher, or a seat at a workshop they choose. We confirm on WhatsApp and send you the voucher to pass on.</p></div>
-  <div class="hero-cta"><a class="btn" href="/gift-vouchers/">Gift vouchers</a></div></div></div></section>
 <section class="sec v-studio"><div class="wrap"><div class="cta-card"><div><h2>Year-end <em>team days</em></h2>
   <p>Art, baking or mixed team days are {rm(team_pp)} a person, minimum {team_min} people ({rm(team_total)}). Each extra person is {rm(team_extra)}. A team dinner and evening workshop is from {rm(dinner['per_person'])} a person including drinks, minimum {dinner['min_pax']} people (from {rm(dinner['per_person'] * dinner['min_pax'])}). Premium menus cost more. The price depends on the workshop chosen.</p></div>
   <div class="hero-cta"><a class="btn" href="/groups/">Team days</a></div></div></div></section>
@@ -3282,14 +3274,14 @@ def build_date_night():
   <div class="sec-head"><span class="eyebrow">For two</span><h2>Pick your <em>date night</em></h2><p>Book two seats together and you both get {pct}% off, shown as the price for two. Painting runs 7 to 9pm on weeknights, and Sunday sessions start from 12pm. We are closed on Saturdays.</p></div>
   {strip(('golden-shores-workshop-1.jpg', 'Adults painting at a workshop'), ('golden-shores-workshop-5.jpg', 'A guest with her finished canvas'), ('focaccia-workshop-2.jpg', 'A full baking workshop in the L1 kitchen'))}
   {table}
-  <p style="margin-top:24px"><a class="btn" href="/workshops/">See the next dates</a> <a class="btn ghost" href="/gift-vouchers/">Give it as a gift voucher</a></p>
+  <p style="margin-top:24px"><a class="btn" href="/workshops/">See the next dates</a></p>
 </div></section>
 <section class="sec alt v-studio" id="valentines"><div class="wrap" style="max-width:820px"><div class="prose">
   <h2 style="margin-top:0">Valentine's <em>2027</em></h2>
   <p>Valentine's Day falls on a Sunday in 2027. Our February dates are coming soon. Message us on WhatsApp and we will send them as soon as they open.</p>
 </div></div></section>
 <section class="sec v-studio" id="faq"><div class="wrap" style="max-width:820px"><div class="sec-head"><h2>Questions</h2></div>{FaqList(faqs)}
-  <p>More ideas: <a href="/workshops/painting/">painting workshops</a>, <a href="/workshops/bake-lab/">baking workshops in KL</a> and <a href="/gift-vouchers/">gift vouchers</a>.</p></div></section>'''
+  <p>More ideas: <a href="/workshops/painting/">painting workshops</a> and <a href="/workshops/bake-lab/">baking workshops in KL</a>.</p></div></section>'''
     schema = '\n'.join([ld(breadcrumb_ld([('Home', SITE['url'] + '/'), ('Workshops', SITE['url'] + '/workshops/'), ('Date night in KL', SITE['url'] + DATE_NIGHT_PATH)])),
                         ld(faq_ld([(answer_q, answer_a)] + faqs))])
     page(DATE_NIGHT_PATH, title, desc, body, voice='studio', active='/workshops/', extra_head=schema + '\n',
@@ -3313,8 +3305,6 @@ def build_cny_hub():
     rows = cny_sessions()
     url = SITE['url'] + CNY_PATH
     team_pp, team_min, team_total, team_extra = team_day_pricing()
-    gv = WS.get('gift_vouchers', {})
-    vouchers = ' or '.join(rm(a) for a in gv.get('amounts', []))
     inc = POL['included']
     faqs = [
         ('When are the Chinese New Year workshops in KL?',
@@ -3326,10 +3316,6 @@ def build_cny_hub():
          f"Book a team day at our studio in Desa Sri Hartamas. Art, baking or mixed team days are {rm(team_pp)} a person, from {team_min} people "
          f"({rm(team_total)} minimum). Each extra person is {rm(team_extra)}. {inc.capitalize()} are included, and everyone takes their piece home. "
          "Plan it with us on WhatsApp."),
-        ('Can I give a workshop as a Chinese New Year gift?',
-         f"Yes. Give a {vouchers} gift voucher, or a seat at a workshop they choose, for one or for two. "
-         "The recipient picks a date on the workshops page and books on WhatsApp, quoting the voucher. "
-         "We confirm on WhatsApp and send you the voucher to pass on."),
     ]
     for _, text in faqs:
         n_words = len(re.findall(r"[A-Za-z0-9’']+", text))
@@ -3367,9 +3353,7 @@ def build_cny_hub():
 <section class="sec alt v-studio"><div class="wrap"><div class="cta-card"><div><h2>New year <em>team days</em></h2>
   <p>Art, baking or mixed team days are {rm(team_pp)} a person, minimum {team_min} people ({rm(team_total)}). Each extra person is {rm(team_extra)}.</p></div>
   <div class="hero-cta"><a class="btn" href="/groups/">Team days</a></div></div></div></section>
-<section class="sec v-studio"><div class="wrap"><div class="cta-card"><div><h2>Give a <em>gift voucher</em></h2><p>A {vouchers} voucher, or a seat at a workshop they choose. We confirm on WhatsApp and send you the voucher to pass on.</p></div>
-  <div class="hero-cta"><a class="btn" href="/gift-vouchers/">Gift vouchers</a></div></div></div></section>
-<section class="sec alt v-studio" id="faq"><div class="wrap" style="max-width:820px"><div class="sec-head"><h2>Questions</h2></div>{FaqList(faqs)}</div></section>'''
+<section class="sec v-studio" id="faq"><div class="wrap" style="max-width:820px"><div class="sec-head"><h2>Questions</h2></div>{FaqList(faqs)}</div></section>'''
     parts = [ld(breadcrumb_ld([('Home', SITE['url'] + '/'), ('Workshops', SITE['url'] + '/workshops/'), ('Chinese New Year workshops in KL', url)]))]
     if rows:
         parts.append(ld({'@context': 'https://schema.org', '@type': 'CollectionPage', 'name': 'Chinese New Year workshops in KL, 2027', 'url': url, 'description': desc,
@@ -3451,7 +3435,7 @@ def build_painting():
 </div></section>
 <section class="sec alt v-studio" id="faq"><div class="wrap" style="max-width:820px">
   <div class="sec-head"><h2>Questions</h2></div>{FaqList(PAINTING_FAQS)}
-  <p>Booking for a group? See <a href="/groups/">team days</a>. Want to give a seat? See <a href="/gift-vouchers/">gift vouchers</a>. Weekend plans? See <a href="/this-sunday/">This Sunday</a>.</p>
+  <p>Booking for a group? See <a href="/groups/">team days</a>. Weekend plans? See <a href="/this-sunday/">This Sunday</a>.</p>
 </div></section>'''
     schema = '\n'.join([ld(breadcrumb_ld([
         ('Home', 'https://masterartist.co/'),
@@ -3947,7 +3931,7 @@ def build_booking_thanks():
       <p>Your seat is not booked. <a href="/workshops/">Choose a date</a> to try again, or WhatsApp us.</p></div>
   </div>
   <div class="cta-card v-academy" style="margin-top:24px"><div><span class="label">{e(SITE['labels']['academy'])}</span>
-    <h2>A {rm(v)} trial class, <em>on us</em></h2><p>Everyone who comes to a workshop gets a {rm(v)} voucher for a trial class: weekly classes taught by working artists, where you'll actually get better.</p></div>
+    <h2>A {rm(v)} trial class, <em>on us</em></h2><p>Everyone who comes to a workshop gets a {rm(v)} credit for a trial class: weekly classes taught by working artists, where you'll actually get better.</p></div>
     <div class="hero-cta"><a class="btn" href="/trial/">See the classes</a></div></div>
 </div></section>'''
     page('/booking/thanks/', 'Booking confirmed · Master Artist', 'Your Master Artist workshop booking.', body, voice='both',
@@ -4044,7 +4028,7 @@ def build_classes():
     build_holiday_camps()
 
 
-# --- Groups, Prices, Gift vouchers --------------------------------------------
+# --- Groups, Prices --------------------------------------------------------
 def WaForm(msg, fields, button, voice='studio', fmt='', done='we will reply with a quote', change_policy=False):
     """A short form that opens WhatsApp with the answers filled into `msg` ({field} placeholders)."""
     return (f'<form class="booking form wa-form v-{voice}" data-msg="{e(msg)}" data-voice="{voice}" data-format="{e(fmt)}">{fields}'
@@ -4259,8 +4243,6 @@ def build_groups():
         return (f'<li><b>{e(pk["name"])}</b>: {rm(pk["per_person"])} a person, minimum {pk["min_pax"]} people '
                 f'({rm(pk["per_person"] * pk["min_pax"])}).</li>')
     xmas_rows = ''.join(package_row(pk) for pk in g['packages'])
-    if not WS['gift_vouchers'].get('any_workshop'):
-        raise SystemExit('gift vouchers no longer cover any workshop; fix the groups Christmas copy')
     # Answer block under the hero (8 Dec 2026): team building in KL plus year-end and Christmas parties.
     # Price and minimum come from the data checked above; no dates or menus.
     answer_block = (f'Looking for team building activities in KL? Bring your team to our studio in Desa Sri Hartamas, KL. '
@@ -4308,7 +4290,7 @@ def build_groups():
   <div class="prose"><ul>{xmas_rows}</ul>
     <p>Team days run from {min_pax} people, at {rm(pp)} a person ({rm(min_total)} minimum). Each extra person is {rm(extra)}. {e(POL['included'].capitalize())} are included.</p>
     <p>We do not list December team-day dates online. <a href="#quote">Message us to check dates</a> with your numbers and a preferred day. Saturday is closed, and Friday team days finish by {friday}.</p>
-    <p>Prefer a gift for the team? <a href="/gift-vouchers/">Gift vouchers</a> work for any workshop. Public Christmas workshops are on the <a href="/workshops/">workshops page</a>.</p></div>
+    <p>Public Christmas workshops are on the <a href="/workshops/">workshops page</a>.</p></div>
 </div></section>
 <section class="sec tight v-studio"><div class="wrap"><div class="cta-card"><div><h2>Planning a <em>birthday?</em></h2><p>Art, clay and baking parties for kids, and canvas birthdays for teens and adults.</p></div>
   <div class="hero-cta"><a class="btn" href="/birthdays/">Birthday parties</a></div></div></div></section>
@@ -4422,60 +4404,6 @@ def build_prices():
     page('/prices/', title, desc, body, voice='both', active='/prices/', extra_head=schema + '\n', data_attrs=' data-page="prices"')
 
 
-def build_gift_vouchers():
-    gv = WS.get('gift_vouchers', {})
-    opts = ''.join(f'<option value="RM{a} gift voucher">{rm(a)} voucher</option>' for a in gv.get('amounts', []))
-    if gv.get('any_workshop'):
-        for f in WORKSHOP_FORMATS:
-            if f.get('price') and not f.get('price_unit') and f.get('type') != 'class':
-                seat = f['price']
-                facts = None
-                if f['id'] == 'bake-lab':
-                    # Bake Lab follows its listed dates (RM120), not the format's old RM95.
-                    facts = dated_price_facts('bake-lab')
-                    if facts and len(set(facts['prices'])) == 1:
-                        seat = facts['prices'][0]
-                opts += f'<option value="{e(f["name"])} voucher ({rm(seat)})">{e(f["name"])} · {rm(seat)}</option>'
-                pair = f.get('pair_price')
-                if f['id'] == 'bake-lab' and facts and facts['pairs']:
-                    # Bake Lab for two follows the listed dates' pair price (RM225 on 10 Dec 2026), not the old RM171.
-                    pair = facts['pairs'][0]
-                if pair:
-                    opts += f'<option value="{e(f["name"])} pair voucher ({rm(pair)})">{e(f["name"])} for two · {rm(pair)}</option>'
-            elif f.get('bundle'):
-                opts += f'<option value="{e(f["bundle"]["name"])} voucher ({rm(f["bundle"]["price"])})">{e(f["bundle"]["name"])} · {rm(f["bundle"]["price"])}</option>'
-    fields = f'''<h2 class="h3">Buy a voucher</h2>
-  <div><label for="vv">Voucher</label><select id="vv" name="voucher">{opts}</select></div>
-  <div class="row"><div><label for="vf">Your name</label><input id="vf" name="name" required maxlength="120"></div>
-    <div><label for="vt">Who is it for?</label><input id="vt" name="to" required maxlength="120"></div></div>
-  <div><label for="vm">Message on the voucher <span class="muted">(optional)</span></label><textarea id="vm" name="notes" rows="2" maxlength="300"></textarea></div>'''
-    form = WaForm("Hi, I'd like to buy a {voucher} for {to}.{notes} From: {name}. Source: {source}.", fields, 'Buy on WhatsApp', fmt='gift-voucher', done='we will send payment details and your voucher')
-    amounts = ' or '.join(rm(a) for a in gv.get('amounts', []))
-    body = hero_split('Master Artist Studio Sessions', 'Give a workshop, <em>not a thing</em>',
-                      f'A {amounts} voucher, or a seat at a workshop they will love: painting, candle making, crochet or baking.',
-                      '', '<a class="btn" href="#buy">Buy a voucher</a><a class="btn ghost" href="/workshops/">See the workshops</a>',
-                      '<img src="/golden-shores-workshop-5.jpg" alt="A teacher holding up a finished seascape canvas" width="1200" height="1000" fetchpriority="high">',
-                      crumbs(('/', 'Home'), ('/workshops/', 'Workshops'), (None, 'Gift vouchers')))
-    body += f'''<section class="sec v-studio" id="buy"><div class="wrap listing book">
-  <div class="aside">{form}</div>
-  <div class="prose"><h2 style="margin-top:0">How it <em>works</em></h2>
-    <p class="lead">Choose a voucher and tell us who it is for. We confirm on WhatsApp, send payment details, and send you the voucher to pass on.</p>
-    <p>They pick a date on the workshops page and book on WhatsApp, quoting the voucher.</p>
-    <h2>Good to <em>know</em></h2>{Accordion([
-        ('Can they choose the workshop?', 'Yes. An amount voucher works for any workshop.'),
-        ('Can I give it for a team or group?', 'Yes. <a href="/groups/">See group packages</a> or ask us on WhatsApp.'),
-    ])}</div>
-</div></section>'''
-    page('/gift-vouchers/', clip_title([
-             'Workshop gift vouchers in KL · painting and baking · Master Artist',
-             'Workshop gift vouchers in KL · painting and baking',
-             'Workshop gift vouchers in KL · Master Artist',
-         ]),
-         f'Gift vouchers for painting, candle making, crochet and baking workshops in Desa Sri Hartamas, KL: {amounts} or a seat at a chosen workshop.',
-         body, voice='studio', active='/workshops/', data_attrs=' data-page="gift-vouchers"', wa={'msg': "Hi, I'd like to buy a gift voucher. Source: {source}.", 'fmt': 'gift-voucher'})
-
-
-# --- Birthdays ------------------------------------------------------------------
 def birthday_price(pk):
     """(headline price html, short text for tables)."""
     if pk.get('price_format'):
@@ -4556,10 +4484,10 @@ def build_birthdays():
     answer_html = f'''<section class="sec tight v-studio" id="answer"><div class="wrap" style="max-width:820px"><div class="prose">
   <h2 style="margin-top:0">Kids birthday party in <em>KL</em></h2>
   <p class="lead">{e(answer_block)}</p>
-  <p>Looking for something else? See <a href="/groups/">team days and groups</a>, <a href="/workshops/">public workshops</a> or <a href="/gift-vouchers/">gift vouchers</a>.</p>
+  <p>Looking for something else? See <a href="/groups/">team days and groups</a> or <a href="/workshops/">public workshops</a>.</p>
 </div></div></section>'''
     faq_html = f'''<section class="sec v-studio" id="faq"><div class="wrap" style="max-width:820px"><div class="sec-head"><h2>Birthday party <em>questions</em></h2></div>{FaqList(bday_faqs)}
-  <p>Ready to plan? <a href="#quote">Fill in the form</a> or <a href="https://wa.me/{SITE['whatsapp']}">message us on WhatsApp</a>. Want a different kind of day out? Try <a href="/groups/">team days</a>, <a href="/workshops/">workshops</a> or a <a href="/gift-vouchers/">gift voucher</a>.</p></div></section>'''
+  <p>Ready to plan? <a href="#quote">Fill in the form</a> or <a href="https://wa.me/{SITE['whatsapp']}">message us on WhatsApp</a>. Want a different kind of day out? Try <a href="/groups/">team days</a> or <a href="/workshops/">workshops</a>.</p></div></section>'''
     schema = ld(birthdays_offer_ld()) + '\n' + ld(faq_ld(bday_faqs)) + '\n' + ld(breadcrumb_ld([
         ('Home', 'https://masterartist.co/'),
         ('Groups', 'https://masterartist.co/groups/'),
@@ -4723,10 +4651,9 @@ def build_terms():
             f"A trial class is {rm(TRIAL['price'])}. If you continue, the {rm(TRIAL['price'])} is {e(TRIAL['note'])}. There is no obligation to continue.",
             "Monthly fees cover four weekly classes. All materials are included. Classes run subject to minimum numbers.",
             f"Siblings get {int(CL['discounts']['sibling'] * 100)}% off. If you need to reschedule a class, message us on WhatsApp as early as you can and we will help you find another time."]),
-        ('Groups, birthdays and gift vouchers', [
+        ('Groups and birthdays', [
             "Team days and private groups are quoted and confirmed on WhatsApp and paid in advance.",
-            (f"Birthday parties need a {rm(b['deposit'])} deposit to hold the date, which comes off the total." if b else ''),
-            "Gift vouchers are paid in advance and are redeemed by booking on WhatsApp and quoting the voucher."]),
+            (f"Birthday parties need a {rm(b['deposit'])} deposit to hold the date, which comes off the total." if b else '')]),
         ('Consent, safety and photos', [
             "When you book, you confirm that you (or, for a child, a parent or guardian) agree to take part. Baking sessions take place in a shared commercial kitchen where common allergens such as gluten and nuts may be present; please tell us about allergies when you book.",
             "We may photograph sessions for our website and social media, only with the photo choice you make when booking. We never name children. You can withdraw consent at any time; see our <a href=\"/privacy/\">PDPA notice</a>.",
@@ -4735,7 +4662,7 @@ def build_terms():
     ]
     sections = [(h, [p_ for p_ in ps if p_]) for h, ps in sections]
     legal_page('/terms/', 'Booking terms', 'Booking <em>terms</em>', SITE['terms_updated'], sections,
-               'Booking terms for Master Artist workshops, weekly classes, groups, birthdays and gift vouchers.')
+               'Booking terms for Master Artist workshops, weekly classes, groups and birthdays.')
 
 
 def build_privacy():
@@ -4983,6 +4910,8 @@ REDIRECTS = {
     'privacy.html': ('/privacy/', 'Moved: Privacy notice · Master Artist'),
     'visit.html': ('/about/#visit', 'Moved: Visit details on the About page · Master Artist'),
     'workshops.html': ('/workshops/', 'Moved: Workshops · Master Artist'),
+    # Gift vouchers withdrawn 17 Dec 2026 (David). Meta-refresh stub, not a server 301.
+    'gift-vouchers/index.html': ('/workshops/', 'Moved: Workshops · Master Artist'),
 }
 
 
@@ -5188,7 +5117,6 @@ if __name__ == '__main__':
     build_classes()
     build_groups()
     build_prices()
-    build_gift_vouchers()
     build_christmas_hub()
     build_date_night()
     build_cny_hub()
@@ -5199,4 +5127,4 @@ if __name__ == '__main__':
     build_404()
     urls, posts = build_sitemap()
     print(f'sitemap: {urls} pages + {posts} blog posts; {len(REDIRECTS)} redirects')
-    print(f'built /, /styleguide/, /workshops/ ({len(WORKSHOP_FORMATS)} formats, {n} dated pages), /this-sunday/, /classes/ ({len(PROGS)} programmes), /trial/, /holiday-camps/, /groups/, /prices/, /gift-vouchers/, /birthdays/, /about/, /teachers/, /reviews/, /showcase/, /terms/, /privacy/')
+    print(f'built /, /styleguide/, /workshops/ ({len(WORKSHOP_FORMATS)} formats, {n} dated pages), /this-sunday/, /classes/ ({len(PROGS)} programmes), /trial/, /holiday-camps/, /groups/, /prices/, /birthdays/, /about/, /teachers/, /reviews/, /showcase/, /terms/, /privacy/')

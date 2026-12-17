@@ -122,9 +122,6 @@ if sp:
     rows.append((['Studio Pass', f"{sp['sessions']} workshop seats; sold until {until:%d %b}; keeps launch prices to "
                   f"{dt.date.fromisoformat(sp['locks_launch_price_until']):%d %b %Y}", rm(sp['launch']),
                   rm(pass_after) or 'to set'], 'row'))
-gv = ws_seed.get('gift_vouchers', {})
-rows.append((['Gift vouchers', 'Amount vouchers, or one workshop seat at that workshop\'s price (validity: to confirm)',
-              ' / '.join(rm(a) for a in gv.get('amounts', [])), 'unchanged'], 'row'))
 rows.append((['RM50 trial voucher', 'Given to every workshop attendee; credited against a first month of classes',
               rm(pol['trial_voucher']['value']), 'unchanged'], 'row'))
 rows.append(([], 'blank'))

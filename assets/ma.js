@@ -531,7 +531,7 @@ import { NEXT_DATE_MSG, PASSED_HTML, dayPassed, sessionDateFromPath, slotPassed 
     })();
   }
 
-  /* ---------- short WhatsApp forms (groups quote, gift vouchers): answers fill data-msg ---------- */
+  /* ---------- short WhatsApp forms (groups quote): answers fill data-msg ---------- */
   document.querySelectorAll('form.wa-form').forEach(function (form) {
     var pick = new URLSearchParams(location.search).get('package'), sel = form.querySelector('[name=package]');
     function choose(name) { if (sel && [].some.call(sel.options, function (o) { return o.text === name; })) sel.value = name; }
