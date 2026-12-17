@@ -143,12 +143,45 @@ def classes_meta():
         raise SystemExit('kids and adult art classes no longer share one monthly price: rewrite classes_meta()')
     if not all(offers_trial(p) for p in art):
         raise SystemExit('the trial no longer covers every art class: rewrite classes_meta()')
-    credited = ' credited to your first month' if TRIAL.get('credited') else ''
-    desc = (f"Weekly art classes for kids and adults in Desa Sri Hartamas, KL: {rm(month.pop())} a month, "
-            f"with an {rm(TRIAL['price'])} trial{credited}. Voice & music lessons too.")
+    if any(sl['day'] in ('Sat', 'Sun') for p in art for sl in p.get('slots', [])):
+        raise SystemExit('an art class now runs at the weekend: rewrite classes_meta() and classes_weekend_answer()')
+    if not any(c['id'] == 'camp-kids-art' for c in CL['holiday_camps']):
+        raise SystemExit('the kids art holiday camp is gone: rewrite classes_meta() and classes_weekend_answer()')
+    desc = (f"Art classes in KL for kids and adults in Desa Sri Hartamas: weekday classes at {rm(month.pop())} a month, "
+            f"school holiday art camps, and an {rm(TRIAL['price'])} trial to start.")
     if len(desc) > 155:
         raise SystemExit(f'/classes/ description is {len(desc)} characters: {desc}')
     return desc
+
+
+CLASSES_WEEKEND_Q = 'Are there weekend or school holiday art classes?'
+
+
+def classes_weekend_answer():
+    """40-60 word answer on /classes/ for weekend and school holiday searches. Returns (plain text, html).
+    Facts from classes-seed.json: kids art slots are weekday afternoons from 3pm, and the kids art camp."""
+    kids = [p for p in PROGS if p['id'] in ('kids-art-younger', 'kids-art-older')]
+    art = kids + [p for p in PROGS if p['id'] == 'adult-art']
+    days = {sl['day'] for p in kids for sl in p['slots']}
+    starts = {sl['time'].split('-')[0] for p in kids for sl in p['slots']}
+    if len(kids) != 2 or days != {'Mon', 'Tue', 'Wed', 'Thu', 'Fri'} or starts != {'15:00'}:
+        raise SystemExit('kids art class days or start time changed in classes-seed.json: rewrite classes_weekend_answer()')
+    if any(sl['day'] in ('Sat', 'Sun') for p in art for sl in p.get('slots', [])):
+        raise SystemExit('an art class now runs at the weekend: rewrite classes_weekend_answer()')
+    camp = next((c for c in CL['holiday_camps'] if c['id'] == 'camp-kids-art'), None)
+    if not camp or (camp['ages'], camp['time']) != ('6–12', '10:00-13:00') or '3 days' not in camp['name']:
+        raise SystemExit('kids art camp ages or times changed in classes-seed.json: rewrite classes_weekend_answer()')
+    a, b = ('Weekly kids art classes run on weekday afternoons, Monday to Friday from 3pm. '
+            'Weekly art classes do not run on weekends. In the school holidays, we run ',
+            f" for ages 6 to 12, at {rm(camp['price'])}. Dates are set for each break, so message us on WhatsApp. "
+            'For weekly classes, start with a ')
+    camps, trial = '3-day morning art camps', f"{rm(TRIAL['price'])} trial"
+    text = a + camps + b + trial + '.'
+    n = len(re.findall(r"[A-Za-z0-9’']+", text))
+    if not 40 <= n <= 60:
+        raise SystemExit(f'/classes/ weekend answer is {n} words, wanted 40 to 60')
+    html = e(a) + f'<a href="/holiday-camps/">{e(camps)}</a>' + e(b) + f'<a href="/trial/">{e(trial)}</a>.'
+    return text, html
 
 
 def wa_enquire(p):
@@ -734,7 +767,33 @@ def CalDate(iso):
             f'<b>{d.day}</b><span class="mon">{d.strftime("%b")}</span></time>')
 
 
-NO_DATES_TEXT = 'Nothing is open on the calendar right now. Message us and we will send the next date.'
+NO_DATES_TEXT = 'New dates are coming soon. Message us on WhatsApp and we will send you the next date first.'
+NO_DATES_WA_MSG = "Hi, what's the next workshop date? Source: {source}."
+
+
+def AnytimeLine():
+    """What can be booked without a dated workshop: team days, birthdays and weekly classes.
+    Shown wherever a date list is empty, so a visitor with no date to pick still has somewhere to go."""
+    pp, min_pax = team_day_pricing()[:2]
+    return (f'<p class="small anytime">You can also book these any time: a <a href="/groups/">corporate team day</a> '
+            f'({rm(pp)} a person, minimum {min_pax}), a <a href="/birthdays/">birthday party</a> '
+            f'or <a href="/classes/">weekly classes</a>.</p>')
+
+
+NO_DATES_ASK = 'Message us on WhatsApp and we will send you the next date first.'
+
+
+def NoDatesBlock(coming_soon=True):
+    """The visible empty state for a page whose date list has nothing left (home, /workshops/, /this-sunday/):
+    next dates coming soon, WhatsApp, and what can be booked any time. Never an empty list.
+    coming_soon=False on /this-sunday/, whose hero already says new dates are coming soon (said once)."""
+    if not NO_DATES_TEXT.endswith(NO_DATES_ASK):
+        raise SystemExit('NO_DATES_TEXT no longer ends with NO_DATES_ASK: rewrite NoDatesBlock()')
+    if not coming_soon and 'coming soon' not in SUNDAY_NONE_TEXT:
+        raise SystemExit('SUNDAY_NONE_TEXT no longer says new dates are coming soon: show NO_DATES_TEXT on /this-sunday/ again')
+    return ('<div class="empty no-dates"><p>' + e(NO_DATES_TEXT if coming_soon else NO_DATES_ASK) + '</p>'
+            + WhatsAppButton(NO_DATES_WA_MSG, 'studio', f'WhatsApp {SITE["phone"]}')
+            + AnytimeLine() + '</div>')
 
 
 def NoneText(dates_listed):
@@ -761,8 +820,8 @@ def WeekStrip(sessions):
     # The empty-state sentence is not in the static page while dates are listed: ma.js writes it into the empty <p>
     # only when every date has passed. A page with no dates at all keeps the sentence in its HTML.
     empty = ('<div class="next-none light" hidden>' + NoneText(bool(out))
-             + WhatsAppButton("Hi, what's the next workshop date? Source: {source}.", 'studio', 'WhatsApp us')
-             + '</div>')
+             + WhatsAppButton(NO_DATES_WA_MSG, 'studio', 'WhatsApp us')
+             + ('' if out else AnytimeLine()) + '</div>')
     return '<div class="schedule" data-schedule>' + ''.join(out) + empty + '</div>'
 
 
@@ -1183,7 +1242,6 @@ PAINTING_IDS = ('textured-canvas', 'acrylic-canvas', 'watercolour-botanicals', '
 POL = WS['policies']
 TRIAL = CL['trial']
 PROGS = [p for p in CL['programmes'] if p.get('status') != 'paused']
-EMPTY_WEEK = '<div class="empty">New workshop dates will be up shortly.</div>'
 DAY_FULL = {'Mon': 'Monday', 'Tue': 'Tuesday', 'Wed': 'Wednesday', 'Thu': 'Thursday', 'Fri': 'Friday', 'Sat': 'Saturday', 'Sun': 'Sunday'}
 
 
@@ -1577,7 +1635,8 @@ def workshops_hub_lede():
     kind = 'a sip and paint evening' if evening else 'a sip and paint session'
     # The paint-night angle sits here, under the H1 (14 Dec SEO brief).
     return (f'A paint night in the room with the view: {kind}, or another painting workshop. Two hours, a drink included, and you take the piece home. '
-            'Candle making, chunky crochet and baking are on this page too, with a new theme every week.')
+            'Candle making, chunky crochet and baking are on this page too, with a new theme every week. '
+            'New to painting? Our <a href="/blog/art-workshop-kl/">art workshops in KL guide</a> covers the themes, times and how to book.')
 
 
 def SessionGrid(sessions, empty='New dates are on the way. WhatsApp us and we will tell you first.'):
@@ -1685,6 +1744,12 @@ def home_bake_line():
             '<a href="/workshops/bake-lab/">baking workshops in KL</a>' + (f", {price}" if price else '') + '.</p>')
 
 
+def home_art_guide_line():
+    """Home link to the art workshop blog post, anchor "art workshops in KL guide" (17 Dec SEO brief: help it get indexed)."""
+    return ('<p style="margin-top:12px">New to painting? Our '
+            '<a href="/blog/art-workshop-kl/">art workshops in KL guide</a> covers the themes, times and how to book.</p>')
+
+
 def build_home():
     min_ws = min(f['price'] for f in WORKSHOP_FORMATS if f.get('price') and not f.get('price_unit') and f.get('type') != 'class')
     min_cl = min(p['price_month'] for p in PROGS if p.get('price_month'))
@@ -1720,13 +1785,14 @@ def build_home():
     <a class="door v-studio" href="/groups/"><img src="/golden-shores-workshop-1.jpg" alt="A group workshop at Master Artist" loading="lazy" width="800" height="600"><span class="label">Groups</span><h3>Birthdays, team days and groups</h3>
       <p>Art, clay and baking birthday parties, and team days with rooms running side by side. Team days from {rm(team_pp)} a person.</p><span class="more">Groups and birthdays</span></a>
   </div></div></section>'''
-    strip = WeekStrip(PUB) if PUB else EMPTY_WEEK
+    strip = WeekStrip(PUB) if PUB else NoDatesBlock()
     this_week = f'''<section class="sec alt v-studio"><div class="wrap">
   <div class="sec-row"><div class="sec-head"><span class="eyebrow">Studio Sessions</span><h2>Coming <em>up</em></h2><p>Pick a session and book a seat. Prices include {e(POL['included'])}, and you take your work home.</p></div>
     <div class="hero-cta">{f'<a class="btn" href="/this-sunday/">This Sunday</a>' if sunday else ''}<a class="btn ghost" href="/workshops/">All workshops</a></div></div>
   {strip}
   {christmas_link_line('See all Christmas workshops', ' style="margin-top:20px"')}
   {home_bake_line()}
+  {home_art_guide_line()}
 </div></section>'''
     made = '''<section class="sec"><div class="wrap">
   <div class="sec-head"><span class="eyebrow">Made here</span><h2>Work that goes <em>home with you</em></h2></div>
@@ -1794,21 +1860,24 @@ HUB_ANSWER_LINKS = (
 HUB_ANSWER = ('Master Artist runs workshops in Kuala Lumpur at our studio in Desa Sri Hartamas: sip and paint, Bake Lab baking, '
               'candle making, chunky crochet, wood slices, kids workshops and kids slime. Beginners are welcome. '
               'A drink and all materials are included, and you take your piece home. Choose a date below, then book on WhatsApp.')
+HUB_ANSWER_PICK = 'Choose a date below, then book on WhatsApp.'
+HUB_ANSWER_NO_DATES = 'Message us on WhatsApp for the next date.'   # same length; used while no date is listed
 
 
 def hub_answer_html():
     """40-60 word answer to 'What workshops are on in Kuala Lumpur?' with a link to each workshop type page.
     No prices. Fails the build when the length, a link target or the banned wording is wrong."""
-    words = len(re.findall(r"[A-Za-z0-9\u2019']+", HUB_ANSWER))
+    text = HUB_ANSWER if PUB else HUB_ANSWER.replace(HUB_ANSWER_PICK, HUB_ANSWER_NO_DATES)
+    words = len(re.findall(r"[A-Za-z0-9\u2019']+", text))
     if not 40 <= words <= 60:
         raise SystemExit(f'workshops hub answer block is {words} words, wanted 40 to 60')
-    if re.search(r'RM\s?\d', HUB_ANSWER):
+    if re.search(r'RM\s?\d', text):
         raise SystemExit('workshops hub answer block must not name a price')
-    low = HUB_ANSWER.lower()
+    low = text.lower()
     for needle in ('plant-based', 'vegan', 'cheaper than', 'hrdc', 'academy', 'book online'):
         if needle in low:
             raise SystemExit(f'workshops hub answer block contains {needle}')
-    out = e(HUB_ANSWER)
+    out = e(text)
     for phrase, href in HUB_ANSWER_LINKS:
         slug = href.strip('/').split('/')[-1]
         if slug != 'painting' and slug not in {f['id'] for f in WORKSHOP_FORMATS}:
@@ -2016,7 +2085,7 @@ def build_workshops_index():
 </div></div></section>
 <section class="sec v-studio"><div class="wrap">
   <div class="sec-head"><span class="eyebrow">Every date</span><h2>Coming <em>up</em></h2>{christmas_link_line('Christmas workshops in KL')}</div>
-  {WeekStrip(PUB) if PUB else EMPTY_WEEK}
+  {WeekStrip(PUB) if PUB else NoDatesBlock()}
 </div></section>
 <section class="sec alt v-studio" id="formats"><div class="wrap">
   <div class="sec-head"><span class="eyebrow">Choose a workshop</span><h2>An art workshop, candle, crochet or <em>baking</em></h2><p>Pick one to see its next dates, then book a seat. Every painting date is also on <a href="/workshops/painting/">painting workshops</a>. Candle dates are on <a href="/workshops/candle-making/">candle making workshops in KL</a>, and every bake is on <a href="/workshops/bake-lab/">baking workshops in KL</a>. One-off sessions for children are on <a href="/workshops/kids/">kids workshops</a>.</p></div>
@@ -2078,7 +2147,7 @@ def UpcomingBlock(sessions, ask, limit=3, show_format=False):
   <ul class="next-list"{list_hidden}>{''.join(items)}</ul>
   <div class="next-change"{list_hidden}>{ChangeNote()}</div>
   <div class="next-none"{none_hidden}>{NoneText(bool(rows))}
-  {WhatsAppButton(ask["msg"], "studio", "WhatsApp us", cls="btn wa", fmt=ask["id"])}</div>
+  {WhatsAppButton(ask["msg"], "studio", "WhatsApp us", cls="btn wa", fmt=ask["id"])}{'' if rows else AnytimeLine()}</div>
 </div>'''
 
 
@@ -2678,19 +2747,20 @@ def build_this_sunday():
     sessions = [s for s in PUB if s['date'] == sunday and s['seats_left'] != 0] if sunday else []
     title_day = long_date(sunday).split(' ', 1)[1] if sunday else ''
     # No Sunday date on the calendar at all (from Mon 21 Dec 2026 until January is set): no dangling
-    # "This Sunday," heading and no false "This Sunday is full".
+    # "This Sunday," heading and no false "This Sunday is full". Below it, the
+    # no-dates block: coming soon, WhatsApp, and what can be booked any time.
     body = hero_band('Master Artist Studio Sessions',
                      f'This Sunday, <em>{e(title_day)}</em>' if sunday else 'This Sunday',
                      'Every session this Sunday that still has seats. Pick one and book.' if sunday
                      else SUNDAY_NONE_TEXT, '',
                      crumbs(('/', 'Home'), ('/workshops/', 'Workshops'), (None, 'This Sunday')), studio_hero_note(),
                      img=PHOTOS.get(sessions[0]['format']) if sessions else None)
-    body += f'''<section class="sec v-studio"><div class="wrap"><p>Looking for a paint night? See our <a href="/workshops/painting/">painting workshops</a>.</p>{SessionGrid(sessions, 'This Sunday is full. See the next dates on the workshops page.') if sunday else ''}
+    body += f'''<section class="sec v-studio"><div class="wrap"><p>Looking for a paint night? See our <a href="/workshops/painting/">painting workshops</a>.</p>{SessionGrid(sessions, 'This Sunday is full. See the next dates on the workshops page.') if sunday else NoDatesBlock(coming_soon=False)}
   <p style="margin-top:24px"><a class="btn ghost" href="/workshops/">All workshops</a></p></div></section>'''
     page('/this-sunday/', f'This Sunday at Master Artist · workshops with seats left',
          'Painting, baking and family workshops this Sunday in Desa Sri Hartamas, KL, with seats left.',
          body, voice='studio', active='/workshops/', data_attrs=' data-page="this-sunday"', wa={'msg': (f"Hi, I'd like to book a session this Sunday, {title_day}. Source: {{source}}." if sunday
-                 else "Hi, what's the next workshop date? Source: {source}."), 'fmt': 'this-sunday'})
+                 else NO_DATES_WA_MSG), 'fmt': 'this-sunday'})
 
 
 CHRISTMAS_TITLE_BASE = 'Christmas Workshops KL, December 2026'
@@ -3376,7 +3446,7 @@ def build_painting():
 <section class="sec v-studio" id="art-jamming"><div class="wrap" style="max-width:820px"><h2>{e(PAINTING_JAM_HEADING)}</h2><p class="lead">{e(PAINTING_JAM)}</p></div></section>
 <section class="sec v-studio"><div class="wrap">
   <div class="sec-head"><span class="eyebrow">Formats</span><h2>Choose a <em>painting</em></h2>
-  <p>Each format has its own page. The dates above are the next ones across all four.</p></div>
+  <p>Each format has its own page.{' The dates above are the next ones across all four.' if sessions else ''}</p></div>
   <div class="grid-cards">{''.join(FormatCard(f) for f in formats)}</div>
 </div></section>
 <section class="sec alt v-studio" id="faq"><div class="wrap" style="max-width:820px">
@@ -3461,6 +3531,61 @@ def class_faqs():
     return items + [CHANGE_FAQ]
 
 
+KIDS_SLOTS = [{'day': d, 'time': '15:00-18:00'} for d in ('Mon', 'Tue', 'Wed', 'Thu')] + [{'day': 'Fri', 'time': '15:00-17:00'}]
+
+
+def kids_class_facts(p):
+    """Facts for the kids class answer and FAQ, checked against classes-seed.json on every build."""
+    if p.get('slots') != KIDS_SLOTS:
+        raise SystemExit(f"{p['id']} weekday slots changed in classes-seed.json: rewrite kids_class_answer() and kids_class_faqs()")
+    if (p['price_month'], p['per_session'], p['duration_min'], p['cap'], p['term_price'], p['term_classes']) != (320, 80, 120, 8, 840, 12):
+        raise SystemExit(f"{p['id']} price, length, cap or term changed in classes-seed.json: rewrite the kids class copy")
+    if TRIAL['price'] != 50 or not TRIAL.get('credited') or TRIAL['note'] != 'credited in full against the first month':
+        raise SystemExit('trial price or credit changed in classes-seed.json: rewrite the kids class copy')
+    if CL['discounts']['sibling'] != 0.1:
+        raise SystemExit('sibling discount changed in classes-seed.json: rewrite the kids class copy')
+    young = p['id'] == 'kids-art-younger'
+    return {'ages': '5 to 9' if young else '10 to 15', 'other': '10 to 15' if young else '5 to 9',
+            'other_href': '/classes/kids-art-older/' if young else '/classes/kids-art-younger/'}
+
+
+def kids_class_answer(p):
+    """Visible 40-60 word answer under the hero on the two kids class pages. Returns (question, plain text, html)."""
+    f = kids_class_facts(p)
+    q = 'Where can my child take weekly art classes in KL?'
+    lead = (f"At Master Artist in Desa Sri Hartamas, KL. Weekly art classes for ages {f['ages']} run on weekday afternoons, "
+            f"in small groups of up to 8 with the same teacher every week. Your child comes to one 2-hour class a week. "
+            f"It is RM320 a month, and you can start with a RM50 trial. See all our ")
+    text = lead + 'classes.'
+    n = len(re.findall(r"[A-Za-z0-9’']+", text))
+    if not 40 <= n <= 60:
+        raise SystemExit(f"{p['id']} answer block is {n} words, wanted 40 to 60")
+    return q, text, e(lead) + '<a href="/classes/">classes</a>.'
+
+
+def kids_class_faqs(p):
+    """Visible questions on the two kids class pages, also used word for word in the FAQPage schema."""
+    f = kids_class_facts(p)
+    young = p['id'] == 'kids-art-younger'
+    when = ('Classes run Monday to Thursday, 3pm to 6pm, and Friday, 3pm to 5pm. Your child comes to one 2-hour class a week inside these hours. '
+            + ('We agree the exact time with you at the trial, so it fits around school. ' if young else 'Tell us which afternoons suit your child, and we will match them to a class. ')
+            + 'Message us on WhatsApp to check which days have space.')
+    ages = (f"This class is for children aged {f['ages']}. Children aged {f['other']} have their own weekly class. "
+            f"Groups are small, up to 8 children, so the teacher sees every child's work each week. "
+            f"Not sure which class fits? Message us on WhatsApp with your child's age and we will tell you.")
+    cost = ('Classes are RM320 a month for one 2-hour class a week, which works out to RM80 a class. A 12-class term is RM840. '
+            'All materials are included, so your child does not need to bring anything. Siblings get 10% off, and the RM50 trial is credited to your first month.')
+    trial = ('Book one class for RM50 on the trial page, or message us on WhatsApp. Your child joins a real class with the teacher who will teach them every week. '
+             'If you continue, the RM50 is credited in full against your first month. The trial is for weekly art classes only.')
+    items = [('When are the weekday classes?', when), ('What ages is this class for?', ages),
+             ('How much are the classes?', cost), ('How does the RM50 trial work?', trial)]
+    for q, a in items:
+        n = len(re.findall(r"[A-Za-z0-9’']+", a))
+        if not 40 <= n <= 60:
+            raise SystemExit(f"{p['id']} FAQ answer for '{q}' is {n} words, wanted 40 to 60")
+    return items
+
+
 ADULT_ART_DESC = 'Weekly adult art classes in KL, beginners welcome. Mondays at our Desa Sri Hartamas studio, RM320/month. Start with a RM50 trial, credited in full.'
 
 
@@ -3513,7 +3638,9 @@ def build_classes_index():
                      f"Weekly art, photo, video and baking in Desa Sri Hartamas, in small groups with the same teacher every week. These are ongoing classes, not a one-off workshop. From {rm(min_cl)} a month. Music and voice lessons are one to one, at {music} per hour. Looking for kids singing lessons? See <a href=\"/classes/voice/\">one-to-one voice lessons</a> with Sabrina.",
                      f'<a class="btn" href="/trial/">Book a {rm(TRIAL["price"])} trial</a><a class="btn ghost" href="/holiday-camps/">Holiday camps</a>',
                      crumbs(('/', 'Home'), (None, 'Classes')), img=('art-photo-1.jpg', 'Young students holding up their paintings'))
-    body += f'''<section class="sec v-academy"><div class="wrap">
+    _, weekend_html = classes_weekend_answer()
+    body += f'''<section class="sec tight v-academy" id="weekend-holiday"><div class="wrap" style="max-width:820px"><h2>{e(CLASSES_WEEKEND_Q)}</h2><div class="prose"><p class="lead">{weekend_html}</p></div></div></section>
+<section class="sec v-academy"><div class="wrap">
   <div class="sec-head"><span class="eyebrow">Programmes</span><h2>Choose a <em>class</em></h2><p>Art classes are monthly, with a showcase every term. Music lessons are one to one. Siblings get {int(CL['discounts']['sibling'] * 100)}% off.</p>
   <p>Drawing and painting are part of <a href="/classes/kids-art-younger/">ages 5 to 9</a>, <a href="/classes/kids-art-older/">ages 10 to 15</a> and <a href="/classes/adult-art/">adult art</a>. A paint night is on the <a href="/workshops/">workshops page</a>. One-off kids workshops, including kids baking, are on <a href="/workshops/kids/">kids workshops</a>.</p></div>
   <div class="grid-cards">{''.join(ProgrammeCard(p) for p in PROGS)}</div>
@@ -3658,6 +3785,12 @@ def build_programme(p):
         body += f'''<section class="sec tight v-academy" id="answer"><div class="wrap" style="max-width:820px">
   <div class="prose"><p class="lead">{e(adult_art_answer_copy())}</p></div>
 </div></section>'''
+    kids = p['id'] in ('kids-art-younger', 'kids-art-older')
+    if kids:
+        kq, _, khtml = kids_class_answer(p)
+        body += f'''<section class="sec tight v-academy" id="answer"><div class="wrap" style="max-width:820px">
+  <div class="prose"><h2>{e(kq)}</h2><p class="lead">{khtml}</p></div>
+</div></section>'''
     levels = Accordion([(l['name'], e(l['text'])) for l in c.get('levels', [])]) if c.get('levels') else ''
     dur = p.get('duration_min')
     span = (f"{dur // 60}-hour" if dur and dur % 60 == 0 else f"{dur}-minute") if dur else ''
@@ -3688,6 +3821,8 @@ def build_programme(p):
         ]
         term_heading = 'What a term <em>looks like</em>'
     adult = p['id'] == 'adult-art'
+    if kids:
+        faqs = kids_class_faqs(p)
     if adult:
         faqs = adult_art_faqs()
         # The copy is written out, so check every price in it against classes-seed.json on each build.
@@ -3711,7 +3846,7 @@ def build_programme(p):
 </div></section>
 {PhotoRow(p['id'], 'In the <em>studio</em>', 'academy')}
 <section class="sec tight v-academy"><div class="wrap">{bottom}</div></section>
-{f'<section class="sec v-academy" id="faq"><div class="wrap" style="max-width:820px"><div class="sec-head"><h2>Questions <em>adults ask</em></h2></div>{FaqList(faqs)}</div></section>' if adult else f'<section class="sec v-academy"><div class="wrap" style="max-width:820px"><div class="sec-head"><h2>Questions <em>parents ask</em></h2></div>{Accordion(faqs)}{faq_links}</div></section>'}
+{f'<section class="sec v-academy" id="faq"><div class="wrap" style="max-width:820px"><div class="sec-head"><h2>Questions <em>adults ask</em></h2></div>{FaqList(faqs)}</div></section>' if adult else f'<section class="sec v-academy" id="faq"><div class="wrap" style="max-width:820px"><div class="sec-head"><h2>Questions <em>parents ask</em></h2></div>{FaqList(faqs)}</div></section>' if kids else f'<section class="sec v-academy"><div class="wrap" style="max-width:820px"><div class="sec-head"><h2>Questions <em>parents ask</em></h2></div>{Accordion(faqs)}{faq_links}</div></section>'}
 <section class="sec alt v-academy"><div class="wrap"><div class="sec-head"><span class="eyebrow">Google reviews</span><h2>What families <em>say</em></h2></div>{GoogleReviews(3)}</div></section>'''
     if hourly:
         title = f"{p['name']} in Sri Hartamas, KL · {hour_band(p)} per hour · Master Artist Academy"
@@ -3783,7 +3918,7 @@ def build_programme(p):
             label,
         ])
     page(f"/classes/{p['id']}/", title, desc,
-         body, voice='academy', active='/classes/', extra_head=ld(course_ld) + (('\n' + ld(faq_ld(VOICE_FAQS)) + '\n' + ld(breadcrumb_ld([('Home', f"{SITE['url']}/"), ('Classes', f"{SITE['url']}/classes/"), ('Music & voice lessons', page_url)]))) if hourly else '') + ('\n' + ld(faq_ld(faqs)) if adult else ''), data_attrs=f' data-page="programme" data-programme="{p["id"]}"', wa=page_wa)
+         body, voice='academy', active='/classes/', extra_head=ld(course_ld) + (('\n' + ld(faq_ld(VOICE_FAQS)) + '\n' + ld(breadcrumb_ld([('Home', f"{SITE['url']}/"), ('Classes', f"{SITE['url']}/classes/"), ('Music & voice lessons', page_url)]))) if hourly else '') + ('\n' + ld(faq_ld(faqs)) if adult or kids else ''), data_attrs=f' data-page="programme" data-programme="{p["id"]}"', wa=page_wa)
 
 
 def build_sessions_feed():
