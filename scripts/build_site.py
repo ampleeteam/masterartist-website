@@ -4194,8 +4194,27 @@ def build_groups():
                'Message us on WhatsApp at +60 10-277 9426 to plan it.')
     if POL['included'] != 'a drink and all materials' or '102779426' not in re.sub(r'\D', '', SITE['phone']):
         raise SystemExit('groups direct answer facts drifted')
+    # New year, corporate and Kuala Lumpur questions (18 Dec 2026 SEO/GEO brief): "corporate workshop KL",
+    # "team building Kuala Lumpur" and a light new-year / Chinese New Year angle. Same price, minimum, rooms
+    # and WhatsApp facts as above. No January or February team-day dates are published, so no dates here.
+    rooms_n = len(g['rooms_in_parallel'])
+    new_year_faqs = [
+        ('Can we book a corporate workshop in KL?',
+         f'Yes. A corporate workshop in KL is a private team day at our studio in Desa Sri Hartamas: art, baking or a mix, '
+         f'with a teacher for each stream. It is {rm(pp)} a person, from {min_pax} people ({rm(min_total)} minimum). '
+         f'{POL["included"].capitalize()} are included. Message us on WhatsApp at +60 10-277 9426.'),
+        ('Is team building in Kuala Lumpur possible for a small team?',
+         f'Yes. Team building in Kuala Lumpur at our studio starts from {min_pax} people, at {rm(pp)} a person '
+         f'({rm(min_total)} minimum), and each extra person is {rm(extra)}. A small team can pick one stream, art or baking. '
+         f'Bigger teams can run a mixed day, with up to {rooms_n} rooms side by side. Message us on WhatsApp to plan it.'),
+        ('Can we plan a new-year or Chinese New Year team day?',
+         'Yes. Message us to check dates. We do not list January or February team-day dates online, so send your numbers '
+         'and a preferred date on WhatsApp, or use the quote form on this page. Art, baking or a mixed day all work for a '
+         'new-year kickoff or a Chinese New Year team day. Saturday is closed.'),
+    ]
     group_faqs = [
         (where_q, where_a),
+        *new_year_faqs,
         ('What team building activities do you run in KL?',
          'Team days in KL are art, baking, or a mix of the two. Art is a painting workshop. Baking is Bake Lab. Public workshops also include candle making and chunky crochet, booked as a single seat, not as a team-day stream. A drink and all materials are included, and you take the piece home the same day.'),
         ('How much does a team day cost?',
@@ -4243,12 +4262,13 @@ def build_groups():
         return (f'<li><b>{e(pk["name"])}</b>: {rm(pk["per_person"])} a person, minimum {pk["min_pax"]} people '
                 f'({rm(pk["per_person"] * pk["min_pax"])}).</li>')
     xmas_rows = ''.join(package_row(pk) for pk in g['packages'])
-    # Answer block under the hero (8 Dec 2026): team building in KL plus year-end and Christmas parties.
+    # Answer block under the hero (8 Dec 2026): team building in KL. From 18 Dec 2026 the last line points to
+    # a new-year kickoff or a Chinese New Year team day, now that Christmas parties are over.
     # Price and minimum come from the data checked above; no dates or menus.
     answer_block = (f'Looking for team building activities in KL? Bring your team to our studio in Desa Sri Hartamas, KL. '
                     f'Corporate and private team days are {rm(pp)} a person, from {min_pax} people ({rm(min_total)} minimum), '
                     'with art, baking or a mix, in rooms side by side. '
-                    'It works as a year-end or Christmas party. '
+                    'It suits a January kickoff or Chinese New Year. '
                     'Message us on WhatsApp to plan it.')
     if 'Desa Sri Hartamas' not in SITE['address']['street'] or (pp, min_pax) != (120, 6):
         raise SystemExit('groups answer block facts drifted')
@@ -4283,6 +4303,12 @@ def build_groups():
     <p>Team building in Malaysia, for a team that wants to stay in the city, is a day at this studio. Searching for team building near me? We are upstairs above Savor, at {e(SITE['address']['street'])}, {e(SITE['address']['postcode'])} {e(SITE['address']['city'])}. Hartamas is a short drive from Mont Kiara.</p>
     <p>Up to {len(g['rooms_in_parallel'])} rooms can run side by side: the {e(rooms)}. Friday team days finish by {friday}. Saturday is closed. Sunday workshops do not start before 12pm.</p>
     <p>Planning a corporate team day? Read our guide to <a href="/blog/team-building-activities-kl/">team building activities in KL</a>.</p></div>
+</div></section>
+<section class="sec v-studio" id="new-year"><div class="wrap">
+  <div class="sec-head"><span class="eyebrow">New year &amp; Chinese New Year</span><h2>Corporate workshops in KL for the <em>new year</em></h2>
+    <p>Starting the year with a team kickoff, or planning a Chinese New Year team day? Bring your team to the studio in Desa Sri Hartamas for art, baking or a mix. Everyone makes something and takes it home.</p></div>
+  <div class="prose"><p>Team days are {rm(pp)} a person, from {min_pax} people ({rm(min_total)} minimum). {e(POL['included'].capitalize())} are included. We do not list January or February team-day dates online, so <a href="#quote">message us to check dates</a>. Saturday is closed, and Friday team days finish by {friday}.</p>
+    <p>For ideas, read our guide to <a href="/blog/team-building-activities-kl/">team building activities in KL</a>. Planning a party rather than a workshop? See our year-end <a href="/blog/christmas-year-end-team-party-ideas-kl/">team party ideas in KL</a>; the same art and baking team days run in the new year.</p></div>
 </div></section>
 <section class="sec v-studio" id="christmas"><div class="wrap">
   <div class="sec-head"><span class="eyebrow">Christmas &amp; year-end</span><h2>Christmas &amp; year-end team parties in <em>KL</em></h2>
