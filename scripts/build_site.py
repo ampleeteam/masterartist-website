@@ -143,12 +143,45 @@ def classes_meta():
         raise SystemExit('kids and adult art classes no longer share one monthly price: rewrite classes_meta()')
     if not all(offers_trial(p) for p in art):
         raise SystemExit('the trial no longer covers every art class: rewrite classes_meta()')
-    credited = ' credited to your first month' if TRIAL.get('credited') else ''
-    desc = (f"Weekly art classes for kids and adults in Desa Sri Hartamas, KL: {rm(month.pop())} a month, "
-            f"with an {rm(TRIAL['price'])} trial{credited}. Voice & music lessons too.")
+    if any(sl['day'] in ('Sat', 'Sun') for p in art for sl in p.get('slots', [])):
+        raise SystemExit('an art class now runs at the weekend: rewrite classes_meta() and classes_weekend_answer()')
+    if not any(c['id'] == 'camp-kids-art' for c in CL['holiday_camps']):
+        raise SystemExit('the kids art holiday camp is gone: rewrite classes_meta() and classes_weekend_answer()')
+    desc = (f"Art classes in KL for kids and adults in Desa Sri Hartamas: weekday classes at {rm(month.pop())} a month, "
+            f"school holiday art camps, and an {rm(TRIAL['price'])} trial to start.")
     if len(desc) > 155:
         raise SystemExit(f'/classes/ description is {len(desc)} characters: {desc}')
     return desc
+
+
+CLASSES_WEEKEND_Q = 'Are there weekend or school holiday art classes?'
+
+
+def classes_weekend_answer():
+    """40-60 word answer on /classes/ for weekend and school holiday searches. Returns (plain text, html).
+    Facts from classes-seed.json: kids art slots are weekday afternoons from 3pm, and the kids art camp."""
+    kids = [p for p in PROGS if p['id'] in ('kids-art-younger', 'kids-art-older')]
+    art = kids + [p for p in PROGS if p['id'] == 'adult-art']
+    days = {sl['day'] for p in kids for sl in p['slots']}
+    starts = {sl['time'].split('-')[0] for p in kids for sl in p['slots']}
+    if len(kids) != 2 or days != {'Mon', 'Tue', 'Wed', 'Thu', 'Fri'} or starts != {'15:00'}:
+        raise SystemExit('kids art class days or start time changed in classes-seed.json: rewrite classes_weekend_answer()')
+    if any(sl['day'] in ('Sat', 'Sun') for p in art for sl in p.get('slots', [])):
+        raise SystemExit('an art class now runs at the weekend: rewrite classes_weekend_answer()')
+    camp = next((c for c in CL['holiday_camps'] if c['id'] == 'camp-kids-art'), None)
+    if not camp or (camp['ages'], camp['time']) != ('6–12', '10:00-13:00') or '3 days' not in camp['name']:
+        raise SystemExit('kids art camp ages or times changed in classes-seed.json: rewrite classes_weekend_answer()')
+    a, b = ('Weekly kids art classes run on weekday afternoons, Monday to Friday from 3pm. '
+            'Weekly art classes do not run on weekends. In the school holidays, we run ',
+            f" for ages 6 to 12, at {rm(camp['price'])}. Dates are set for each break, so message us on WhatsApp. "
+            'For weekly classes, start with a ')
+    camps, trial = '3-day morning art camps', f"{rm(TRIAL['price'])} trial"
+    text = a + camps + b + trial + '.'
+    n = len(re.findall(r"[A-Za-z0-9’']+", text))
+    if not 40 <= n <= 60:
+        raise SystemExit(f'/classes/ weekend answer is {n} words, wanted 40 to 60')
+    html = e(a) + f'<a href="/holiday-camps/">{e(camps)}</a>' + e(b) + f'<a href="/trial/">{e(trial)}</a>.'
+    return text, html
 
 
 def wa_enquire(p):
@@ -3513,7 +3546,9 @@ def build_classes_index():
                      f"Weekly art, photo, video and baking in Desa Sri Hartamas, in small groups with the same teacher every week. These are ongoing classes, not a one-off workshop. From {rm(min_cl)} a month. Music and voice lessons are one to one, at {music} per hour. Looking for kids singing lessons? See <a href=\"/classes/voice/\">one-to-one voice lessons</a> with Sabrina.",
                      f'<a class="btn" href="/trial/">Book a {rm(TRIAL["price"])} trial</a><a class="btn ghost" href="/holiday-camps/">Holiday camps</a>',
                      crumbs(('/', 'Home'), (None, 'Classes')), img=('art-photo-1.jpg', 'Young students holding up their paintings'))
-    body += f'''<section class="sec v-academy"><div class="wrap">
+    _, weekend_html = classes_weekend_answer()
+    body += f'''<section class="sec tight v-academy" id="weekend-holiday"><div class="wrap" style="max-width:820px"><h2>{e(CLASSES_WEEKEND_Q)}</h2><div class="prose"><p class="lead">{weekend_html}</p></div></div></section>
+<section class="sec v-academy"><div class="wrap">
   <div class="sec-head"><span class="eyebrow">Programmes</span><h2>Choose a <em>class</em></h2><p>Art classes are monthly, with a showcase every term. Music lessons are one to one. Siblings get {int(CL['discounts']['sibling'] * 100)}% off.</p>
   <p>Drawing and painting are part of <a href="/classes/kids-art-younger/">ages 5 to 9</a>, <a href="/classes/kids-art-older/">ages 10 to 15</a> and <a href="/classes/adult-art/">adult art</a>. A paint night is on the <a href="/workshops/">workshops page</a>. One-off kids workshops, including kids baking, are on <a href="/workshops/kids/">kids workshops</a>.</p></div>
   <div class="grid-cards">{''.join(ProgrammeCard(p) for p in PROGS)}</div>
