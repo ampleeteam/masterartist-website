@@ -2088,7 +2088,7 @@ def build_workshops_index():
   {WeekStrip(PUB) if PUB else NoDatesBlock()}
 </div></section>
 <section class="sec alt v-studio" id="formats"><div class="wrap">
-  <div class="sec-head"><span class="eyebrow">Choose a workshop</span><h2>An art workshop, candle, crochet or <em>baking</em></h2><p>Pick one to see its next dates, then book a seat. Every painting date is also on <a href="/workshops/painting/">painting workshops</a>. Candle dates are on <a href="/workshops/candle-making/">candle making workshops in KL</a>, and every bake is on <a href="/workshops/bake-lab/">baking workshops in KL</a>. One-off sessions for children are on <a href="/workshops/kids/">kids workshops</a>.</p></div>
+  <div class="sec-head"><span class="eyebrow">Choose a workshop</span><h2>An art workshop, candle, crochet or <em>baking</em></h2><p>Pick one to see its next dates, then book a seat. Every painting date is also on <a href="/workshops/painting/">painting workshops</a>. First time painting? Read <a href="/blog/sip-and-paint-kl/">what to expect at a sip and paint</a>. Candle dates are on <a href="/workshops/candle-making/">candle making workshops in KL</a>, and every bake is on <a href="/workshops/bake-lab/">baking workshops in KL</a>. One-off sessions for children are on <a href="/workshops/kids/">kids workshops</a>.</p></div>
   <div class="grid-cards">{''.join(FormatCard(f) for f in WORKSHOP_FORMATS)}</div>
 </div></section>
 <section class="sec v-studio"><div class="wrap"><div class="cta-card"><div><h2>Bringing a <em>team?</em></h2><p>Art, baking or mixed team days, with rooms running side by side. <a href="/groups/">team building activities in KL</a>.</p></div>
@@ -3430,7 +3430,7 @@ def build_painting():
 <section class="sec v-studio" id="art-jamming"><div class="wrap" style="max-width:820px"><h2>{e(PAINTING_JAM_HEADING)}</h2><p class="lead">{e(PAINTING_JAM)}</p></div></section>
 <section class="sec v-studio"><div class="wrap">
   <div class="sec-head"><span class="eyebrow">Formats</span><h2>Choose a <em>painting</em></h2>
-  <p>Each format has its own page.{' The dates above are the next ones across all four.' if sessions else ''}</p></div>
+  <p>Each format has its own page.{' The dates above are the next ones across all four.' if sessions else ''} First time? Our <a href="/blog/sip-and-paint-kl/">sip and paint guide</a> walks you through how a session runs and how to book.</p></div>
   <div class="grid-cards">{''.join(FormatCard(f) for f in formats)}</div>
 </div></section>
 <section class="sec alt v-studio" id="faq"><div class="wrap" style="max-width:820px">
