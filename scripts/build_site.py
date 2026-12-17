@@ -3494,6 +3494,61 @@ def class_faqs():
     return items + [CHANGE_FAQ]
 
 
+KIDS_SLOTS = [{'day': d, 'time': '15:00-18:00'} for d in ('Mon', 'Tue', 'Wed', 'Thu')] + [{'day': 'Fri', 'time': '15:00-17:00'}]
+
+
+def kids_class_facts(p):
+    """Facts for the kids class answer and FAQ, checked against classes-seed.json on every build."""
+    if p.get('slots') != KIDS_SLOTS:
+        raise SystemExit(f"{p['id']} weekday slots changed in classes-seed.json: rewrite kids_class_answer() and kids_class_faqs()")
+    if (p['price_month'], p['per_session'], p['duration_min'], p['cap'], p['term_price'], p['term_classes']) != (320, 80, 120, 8, 840, 12):
+        raise SystemExit(f"{p['id']} price, length, cap or term changed in classes-seed.json: rewrite the kids class copy")
+    if TRIAL['price'] != 50 or not TRIAL.get('credited') or TRIAL['note'] != 'credited in full against the first month':
+        raise SystemExit('trial price or credit changed in classes-seed.json: rewrite the kids class copy')
+    if CL['discounts']['sibling'] != 0.1:
+        raise SystemExit('sibling discount changed in classes-seed.json: rewrite the kids class copy')
+    young = p['id'] == 'kids-art-younger'
+    return {'ages': '5 to 9' if young else '10 to 15', 'other': '10 to 15' if young else '5 to 9',
+            'other_href': '/classes/kids-art-older/' if young else '/classes/kids-art-younger/'}
+
+
+def kids_class_answer(p):
+    """Visible 40-60 word answer under the hero on the two kids class pages. Returns (question, plain text, html)."""
+    f = kids_class_facts(p)
+    q = 'Where can my child take weekly art classes in KL?'
+    lead = (f"At Master Artist in Desa Sri Hartamas, KL. Weekly art classes for ages {f['ages']} run on weekday afternoons, "
+            f"in small groups of up to 8 with the same teacher every week. Your child comes to one 2-hour class a week. "
+            f"It is RM320 a month, and you can start with a RM50 trial. See all our ")
+    text = lead + 'classes.'
+    n = len(re.findall(r"[A-Za-z0-9’']+", text))
+    if not 40 <= n <= 60:
+        raise SystemExit(f"{p['id']} answer block is {n} words, wanted 40 to 60")
+    return q, text, e(lead) + '<a href="/classes/">classes</a>.'
+
+
+def kids_class_faqs(p):
+    """Visible questions on the two kids class pages, also used word for word in the FAQPage schema."""
+    f = kids_class_facts(p)
+    young = p['id'] == 'kids-art-younger'
+    when = ('Classes run Monday to Thursday, 3pm to 6pm, and Friday, 3pm to 5pm. Your child comes to one 2-hour class a week inside these hours. '
+            + ('We agree the exact time with you at the trial, so it fits around school. ' if young else 'Tell us which afternoons suit your child, and we will match them to a class. ')
+            + 'Message us on WhatsApp to check which days have space.')
+    ages = (f"This class is for children aged {f['ages']}. Children aged {f['other']} have their own weekly class. "
+            f"Groups are small, up to 8 children, so the teacher sees every child's work each week. "
+            f"Not sure which class fits? Message us on WhatsApp with your child's age and we will tell you.")
+    cost = ('Classes are RM320 a month for one 2-hour class a week, which works out to RM80 a class. A 12-class term is RM840. '
+            'All materials are included, so your child does not need to bring anything. Siblings get 10% off, and the RM50 trial is credited to your first month.')
+    trial = ('Book one class for RM50 on the trial page, or message us on WhatsApp. Your child joins a real class with the teacher who will teach them every week. '
+             'If you continue, the RM50 is credited in full against your first month. The trial is for weekly art classes only.')
+    items = [('When are the weekday classes?', when), ('What ages is this class for?', ages),
+             ('How much are the classes?', cost), ('How does the RM50 trial work?', trial)]
+    for q, a in items:
+        n = len(re.findall(r"[A-Za-z0-9’']+", a))
+        if not 40 <= n <= 60:
+            raise SystemExit(f"{p['id']} FAQ answer for '{q}' is {n} words, wanted 40 to 60")
+    return items
+
+
 ADULT_ART_DESC = 'Weekly adult art classes in KL, beginners welcome. Mondays at our Desa Sri Hartamas studio, RM320/month. Start with a RM50 trial, credited in full.'
 
 
@@ -3693,6 +3748,12 @@ def build_programme(p):
         body += f'''<section class="sec tight v-academy" id="answer"><div class="wrap" style="max-width:820px">
   <div class="prose"><p class="lead">{e(adult_art_answer_copy())}</p></div>
 </div></section>'''
+    kids = p['id'] in ('kids-art-younger', 'kids-art-older')
+    if kids:
+        kq, _, khtml = kids_class_answer(p)
+        body += f'''<section class="sec tight v-academy" id="answer"><div class="wrap" style="max-width:820px">
+  <div class="prose"><h2>{e(kq)}</h2><p class="lead">{khtml}</p></div>
+</div></section>'''
     levels = Accordion([(l['name'], e(l['text'])) for l in c.get('levels', [])]) if c.get('levels') else ''
     dur = p.get('duration_min')
     span = (f"{dur // 60}-hour" if dur and dur % 60 == 0 else f"{dur}-minute") if dur else ''
@@ -3723,6 +3784,8 @@ def build_programme(p):
         ]
         term_heading = 'What a term <em>looks like</em>'
     adult = p['id'] == 'adult-art'
+    if kids:
+        faqs = kids_class_faqs(p)
     if adult:
         faqs = adult_art_faqs()
         # The copy is written out, so check every price in it against classes-seed.json on each build.
@@ -3746,7 +3809,7 @@ def build_programme(p):
 </div></section>
 {PhotoRow(p['id'], 'In the <em>studio</em>', 'academy')}
 <section class="sec tight v-academy"><div class="wrap">{bottom}</div></section>
-{f'<section class="sec v-academy" id="faq"><div class="wrap" style="max-width:820px"><div class="sec-head"><h2>Questions <em>adults ask</em></h2></div>{FaqList(faqs)}</div></section>' if adult else f'<section class="sec v-academy"><div class="wrap" style="max-width:820px"><div class="sec-head"><h2>Questions <em>parents ask</em></h2></div>{Accordion(faqs)}{faq_links}</div></section>'}
+{f'<section class="sec v-academy" id="faq"><div class="wrap" style="max-width:820px"><div class="sec-head"><h2>Questions <em>adults ask</em></h2></div>{FaqList(faqs)}</div></section>' if adult else f'<section class="sec v-academy" id="faq"><div class="wrap" style="max-width:820px"><div class="sec-head"><h2>Questions <em>parents ask</em></h2></div>{FaqList(faqs)}</div></section>' if kids else f'<section class="sec v-academy"><div class="wrap" style="max-width:820px"><div class="sec-head"><h2>Questions <em>parents ask</em></h2></div>{Accordion(faqs)}{faq_links}</div></section>'}
 <section class="sec alt v-academy"><div class="wrap"><div class="sec-head"><span class="eyebrow">Google reviews</span><h2>What families <em>say</em></h2></div>{GoogleReviews(3)}</div></section>'''
     if hourly:
         title = f"{p['name']} in Sri Hartamas, KL · {hour_band(p)} per hour · Master Artist Academy"
@@ -3818,7 +3881,7 @@ def build_programme(p):
             label,
         ])
     page(f"/classes/{p['id']}/", title, desc,
-         body, voice='academy', active='/classes/', extra_head=ld(course_ld) + (('\n' + ld(faq_ld(VOICE_FAQS)) + '\n' + ld(breadcrumb_ld([('Home', f"{SITE['url']}/"), ('Classes', f"{SITE['url']}/classes/"), ('Music & voice lessons', page_url)]))) if hourly else '') + ('\n' + ld(faq_ld(faqs)) if adult else ''), data_attrs=f' data-page="programme" data-programme="{p["id"]}"', wa=page_wa)
+         body, voice='academy', active='/classes/', extra_head=ld(course_ld) + (('\n' + ld(faq_ld(VOICE_FAQS)) + '\n' + ld(breadcrumb_ld([('Home', f"{SITE['url']}/"), ('Classes', f"{SITE['url']}/classes/"), ('Music & voice lessons', page_url)]))) if hourly else '') + ('\n' + ld(faq_ld(faqs)) if adult or kids else ''), data_attrs=f' data-page="programme" data-programme="{p["id"]}"', wa=page_wa)
 
 
 def build_sessions_feed():
