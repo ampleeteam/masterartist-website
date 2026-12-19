@@ -4,18 +4,9 @@
     {
       "id": "sabrina",
       "name": "Sabrina Hew",
-      "role": "Founder · Voice",
+      "role": "Founder · Art & Voice",
       "teaches": [
-        "voice"
-      ],
-      "bio": "Founder of Master Artist and an international recording artist, with recordings and concert performances across the United States. These days her passion is helping children and adults find their own voice, musically and in art, and that is a large part of why Master Artist exists.",
-      "photo": "teacher-sabrina-hew.jpg"
-    },
-    {
-      "id": "cy",
-      "name": "Sabrina",
-      "role": "Art lead",
-      "teaches": [
+        "voice",
         "kids-art-younger",
         "kids-art-older",
         "adult-art",
@@ -26,8 +17,8 @@
         "adult-art-class",
         "parent-child-studio"
       ],
-      "bio": "Trained in fine arts, with years of experience teaching drawing and painting, from young children through to adults. Technique first, always taught with patience.",
-      "photo": "teacher-cheong-chui-yen.jpg"
+      "bio": "Founder of Master Artist and an international recording artist, with recordings and concert performances across the United States. These days her passion is helping children and adults find their own voice, musically and in art, and that is a large part of why Master Artist exists.",
+      "photo": "teacher-sabrina-hew.jpg"
     },
     {
       "id": "beverly",
