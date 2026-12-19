@@ -1750,6 +1750,14 @@ def home_art_guide_line():
             '<a href="/blog/art-workshop-kl/">art workshops in KL guide</a> covers the themes, times and how to book.</p>')
 
 
+def home_date_night_line():
+    """Home link to /date-night-kl/ (20 Dec 2026 SEO/GEO brief). Prices are the ones the date night page shows."""
+    acr = FORMATS['acrylic-canvas']
+    return ('<p style="margin-top:12px">Planning a date night? Paint side by side or bake together, with a price for two: '
+            f"{rm(acr['pair_price'])} for two on acrylic or textured canvas. See "
+            '<a href="/date-night-kl/">date night ideas in KL</a>.</p>')
+
+
 def build_home():
     min_ws = min(f['price'] for f in WORKSHOP_FORMATS if f.get('price') and not f.get('price_unit') and f.get('type') != 'class')
     min_cl = min(p['price_month'] for p in PROGS if p.get('price_month'))
@@ -1793,6 +1801,7 @@ def build_home():
   {christmas_link_line('See all Christmas workshops', ' style="margin-top:20px"')}
   {home_bake_line()}
   {home_art_guide_line()}
+  {home_date_night_line()}
 </div></section>'''
     made = '''<section class="sec"><div class="wrap">
   <div class="sec-head"><span class="eyebrow">Made here</span><h2>Work that goes <em>home with you</em></h2></div>
@@ -3261,6 +3270,31 @@ DATE_NIGHT_PAINT = ['acrylic-canvas', 'textured-canvas', 'watercolour-botanicals
 DATE_NIGHT_OTHER = ['candle-making', 'bake-lab']
 
 
+def date_night_offer_ld(ids):
+    """Service + Offer schema for /date-night-kl/ (20 Dec 2026), following /birthdays/ and /groups/.
+    One Offer per row of the visible price table, in the same order, from the same format data:
+    the price a person, plus the price for two as the page's table shows it. Bake Lab is priced per date,
+    so it carries its from-price and says the price for two is shown on each date."""
+    offers = []
+    for i in ids:
+        f = FORMATS[i]
+        if not f.get('price'):
+            continue
+        if i == 'bake-lab':
+            offers.append(_unit_offer(f['name'], f['price'], 'person', from_price=True,
+                                      description='For two: shown on each date'))
+        else:
+            desc = f"{rm(f['pair_price'])} for two" if f.get('pair_price') else None
+            offers.append(_unit_offer(f['name'], f['price'], 'person', description=desc))
+    return {'@context': 'https://schema.org', '@type': 'Service', 'name': 'Date night in KL',
+            'serviceType': 'Date night workshop for two',
+            'description': ('Paint side by side or bake together in Desa Sri Hartamas. A teacher guides every step, '
+                            'and you both take your work home.'),
+            'url': SITE['url'] + DATE_NIGHT_PATH,
+            'areaServed': {'@type': 'City', 'name': 'Kuala Lumpur'},
+            'provider': {'@id': SITE['url'] + '/#business'}, 'offers': offers}
+
+
 def build_date_night():
     """/date-night-kl/: couples sip and paint and baking, for date nights and Valentine's (draft, 15 Dec 2026).
     TODO(Feb 2027 dates): no Valentine's or February sessions are on the Schedule sheet yet, so the page names no
@@ -3340,6 +3374,7 @@ def build_date_night():
 <section class="sec v-studio" id="faq"><div class="wrap" style="max-width:820px"><div class="sec-head"><h2>Questions</h2></div>{FaqList(faqs)}
   <p>More ideas: <a href="/workshops/painting/">painting workshops</a> and <a href="/workshops/bake-lab/">baking workshops in KL</a>.</p></div></section>'''
     schema = '\n'.join([ld(breadcrumb_ld([('Home', SITE['url'] + '/'), ('Workshops', SITE['url'] + '/workshops/'), ('Date night in KL', SITE['url'] + DATE_NIGHT_PATH)])),
+                        ld(date_night_offer_ld(ids)),
                         ld(faq_ld([(answer_q, answer_a)] + faqs))])
     page(DATE_NIGHT_PATH, title, desc, body, voice='studio', active='/workshops/', extra_head=schema + '\n',
          data_attrs=' data-page="date-night"', wa={'msg': msg, 'fmt': 'date-night'})
