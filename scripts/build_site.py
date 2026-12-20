@@ -4131,7 +4131,11 @@ def groups_offer_ld():
         dinner = pk['name'] == 'Team dinner + evening workshop'
         offers.append(_unit_offer(pk['name'], pk['per_person'], 'person', min_qty=pk['min_pax'], from_price=dinner))
     return {'@context': 'https://schema.org', '@type': 'Service', 'name': 'Team days and corporate workshops',
-            'serviceType': 'Team building workshop', 'url': SITE['url'] + '/groups/',
+            'serviceType': 'Team building workshop',
+            # Onsite team building (21 Dec 2026), matching the visible onsite section and FAQ on /groups/.
+            'description': ('Team building workshops for corporate and private groups: art, baking or a mix, at the Master Artist '
+                            'studio in Desa Sri Hartamas, KL, or onsite at your office or premises.'),
+            'url': SITE['url'] + '/groups/',
             'provider': {'@id': SITE['url'] + '/#business'}, 'offers': offers}
 
 
@@ -4245,8 +4249,11 @@ def build_groups():
     # with the same text. Facts: address, team-day price and minimum, POL['included'], the
     # "about two hours" length already on this page, and the studio WhatsApp number.
     where_q = 'Where can we do a team building workshop in KL?'
-    where_a = (f'At our studio in Desa Sri Hartamas, KL. Team days are {rm(pp)} a person, from {min_pax} people '
-               f'({rm(min_total)} minimum), with art, baking or a mix. Most workshops run about two hours. '
+    # Onsite team building (21 Dec 2026): per David Ng, 20 Dec 3:12pm KL, team building workshops can also run
+    # onsite at the client's office or premises. No onsite fees, setup rules or minimums are published, so the copy
+    # asks teams to WhatsApp us with group size, location and preferred activity.
+    where_a = (f'At our studio in Desa Sri Hartamas, KL, or onsite at your office or premises. Team days are {rm(pp)} a person, from {min_pax} people '
+               f'({rm(min_total)} minimum), with art, baking or a mix. '
                f'{POL["included"].capitalize()} are included, and everyone takes their piece home. '
                'Message us on WhatsApp at +60 10-277 9426 to plan it.')
     if POL['included'] != 'a drink and all materials' or '102779426' not in re.sub(r'\D', '', SITE['phone']):
@@ -4272,6 +4279,10 @@ def build_groups():
     group_faqs = [
         (where_q, where_a),
         *new_year_faqs,
+        ('Can you run a team building workshop onsite at our office?',
+         'Yes. As well as team days at our studio in Desa Sri Hartamas, Master Artist can also run team building workshops onsite '
+         'at your office or premises. WhatsApp us at +60 10-277 9426 with your group size, your location and the activity you '
+         'prefer, art, baking or a mix, and we will arrange the onsite details with you.'),
         ('What team building activities do you run in KL?',
          'Team days in KL are art, baking, or a mix of the two. Art is a painting workshop. Baking is Bake Lab. Public workshops also include candle making and chunky crochet, booked as a single seat, not as a team-day stream. A drink and all materials are included, and you take the piece home the same day.'),
         ('How much does a team day cost?',
@@ -4305,9 +4316,10 @@ def build_groups():
     group_faqs.append(CHANGE_FAQ)
     # Title (14 Dec 2026): brand first, because most /groups/ impressions are brand searches
     # ("master artist kuala lumpur"). Meta leads with what is included, group size and the from-price.
-    title = 'Master Artist KL: Team Building & Year-End Party Workshops'
-    desc = (f'A drink, all materials and a teacher included. Art, baking or mixed team days for {min_pax}+ people, '
-            f'from {rm(pp)} a person, in Desa Sri Hartamas, KL.')
+    # Title and meta (21 Dec 2026): 2027 team building, studio or onsite at the client's office.
+    title = 'Team Building in KL: Studio & Onsite Workshops · From RM120'
+    desc = ('Team building in KL at our Desa Sri Hartamas studio or onsite at your office. '
+            f'Art, baking or mixed workshops from {rm(pp)} a person (min {min_pax}). WhatsApp us.')
     if len(title) > 60:
         raise SystemExit(f'groups title is {len(title)} characters: {title}')
     if len(desc) > 155:
@@ -4322,9 +4334,9 @@ def build_groups():
     # Answer block under the hero (8 Dec 2026): team building in KL. From 18 Dec 2026 the last line points to
     # a new-year kickoff or a Chinese New Year team day, now that Christmas parties are over.
     # Price and minimum come from the data checked above; no dates or menus.
-    answer_block = (f'Looking for team building activities in KL? Bring your team to our studio in Desa Sri Hartamas, KL. '
+    answer_block = ('Team building activities in KL, at our studio in Desa Sri Hartamas or onsite at your office or premises. '
                     f'Corporate and private team days are {rm(pp)} a person, from {min_pax} people ({rm(min_total)} minimum), '
-                    'with art, baking or a mix, in rooms side by side. '
+                    'with art, baking or a mix. '
                     'It suits a January kickoff or Chinese New Year. '
                     'Message us on WhatsApp to plan it.')
     if 'Desa Sri Hartamas' not in SITE['address']['street'] or (pp, min_pax) != (120, 6):
@@ -4357,7 +4369,7 @@ def build_groups():
     <ul>{public_only}</ul>
     <p>Public dates are on the <a href="/workshops/">workshops page</a>. A team day is a separate booking, not a stack of public seat prices.</p>
     <h2>Team building in <em>Malaysia</em></h2>
-    <p>Team building in Malaysia, for a team that wants to stay in the city, is a day at this studio. Searching for team building near me? We are upstairs above Savor, at {e(SITE['address']['street'])}, {e(SITE['address']['postcode'])} {e(SITE['address']['city'])}. Hartamas is a short drive from Mont Kiara.</p>
+    <p>Team building in Malaysia, for a team that wants to stay in the city, is a day at this studio, or an onsite workshop at your office or premises. Searching for team building near me? We are upstairs above Savor, at {e(SITE['address']['street'])}, {e(SITE['address']['postcode'])} {e(SITE['address']['city'])}. Hartamas is a short drive from Mont Kiara.</p>
     <p>Up to {len(g['rooms_in_parallel'])} rooms can run side by side: the {e(rooms)}. Friday team days finish by {friday}. Saturday is closed. Sunday workshops do not start before 12pm.</p>
     <p>Planning a corporate team day? Read our guide to <a href="/blog/team-building-activities-kl/">team building activities in KL</a>.</p></div>
 </div></section>
@@ -4366,6 +4378,11 @@ def build_groups():
     <p>Starting the year with a team kickoff, or planning a Chinese New Year team day? Bring your team to the studio in Desa Sri Hartamas for art, baking or a mix. Everyone makes something and takes it home.</p></div>
   <div class="prose"><p>Team days are {rm(pp)} a person, from {min_pax} people ({rm(min_total)} minimum). {e(POL['included'].capitalize())} are included. We do not list January or February team-day dates online, so <a href="#quote">message us to check dates</a>. Saturday is closed, and Friday team days finish by {friday}.</p>
     <p>For ideas, read our guide to <a href="/blog/team-building-activities-kl/">team building activities in KL</a>. Planning a party rather than a workshop? See our year-end <a href="/blog/christmas-year-end-team-party-ideas-kl/">team party ideas in KL</a>; the same art and baking team days run in the new year.</p></div>
+</div></section>
+<section class="sec alt v-studio" id="onsite"><div class="wrap">
+  <div class="sec-head"><span class="eyebrow">Onsite team building</span><h2>Onsite team building at your <em>office</em></h2>
+    <p>Prefer to keep the team at work? Master Artist can also run team building workshops onsite at your office or premises, as well as at our studio in Desa Sri Hartamas.</p></div>
+  <div class="prose"><p>Pick art, baking or a mix for your corporate team day. To arrange an onsite workshop, message us on <a href="#quote">WhatsApp at +60 10-277 9426</a> with your group size, your location and the activity you prefer, and we will work out the onsite details with you.</p></div>
 </div></section>
 <section class="sec v-studio" id="christmas"><div class="wrap">
   <div class="sec-head"><span class="eyebrow">Christmas &amp; year-end</span><h2>Christmas &amp; year-end team parties in <em>KL</em></h2>
