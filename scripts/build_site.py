@@ -1750,6 +1750,14 @@ def home_art_guide_line():
             '<a href="/blog/art-workshop-kl/">art workshops in KL guide</a> covers the themes, times and how to book.</p>')
 
 
+def home_date_night_line():
+    """Home link to /date-night-kl/ (20 Dec 2026 SEO/GEO brief). Prices are the ones the date night page shows."""
+    acr = FORMATS['acrylic-canvas']
+    return ('<p style="margin-top:12px">Planning a date night? Paint side by side or bake together, with a price for two: '
+            f"{rm(acr['pair_price'])} for two on acrylic or textured canvas. See "
+            '<a href="/date-night-kl/">date night ideas in KL</a>.</p>')
+
+
 def build_home():
     min_ws = min(f['price'] for f in WORKSHOP_FORMATS if f.get('price') and not f.get('price_unit') and f.get('type') != 'class')
     min_cl = min(p['price_month'] for p in PROGS if p.get('price_month'))
@@ -1793,6 +1801,7 @@ def build_home():
   {christmas_link_line('See all Christmas workshops', ' style="margin-top:20px"')}
   {home_bake_line()}
   {home_art_guide_line()}
+  {home_date_night_line()}
 </div></section>'''
     made = '''<section class="sec"><div class="wrap">
   <div class="sec-head"><span class="eyebrow">Made here</span><h2>Work that goes <em>home with you</em></h2></div>
@@ -2447,6 +2456,33 @@ def UpcomingBakes(sessions):
 </div></div></section>'''
 
 
+KIDS_WORKSHOPS_TITLE = 'Kids Art & Baking Workshops in KL · Master Artist'
+KIDS_WORKSHOPS_DESC = ('Kids art and baking workshops in Desa Sri Hartamas, KL, for ages 6 to 12. '
+                       'One-off sessions with a drink and all materials included. WhatsApp us for dates.')
+
+
+def kids_workshops_answer(f, sessions):
+    """GEO answer block on /workshops/kids/ (20 Dec SEO/GEO brief). Facts come from the format and its listed dates."""
+    if len(KIDS_WORKSHOPS_TITLE) > 60:
+        raise SystemExit(f'Kids workshops title is {len(KIDS_WORKSHOPS_TITLE)} characters')
+    if len(KIDS_WORKSHOPS_DESC) > 155:
+        raise SystemExit(f'Kids workshops description is {len(KIDS_WORKSHOPS_DESC)} characters')
+    m = re.fullmatch(r'kids (\d+)-(\d+)', f.get('audience') or '')
+    ages = f' aged {m.group(1)} to {m.group(2)}' if m else ''
+    when = 'Pick a date above to book a seat. ' if sessions else 'New dates are coming soon. '
+    text = (f"Kids workshops at Master Artist are one-off art and baking sessions for children{ages}, "
+            f"at our studio at 38-2, Jalan 28/70A, Desa Sri Hartamas, KL. Each session runs {e(length(f))} "
+            f"in the {e(f['room'])}. {e(POL['included'].capitalize())} are included, beginners are welcome, "
+            f"and children take what they make home the same day. {when}"
+            f"WhatsApp us at +60 10-277 9426 and we will send you the next date. "
+            f"Upcoming bakes are on <a href=\"/workshops/bake-lab/\">Bake Lab baking workshops</a>, and weekly art "
+            f"classes for younger children are on <a href=\"/classes/kids-art-younger/\">kids art classes for ages 5 to 9</a>.")
+    return f'''<section class="sec tight v-studio" id="answer"><div class="wrap" style="max-width:820px"><div class="prose">
+  <h2 style="margin-top:0">Kids art and baking workshops in <em>KL</em></h2>
+  <p class="lead">{text}</p>
+</div></div></section>'''
+
+
 def build_format(f):
     sessions = by_format(f['id'])
     rest = sessions[3:]
@@ -2494,6 +2530,7 @@ def build_format(f):
 </div></section>'''
     classes_note = ''
     if f['id'] == 'kids':
+        body += kids_workshops_answer(f, sessions)
         classes_note = ('<p>These dates are one-off workshops. Weekly art classes, with the same teacher every week, are on '
                         '<a href="/classes/">the classes page</a>, including <a href="/classes/kids-art-younger/">ages 5 to 9</a> '
                         'and <a href="/classes/kids-art-older/">ages 10 to 15</a>.</p>')
@@ -2525,7 +2562,11 @@ def build_format(f):
         f['name'],
     ]
     title = clip_title(titled)
-    desc = f"{f['summary']} {money_from(f)}, {f['room']}, Desa Sri Hartamas, KL. Pick a date and book a seat."
+    # Formats with no fixed price (price null) used to leave a stray " ," here.
+    facts = ', '.join(x for x in (money_from(f), f['room'], 'Desa Sri Hartamas, KL') if x)
+    desc = f"{f['summary']} {facts}. Pick a date and book a seat."
+    if f['id'] == 'kids':
+        title, desc = KIDS_WORKSHOPS_TITLE, KIDS_WORKSHOPS_DESC
     extra_head = ''
     if f['id'] == 'bake-lab':
         # Swap the h1 after the hero is built. Events use the same session objects as the cards.
@@ -3261,6 +3302,31 @@ DATE_NIGHT_PAINT = ['acrylic-canvas', 'textured-canvas', 'watercolour-botanicals
 DATE_NIGHT_OTHER = ['candle-making', 'bake-lab']
 
 
+def date_night_offer_ld(ids):
+    """Service + Offer schema for /date-night-kl/ (20 Dec 2026), following /birthdays/ and /groups/.
+    One Offer per row of the visible price table, in the same order, from the same format data:
+    the price a person, plus the price for two as the page's table shows it. Bake Lab is priced per date,
+    so it carries its from-price and says the price for two is shown on each date."""
+    offers = []
+    for i in ids:
+        f = FORMATS[i]
+        if not f.get('price'):
+            continue
+        if i == 'bake-lab':
+            offers.append(_unit_offer(f['name'], f['price'], 'person', from_price=True,
+                                      description='For two: shown on each date'))
+        else:
+            desc = f"{rm(f['pair_price'])} for two" if f.get('pair_price') else None
+            offers.append(_unit_offer(f['name'], f['price'], 'person', description=desc))
+    return {'@context': 'https://schema.org', '@type': 'Service', 'name': 'Date night in KL',
+            'serviceType': 'Date night workshop for two',
+            'description': ('Paint side by side or bake together in Desa Sri Hartamas. A teacher guides every step, '
+                            'and you both take your work home.'),
+            'url': SITE['url'] + DATE_NIGHT_PATH,
+            'areaServed': {'@type': 'City', 'name': 'Kuala Lumpur'},
+            'provider': {'@id': SITE['url'] + '/#business'}, 'offers': offers}
+
+
 def build_date_night():
     """/date-night-kl/: couples sip and paint and baking, for date nights and Valentine's (draft, 15 Dec 2026).
     TODO(Feb 2027 dates): no Valentine's or February sessions are on the Schedule sheet yet, so the page names no
@@ -3340,6 +3406,7 @@ def build_date_night():
 <section class="sec v-studio" id="faq"><div class="wrap" style="max-width:820px"><div class="sec-head"><h2>Questions</h2></div>{FaqList(faqs)}
   <p>More ideas: <a href="/workshops/painting/">painting workshops</a> and <a href="/workshops/bake-lab/">baking workshops in KL</a>.</p></div></section>'''
     schema = '\n'.join([ld(breadcrumb_ld([('Home', SITE['url'] + '/'), ('Workshops', SITE['url'] + '/workshops/'), ('Date night in KL', SITE['url'] + DATE_NIGHT_PATH)])),
+                        ld(date_night_offer_ld(ids)),
                         ld(faq_ld([(answer_q, answer_a)] + faqs))])
     page(DATE_NIGHT_PATH, title, desc, body, voice='studio', active='/workshops/', extra_head=schema + '\n',
          data_attrs=' data-page="date-night"', wa={'msg': msg, 'fmt': 'date-night'})
