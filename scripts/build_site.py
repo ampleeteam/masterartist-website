@@ -147,8 +147,8 @@ def classes_meta():
         raise SystemExit('an art class now runs at the weekend: rewrite classes_meta() and classes_weekend_answer()')
     if not any(c['id'] == 'camp-kids-art' for c in CL['holiday_camps']):
         raise SystemExit('the kids art holiday camp is gone: rewrite classes_meta() and classes_weekend_answer()')
-    desc = (f"Art classes in KL for kids and adults in Desa Sri Hartamas: weekday classes at {rm(month.pop())} a month, "
-            f"school holiday art camps, and an {rm(TRIAL['price'])} trial to start.")
+    desc = (f"Weekday kids and adult art classes in KL, {rm(month.pop())} a month, plus voice lessons. "
+            f"{rm(TRIAL['price'])} trial credited in full against your first month. Desa Sri Hartamas, KL.")
     if len(desc) > 155:
         raise SystemExit(f'/classes/ description is {len(desc)} characters: {desc}')
     return desc
@@ -3672,6 +3672,26 @@ def classes_itemlist_ld():
                 for i, p in enumerate(PROGS, start=1)]}
 
 
+def classes_short_answer():
+    """Visible 45-60 word GEO answer right under the /classes/ hero. Facts checked against classes-seed.json and site.json."""
+    art = [p for p in PROGS if p['id'] in ('kids-art-younger', 'kids-art-older', 'adult-art')]
+    if len(art) != 3 or {p['price_month'] for p in art} != {320}:
+        raise SystemExit('art class monthly price changed in classes-seed.json: rewrite classes_short_answer()')
+    if TRIAL['price'] != 50 or TRIAL['note'] != 'credited in full against the first month':
+        raise SystemExit('trial price or credit changed in classes-seed.json: rewrite classes_short_answer()')
+    if SITE['address']['street'] != '38-2, Jalan 28/70A, Desa Sri Hartamas' or SITE['phone'] != '+60 10-277 9426':
+        raise SystemExit('studio address or phone changed in site.json: rewrite classes_short_answer()')
+    lead = ('Master Artist runs weekly art classes for kids and adults at RM320 a month, plus one-to-one music and voice lessons '
+            'with Sabrina Hew. Start art with an RM50 trial, credited in full against your first month. Find us at 38-2, Jalan 28/70A, '
+            'Desa Sri Hartamas, KL, or message us on WhatsApp at ')
+    phone = SITE['phone']
+    text = lead + phone + '.'
+    n = len(text.split())
+    if not 45 <= n <= 60:
+        raise SystemExit(f'/classes/ short answer is {n} words, wanted 45 to 60')
+    return text, e(lead) + f'<a href="https://wa.me/{SITE['whatsapp']}">{e(phone)}</a>.'
+
+
 def build_classes_index():
     min_cl = min(p['price_month'] for p in PROGS if p.get('price_month'))
     music = hour_band(next(p for p in PROGS if p['id'] == 'voice'))
@@ -3679,6 +3699,8 @@ def build_classes_index():
                      f"Weekly art, photo, video and baking in Desa Sri Hartamas, in small groups with the same teacher every week. These are ongoing classes, not a one-off workshop. From {rm(min_cl)} a month. Music and voice lessons are one to one, at {music} per hour. Looking for kids singing lessons? See <a href=\"/classes/voice/\">one-to-one voice lessons</a> with Sabrina.",
                      f'<a class="btn" href="/trial/">Book a {rm(TRIAL["price"])} trial</a><a class="btn ghost" href="/holiday-camps/">Holiday camps</a>',
                      crumbs(('/', 'Home'), (None, 'Classes')), img=('art-photo-1.jpg', 'Young students holding up their paintings'))
+    _, short_html = classes_short_answer()
+    body += f'''<section class="sec tight v-academy" id="short-answer"><div class="wrap" style="max-width:820px"><div class="prose"><h2 class="h3">Weekly classes in KL: the short answer</h2><p class="lead">{short_html}</p></div></div></section>'''
     _, weekend_html = classes_weekend_answer()
     body += f'''<section class="sec tight v-academy" id="weekend-holiday"><div class="wrap" style="max-width:820px"><h2>{e(CLASSES_WEEKEND_Q)}</h2><div class="prose"><p class="lead">{weekend_html}</p></div></div></section>
 <section class="sec v-academy"><div class="wrap">
@@ -3690,11 +3712,13 @@ def build_classes_index():
 <section class="sec v-academy" id="faq"><div class="wrap" style="max-width:820px"><div class="sec-head"><h2>Classes and the <em>trial</em>: quick answers</h2></div>{FaqList(class_faqs())}</div></section>
 <section class="sec alt v-academy"><div class="wrap"><div class="sec-head"><span class="eyebrow">Google reviews</span><h2>What parents and students <em>say</em></h2></div>{GoogleReviews(3)}</div></section>'''
     page('/classes/', clip_title([
-             'Art Classes in KL for Kids & Adults, Desa Sri Hartamas · Master Artist',
-             'Art Classes in KL for Kids & Adults, Desa Sri Hartamas',
+             'Art & Voice Classes in KL: Kids & Adults · RM50 Trial',
          ]),
          classes_meta(),
-         body, voice='academy', active='/classes/', extra_head=ld(classes_itemlist_ld()) + '\n' + ld(faq_ld(class_faqs())), data_attrs=' data-page="classes"', wa={'msg': f"Hi, I'd like to book the {rm(TRIAL['price'])} trial. Source: {{source}}.", 'trial': True})
+         body, voice='academy', active='/classes/', extra_head=ld(classes_itemlist_ld()) + '\n' + ld(faq_ld(class_faqs())) + '\n' + ld(breadcrumb_ld([
+             ('Home', SITE['url'] + '/'),
+             ('Classes', SITE['url'] + '/classes/'),
+         ])), data_attrs=' data-page="classes"', wa={'msg': f"Hi, I'd like to book the {rm(TRIAL['price'])} trial. Source: {{source}}.", 'trial': True})
 
 
 def iso_duration(minutes):
