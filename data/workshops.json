@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-20T05:41:22",
+ "generated": "2026-12-21T05:55:48",
  "currency": "MYR",
  "formats": [
   {
@@ -504,7 +504,7 @@
   }
  },
  "window": {
-  "from": "2026-12-20",
+  "from": "2026-12-21",
   "days": 42
  },
  "sessions": [
@@ -828,6 +828,37 @@
    "time": "15:00",
    "end": "17:30",
    "label": "Mon 25 Jan · 3pm",
+   "room": "L1 kitchen (Savor)",
+   "price": 450,
+   "pair_price": null,
+   "price_set": "launch",
+   "price_unit": null,
+   "cap": 20,
+   "cap_unit": null,
+   "booked": 0,
+   "seats_left": 20,
+   "dine": false,
+   "dine_timing": "after",
+   "theme": null,
+   "public_holiday": null,
+   "surcharge_waived": false,
+   "type": "course",
+   "confirm": false,
+   "public": false,
+   "note": "Private / corporate hold",
+   "next_session": null
+  },
+  {
+   "id": "baking-course-6wk-2027-02-01-1500",
+   "format": "baking-course-6wk",
+   "name": "Baking Course (6 weeks)",
+   "variant": null,
+   "discipline": "baking",
+   "date": "2027-02-01",
+   "day": "Mon",
+   "time": "15:00",
+   "end": "17:30",
+   "label": "Mon 1 Feb · 3pm",
    "room": "L1 kitchen (Savor)",
    "price": 450,
    "pair_price": null,
