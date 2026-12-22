@@ -20,7 +20,7 @@ test('path mapping covers all six codes and unknown', function () {
     '/birthdays/': 'BD',
     '/workshops/kids-birthday-party/': 'BD',
     '/groups/': 'TB',
-    '/blog/team-building-ideas-kl/': 'TB',
+    '/blog/team-building-ideas-kl/': 'unknown',
     '/corporate-workshops/': 'TB',
     '/date-night-kl/': 'EV',
     '/workshops/sip-and-paint/': 'EV',
@@ -129,4 +129,28 @@ test('storage that throws (private mode) falls back to the path', function () {
   assert.equal(m.captureAudience({ search: '?audience=KC', storage: broken }), 'KC');
   assert.equal(m.resolveAudience({ storage: broken, pathname: '/date-night-kl/' }), 'EV');
   assert.equal(m.resolveAudience({}), 'unknown');
+});
+
+test('blog paths are unknown from the path mapping, whatever the slug says', function () {
+  for (const path of ['/blog', '/blog/', '/BLOG/', '/blog/birthday-workshop-kl-art-or-baking-party/',
+    '/blog/team-building-activities-kl/', '/blog/sip-and-paint-kl/', '/blog/art-workshop-kl/',
+    '/blog/christmas-year-end-team-party-ideas-kl/', '/blog/benefits-of-kids-art-classes/']) {
+    assert.equal(m.audienceFromPath(path), 'unknown', path);
+    assert.equal(m.resolveAudience({ pathname: path, storage: memory() }), 'unknown', path);
+  }
+  // only a /blog prefix counts: a non-blog page with "blog" elsewhere in its path is still mapped
+  assert.equal(m.audienceFromPath('/workshops/blog-night/'), 'WK');
+  assert.equal(m.audienceFromPath('/blogger-birthdays/'), 'BD');
+});
+
+test('on blog pages data-audience, data-format, URL and visit codes still apply', function () {
+  const path = '/blog/birthday-workshop-kl-art-or-baking-party/';
+  assert.equal(m.resolveAudience({ pathname: path, elementAudience: 'tb' }), 'TB');
+  assert.equal(m.resolveAudience({ pathname: path, bodyAudience: 'KC' }), 'KC');
+  assert.equal(m.resolveAudience({ pathname: path, format: 'birthday' }), 'BD');
+  assert.equal(m.resolveAudience({ pathname: path, search: '?audience=ev' }), 'EV');
+  assert.equal(m.resolveAudience({ pathname: path, search: '?utm_source=ig&utm_content=MM-ZH' }), 'MM');
+  assert.equal(m.resolveAudience({ pathname: path, storage: memory({ ma_audience: 'WK' }) }), 'WK');
+  assert.equal(m.resolveAudience({ pathname: path, storage: memory({ ma_utm: JSON.stringify({ utm_content: 'tb' }) }) }), 'TB');
+  assert.equal(m.resolveAudience({ pathname: path, search: '?utm_content=carousel_2', storage: memory() }), 'unknown');
 });

@@ -7,7 +7,7 @@
      2. data-format="birthday" on the clicked link / form -> BD
      3. audience=<code> on the current URL, else utm_content=<code> on the current URL
      4. the visit's stored value (sessionStorage ma_audience), else utm_content in the stored session UTMs (ma_utm)
-     5. the page path
+     5. the page path (never for /blog/: an article about birthdays or team building is not that audience)
      6. 'unknown' */
 
 export const AUDIENCES = ['MM', 'KC', 'WK', 'EV', 'BD', 'TB'];
@@ -29,6 +29,7 @@ export function audienceFromSearch(search) {
 
 export function audienceFromPath(pathname) {
   var p = String(pathname || '/').toLowerCase();
+  if (p === '/blog' || p.indexOf('/blog/') === 0) return UNKNOWN;   // articles: only data-audience / URL / visit codes count
   if (p.indexOf('/birthdays/') === 0 || p.indexOf('birthday') !== -1) return 'BD';
   if (p.indexOf('/groups/') === 0 || p.indexOf('team-building') !== -1 || p.indexOf('corporate') !== -1) return 'TB';
   if (p.indexOf('/date-night-kl/') === 0 || /sip-and-paint|midweek|evening/.test(p)) return 'EV';
