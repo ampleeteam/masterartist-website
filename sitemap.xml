@@ -91,18 +91,6 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://masterartist.co/workshops/textured-canvas/2026-12-22/</loc>
-    <lastmod>2026-12-21</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>0.5</priority>
-  </url>
-  <url>
-    <loc>https://masterartist.co/workshops/bake-lab/2026-12-22/</loc>
-    <lastmod>2026-12-21</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>0.5</priority>
-  </url>
-  <url>
     <loc>https://masterartist.co/workshops/christmas-quilling/2026-12-23/</loc>
     <lastmod>2026-12-21</lastmod>
     <changefreq>daily</changefreq>
@@ -284,7 +272,7 @@
   </url>
   <url>
     <loc>https://masterartist.co/blog/creative-workshops-kl-this-week/</loc>
-    <lastmod>2026-12-22</lastmod>
+    <lastmod>2026-12-23</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
