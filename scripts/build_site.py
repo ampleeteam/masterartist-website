@@ -1190,7 +1190,7 @@ def build_styleguide():
 
 <section class="sg-section"><h2>Type</h2>
   <h1>Heading 1 · Plus Jakarta Sans <em>with a Fraunces accent</em></h1><h2>Heading 2 <em>accent</em></h2><h3>Heading 3</h3>
-  <p>Body · Plus Jakarta Sans 16/1.6. Taught by our teachers · you'll actually get better · the room with the view.</p><p class="small muted">Small · 14</p></section>
+  <p>Body · Plus Jakarta Sans 16/1.6. Taught by our teachers · you'll actually get better · the L2 front room.</p><p class="small muted">Small · 14</p></section>
 
 <section class="sg-section"><h2>Buttons</h2><div class="sg-pair">
   <div class="v-academy"><div class="sg-label">Academy</div><a class="btn" href="#">Book a {rm(CL['trial']['price'])} trial</a> <a class="btn ghost" href="#">More</a></div>
@@ -1634,7 +1634,7 @@ def workshops_hub_lede():
     evening = bool(dated) and all(s['time'] >= '18:00' for s in dated)
     kind = 'a sip and paint evening' if evening else 'a sip and paint session'
     # The paint-night angle sits here, under the H1 (14 Dec SEO brief).
-    return (f'A paint night in the room with the view: {kind}, or another painting workshop. Two hours, a drink included, and you take the piece home. '
+    return (f'A paint night in the L2 front room: {kind}, or another painting workshop. Two hours, a drink included, and you take the piece home. '
             'Candle making, chunky crochet and baking are on this page too, with a new theme every week. '
             'New to painting? Our <a href="/blog/art-workshop-kl/">art workshops in KL guide</a> covers the themes, times and how to book.')
 
@@ -1711,7 +1711,7 @@ def home_faqs():
     return [
         ('Where is the studio?',
          f"The studio is at {a['street']}, {a['postcode']} {a['city']}, {a['note']}, near Mont Kiara. "
-         "Painting and crochet run in the L2 front room, the room with the view. "
+         "Painting and crochet run in the L2 front room. "
          "Bake Lab is in the L1 kitchen and candle making is in the L1 front room. "
          "Message us on WhatsApp if you need directions."),
         ('What workshops do you run?',
@@ -1760,7 +1760,7 @@ def home_date_night_line():
 
 def build_home():
     min_ws = min(f['price'] for f in WORKSHOP_FORMATS if f.get('price') and not f.get('price_unit') and f.get('type') != 'class')
-    min_cl = min(p['price_month'] for p in PROGS if p.get('price_month'))
+    min_cl = art_class_month_price()  # weekly art RM320; RM300 is only for Teen Photo & Video
     art_month = art_class_month_price()
     team_pp = team_day_pricing()[0]
     msg = "Hi, I have a question about Master Artist. Source: {source}."
@@ -1768,8 +1768,8 @@ def build_home():
     body = hero_split(
         'Desa Sri Hartamas · Kuala Lumpur',
         'Workshops and classes, <em>taught by our teachers</em>',
-        'Our studio is in Desa Sri Hartamas, near Mont Kiara. Come up to the room with the view for themed workshops in painting, candles, crochet and baking, or join weekly classes for kids, teens and adults.',
-        f'<span>Workshops from <b>{rm(min_ws)}</b></span><span>Classes from <b>{rm(art_month)}</b>/month</span><span><b>{rm(TRIAL["price"])}</b> trial class</span>',
+        'Our studio is in Desa Sri Hartamas, near Mont Kiara. Come up to the L2 front room for themed workshops in painting, candles, crochet and baking, or join weekly classes for kids, teens and adults.',
+        f'<span>Workshops from <b>{rm(min_ws)}</b></span><span>Weekly art <b>{rm(art_month)}</b>/month</span><span><b>{rm(TRIAL["price"])}</b> trial class</span>',
         f'<a class="btn" href="/workshops/">See all workshops</a><a class="btn ghost" href="/trial/">Book a {rm(TRIAL["price"])} trial</a>',
         '<img src="/hero-1.jpg" alt="A painting class at Master Artist" width="1200" height="1000" fetchpriority="high">')
     body += f'''<section class="sec v-studio" id="about-studio"><div class="wrap" style="max-width:820px">
@@ -1789,7 +1789,7 @@ def build_home():
     <a class="door v-studio" href="/workshops/">{photo('bake-lab')}<span class="label">{e(SITE['labels']['studio'])}</span><h3>Workshops</h3>
       <p>A weeknight or a Sunday: paint a canvas, pour a candle, crochet a bag. A new theme every week, from {rm(min_ws)}, and you take it home.</p><span class="more">Upcoming workshops</span></a>
     <a class="door v-academy" href="/classes/">{photo('kids-art-older')}<span class="label">Classes</span><h3>Weekly art classes</h3>
-      <p>Weekly art, photo, video and baking, with the same teacher every week. From {rm(min_cl)} a month. Music lessons are one to one, at {hour_band(next(p for p in PROGS if p['id'] == 'voice'))} an hour. The {rm(TRIAL['price'])} trial is for weekly art classes.</p><span class="more">Classes and the trial</span></a>
+      <p>Weekly art, photo, video and baking, with the same teacher every week. Weekly art {rm(min_cl)} a month. Music lessons are one to one, at {hour_band(next(p for p in PROGS if p['id'] == 'voice'))} an hour. The {rm(TRIAL['price'])} trial is for weekly art classes.</p><span class="more">Classes and the trial</span></a>
     <a class="door v-studio" href="/groups/"><img src="/golden-shores-workshop-1.jpg" alt="A group workshop at Master Artist" loading="lazy" width="800" height="600"><span class="label">Groups</span><h3>Birthdays, team days and groups</h3>
       <p>Art, clay and baking birthday parties, and team days with rooms running side by side. Team days from {rm(team_pp)} a person.</p><span class="more">Groups and birthdays</span></a>
   </div></div></section>'''
@@ -1816,7 +1816,7 @@ def build_home():
     a = SITE['address']
     visit = f'''<section class="sec" id="visit"><div class="wrap visit-grid">
   <div><span class="eyebrow">Visit</span><h2>Two floors in <em>Desa Sri Hartamas</em></h2>
-    <p class="muted">{e(a['street'])}, {e(a['postcode'])} {e(a['city'])}, {e(a['note'])}. Classes and workshops run in the L2 front room (the room with the view), the L2 back room, the L2 recording studio and the L1 kitchen.</p>
+    <p class="muted">{e(a['street'])}, {e(a['postcode'])} {e(a['city'])}, {e(a['note'])}. Classes and workshops run in the L2 front room, the L2 back room, the L2 recording studio and the L1 kitchen.</p>
     <div class="hero-cta"><a class="btn ghost" href="{e(SITE['google']['maps_url'])}" target="_blank" rel="noopener">Open in Google Maps</a>{WhatsAppButton(msg, 'both')}</div></div>
   <div>{HoursBlock()}</div>
 </div></section>'''
@@ -1825,7 +1825,7 @@ def build_home():
   <div class="sec-head"><h2>Questions</h2></div>{FaqList(faqs, html_answers=True)}
 </div></section>'''
     page('/', HOME_TITLE,
-         f'Art and baking workshops and weekly classes in Desa Sri Hartamas, near Mont Kiara, KL, taught by our teachers. Classes from {rm(art_month)}/month; {rm(TRIAL["price"])} trial.',
+         f'Art and baking workshops and weekly classes in Desa Sri Hartamas, near Mont Kiara, KL, taught by our teachers. Weekly art {rm(art_month)}/month; {rm(TRIAL["price"])} trial.',
          body + open_day + doors + this_week + made + reviews + visit + questions,
          extra_head=ld(faq_ld(faqs)), data_attrs=' data-page="home"')
 
@@ -3887,10 +3887,10 @@ def classes_short_answer():
 
 
 def build_classes_index():
-    min_cl = min(p['price_month'] for p in PROGS if p.get('price_month'))
+    min_cl = art_class_month_price()  # weekly art RM320; RM300 is only for Teen Photo & Video
     music = hour_band(next(p for p in PROGS if p['id'] == 'voice'))
     body = hero_band('Classes', 'Weekly art classes in <em>Sri Hartamas, KL</em>',
-                     f"Weekly art, photo, video and baking in Desa Sri Hartamas, in small groups with the same teacher every week. These are ongoing classes, not a one-off workshop. From {rm(min_cl)} a month. Music and voice lessons are one to one, at {music} per hour. Looking for kids singing lessons? See <a href=\"/classes/voice/\">one-to-one voice lessons</a> with Sabrina.",
+                     f"Weekly art, photo, video and baking in Desa Sri Hartamas, in small groups with the same teacher every week. These are ongoing classes, not a one-off workshop. Weekly art {rm(min_cl)} a month. Music and voice lessons are one to one, at {music} per hour. Looking for kids singing lessons? See <a href=\"/classes/voice/\">one-to-one voice lessons</a> with Sabrina.",
                      f'<a class="btn" href="/trial/">Book a {rm(TRIAL["price"])} trial</a><a class="btn ghost" href="/holiday-camps/">Holiday camps</a>',
                      crumbs(('/', 'Home'), (None, 'Classes')), img=('art-photo-1.jpg', 'Young students holding up their paintings'))
     _, short_html = classes_short_answer()
@@ -4850,7 +4850,7 @@ def build_about():
         ('Taught by our teachers', 'Every class is led by someone who still performs, paints, photographs, films or bakes, not just an instructor.'),
         ('Small, personal classes', 'Art classes of eight at most, so every student is seen and you\'ll actually get better.'),
         ('Parents welcome to watch', 'Sit in on a class any time. Nothing happens behind a closed door.'),
-        ('Real rooms, real equipment', 'A recording studio, a working kitchen, and the room with the view on the second floor.'),
+        ('Real rooms, real equipment', 'A recording studio, a working kitchen, and the L2 front room on the second floor.'),
         (f'Try a class for {rm(TRIAL["price"])}', f'The trial is {TRIAL["note"]}. All materials included.'),
         ('A showcase every term', 'Students exhibit and perform what they have made for family and friends.'),
     ]
@@ -4871,7 +4871,7 @@ def build_about():
 <section class="sec alt" id="visit"><div class="wrap visit-grid">
   <div><span class="eyebrow">Visit</span><h2>Two floors in <em>Desa Sri Hartamas</em></h2>
     <p class="muted">{e(a['street'])}, {e(a['postcode'])} {e(a['city'])}, {e(a['note'])}.</p>
-    <p class="muted">Upstairs: the L2 front room (the room with the view), the L2 back room and the L2 recording studio. Downstairs, at Savor: the L1 kitchen and the L1 front room, with the same view.</p>
+    <p class="muted">Upstairs: the L2 front room, the L2 back room and the L2 recording studio. Downstairs, at Savor: the L1 kitchen and the L1 front room, with the same view.</p>
     <div class="hero-cta"><a class="btn ghost" href="{e(SITE['google']['maps_url'])}" target="_blank" rel="noopener">Open in Google Maps</a></div></div>
   <div>{HoursBlock()}</div></div></section>'''
     page('/about/', clip_title([
