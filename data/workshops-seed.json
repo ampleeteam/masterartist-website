@@ -880,6 +880,98 @@
         "room": "l2-front",
         "price": 99,
         "cap": 18
+      },
+      {
+        "date": "2027-01-10",
+        "time": "10:00",
+        "end": "12:00",
+        "format": "textured-canvas",
+        "theme": "Floral Impasto",
+        "room": "l2-front",
+        "price": 89,
+        "cap": 16,
+        "teacher": "Sabrina Hew"
+      },
+      {
+        "date": "2027-01-13",
+        "time": "19:00",
+        "end": "21:00",
+        "format": "glow-canvas",
+        "theme": "After Work Art Social: Glow in the Dark Galaxy",
+        "summary": "An easy evening of painting after work. Paint a galaxy in glow-in-the-dark colours that lights up when the lights go off, and take it home the same night. Beginners are welcome.",
+        "room": "l2-front",
+        "price": 89,
+        "cap": 16,
+        "teacher": "Sabrina Hew"
+      },
+      {
+        "date": "2027-01-14",
+        "time": "19:00",
+        "end": "21:00",
+        "format": "textured-canvas",
+        "theme": "After Work Art Social: Floral Impasto",
+        "summary": "An easy evening of painting after work. Build a bouquet in thick, raised paint with a palette knife, and take it home the same night. Beginners are welcome.",
+        "room": "l2-front",
+        "price": 89,
+        "cap": 16,
+        "teacher": "Sabrina Hew"
+      },
+      {
+        "date": "2027-01-20",
+        "time": "19:00",
+        "end": "21:00",
+        "format": "textured-canvas",
+        "theme": "After Work Art Social: Autumn Textured Art",
+        "summary": "An easy evening of painting after work. Create an autumn scene in warm colours and thick texture paste, and take it home the same night. Beginners are welcome.",
+        "room": "l2-front",
+        "price": 99,
+        "cap": 16,
+        "teacher": "Sabrina Hew"
+      },
+      {
+        "id": "sip-and-paint-2027-01-21-1900",
+        "date": "2027-01-21",
+        "time": "19:00",
+        "end": "21:00",
+        "format": "acrylic-canvas",
+        "theme": "After Work Art Social: Sip and Paint",
+        "summary": "An easy evening of painting after work. Paint one canvas step by step with an alcohol-free drink beside you, and take it home the same night. Beginners are welcome.",
+        "room": "l2-front",
+        "price": 99,
+        "cap": 16,
+        "teacher": "Sabrina Hew"
+      },
+      {
+        "date": "2027-01-24",
+        "time": "10:00",
+        "end": "12:00",
+        "format": "textured-canvas",
+        "theme": "Autumn Textured Art",
+        "room": "l2-front",
+        "price": 99,
+        "cap": 16
+      },
+      {
+        "date": "2027-01-24",
+        "time": "15:00",
+        "end": "17:00",
+        "format": "textured-canvas",
+        "theme": "Textured Beach Art",
+        "room": "l2-front",
+        "price": 99,
+        "cap": 16
+      },
+      {
+        "date": "2027-01-27",
+        "time": "19:00",
+        "end": "21:00",
+        "format": "glow-canvas",
+        "theme": "After Work Art Social: Glow in the Dark",
+        "summary": "An easy evening of painting after work. Paint a canvas in glow-in-the-dark colours that lights up when the lights go off, and take it home the same night. Beginners are welcome.",
+        "room": "l2-front",
+        "price": 89,
+        "cap": 16,
+        "teacher": "Sabrina Hew"
       }
     ]
   }

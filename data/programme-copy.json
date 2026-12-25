@@ -2,7 +2,7 @@
   "_note": "Academy page copy, keyed by programme id. DRAFT written from classes-seed.json summaries: confirm the level descriptions with each teacher before launch. Prices, sizes and times are never written here; they come from classes-seed.json.",
   "kids-art-younger": {
     "ages": "5–9",
-    "headline": "Weekly art classes for ages 5 to 9, taught by a working artist.",
+    "headline": "Weekly art classes for ages 5 to 9, taught by our teachers.",
     "intro": "Small groups of up to {cap}, one class a week, the same teacher every week. Children learn to draw what they see, mix their own colours and finish real pieces they are proud to bring home.",
     "levels": [
       {"name": "Level 1 · Explore", "text": "Line, shape and colour mixing; drawing from objects on the table; paint, pastel and clay."},
@@ -13,7 +13,7 @@
   },
   "kids-art-older": {
     "ages": "10–15",
-    "headline": "Weekly art classes for ages 10 to 15, taught by a working artist.",
+    "headline": "Weekly art classes for ages 10 to 15, taught by our teachers.",
     "intro": "Composition, acrylic and watercolour in small groups of up to {cap}, with a portfolio by the end of the year. Good for students who want to get properly better, or who are preparing for art at school.",
     "levels": [
       {"name": "Level 1 · Foundations", "text": "Observation drawing, tone, perspective and colour theory."},
@@ -25,7 +25,7 @@
   "adult-art": {
     "ages": "Adults",
     "headline": "A weekly art class for adults: the same teacher, your own project, visible progress.",
-    "intro": "Up to {cap} adults a class. You choose what to work on (drawing, acrylic or watercolour) and carry it week to week with a working artist beside you. Beginners welcome.",
+    "intro": "Up to {cap} adults a class. You choose what to work on (drawing, acrylic or watercolour) and carry it week to week with our teachers beside you. Beginners welcome.",
     "levels": [
       {"name": "Start", "text": "Drawing and colour basics, with short exercises that build confidence quickly."},
       {"name": "Develop", "text": "A longer piece in the medium you choose, with one-to-one guidance each week."},

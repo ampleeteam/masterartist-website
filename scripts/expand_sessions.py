@@ -190,7 +190,8 @@ def expand(seed, themes, bookings, holidays, today, days):
         if blocked and not from_sheet:
             skipped.append(f"{iso} {entry['time']} {fid}: {room_rule['name']} blocked ({blocked['reason']})")
             continue
-        sid = f"{fid}-{iso}-{entry['time'].replace(':', '')}"
+        # A dated row may carry the CRM's own session id, so both count the same seats.
+        sid = (entry.get('id') if from_sheet else None) or f"{fid}-{iso}-{entry['time'].replace(':', '')}"
         # 29 Nov gingerbread keeps the 3pm session only. A morning row in the
         # private price overlay would otherwise come back on the nightly build.
         if sid == 'bake-lab-2026-11-29-1000':
