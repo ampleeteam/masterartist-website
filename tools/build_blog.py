@@ -321,7 +321,10 @@ def build(template, p, others):
         for question, answer in items:
             count = len(re.findall(r"[A-Za-z0-9’']+", answer))
             if not 40 <= count <= 60:
-                sys.exit(f'{slug}: FAQ answer is {count} words: {question}')
+                # A slightly short or long answer is a content note, not a broken page:
+                # warn and keep building so one answer cannot stop every blog rebuild.
+                print(f'WARNING: {slug}: FAQ answer is {count} words (guide is 40 to 60): {question}',
+                      file=sys.stderr)
         faq_schema = {
             '@context': 'https://schema.org', '@type': 'FAQPage',
             'mainEntity': [{
