@@ -73,6 +73,12 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://masterartist.co/workshops/embroidered-canvas/</loc>
+    <lastmod>2026-12-25</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://masterartist.co/workshops/kids-slime/</loc>
     <lastmod>2026-12-25</lastmod>
     <changefreq>daily</changefreq>
@@ -103,6 +109,18 @@
     <priority>0.5</priority>
   </url>
   <url>
+    <loc>https://masterartist.co/workshops/bake-lab/2027-01-10/</loc>
+    <lastmod>2026-12-25</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://masterartist.co/workshops/crochet-bag/2027-01-10/</loc>
+    <lastmod>2026-12-25</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
     <loc>https://masterartist.co/workshops/glow-canvas/2027-01-13/</loc>
     <lastmod>2026-12-25</lastmod>
     <changefreq>daily</changefreq>
@@ -110,6 +128,18 @@
   </url>
   <url>
     <loc>https://masterartist.co/workshops/textured-canvas/2027-01-14/</loc>
+    <lastmod>2026-12-25</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://masterartist.co/workshops/embroidered-canvas/2027-01-17/</loc>
+    <lastmod>2026-12-25</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://masterartist.co/workshops/bake-lab/2027-01-17/</loc>
     <lastmod>2026-12-25</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.5</priority>
@@ -133,7 +163,19 @@
     <priority>0.5</priority>
   </url>
   <url>
+    <loc>https://masterartist.co/workshops/bake-lab/2027-01-24/</loc>
+    <lastmod>2026-12-25</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
     <loc>https://masterartist.co/workshops/glow-canvas/2027-01-27/</loc>
+    <lastmod>2026-12-25</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://masterartist.co/workshops/crochet-bag/2027-01-28/</loc>
     <lastmod>2026-12-25</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.5</priority>

@@ -3737,7 +3737,7 @@ PAINTING_FAQS = [
      'No. Beginners are welcome, and a teacher takes you through it step by step from a guided theme. You do not need your own materials. '
      'Acrylic Canvas, 30x40cm, is the easiest format for a first visit. Please arrive 15 minutes early. You take your finished canvas home the same day.'),
     ('How much is a sip and paint in KL?',
-     'Painting workshops start at RM80 a person for watercolour, RM85 for glow-in-the-dark canvas and RM89 for acrylic or textured canvas. '
+     'Painting workshops start at RM80 a person for watercolour, and RM89 for glow-in-the-dark canvas, acrylic or textured canvas. '
      'Two of you get 10% off. Themed dates can be priced differently, so the price on each date is the one that applies. '
      'Seats are prepaid, and you book on WhatsApp.'),
     ('Is this the same as art jamming?',
@@ -4512,10 +4512,10 @@ def build_groups():
     seat = {
         'acrylic-canvas': (89, 160, 18),
         'textured-canvas': (89, 160, 18),
-        'glow-canvas': (85, 153, 18),
+        'glow-canvas': (89, 153, 18),
         'watercolour-botanicals': (80, 144, 16),
         'candle-making': (89, 160, 16),
-        'crochet-bag': (120, 225, 14),
+        'crochet-bag': (129, 225, 14),
     }
     for fid, (price, pair, cap) in seat.items():
         f = FORMATS[fid]
