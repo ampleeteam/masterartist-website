@@ -3,9 +3,6 @@
 Generated 2026-12-25 — public sessions to 2027-02-05.
 
 
-## Sunday 27 December 2026
-- **15:00–17:00** Soap Making · Soap Making · L2 front room · RM99 · Dine add-on (after) · 18 of 18 seats left
-
 ## Sunday 10 January 2027
 - **10:00–12:00** Textured & Impasto Canvas · Floral Impasto · L2 front room · RM89 · Dine add-on (after) · 16 of 16 seats left
 - **15:00–17:30** Bake Lab · Cinnamon Rolls · Savor Restaurant, Level 1, Sri Hartamas · RM110 · Dine add-on (after) · 20 of 20 seats left
