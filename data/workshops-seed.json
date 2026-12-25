@@ -182,6 +182,19 @@
       "live_from": "2026-12-24"
     },
     {
+      "id": "embroidered-canvas",
+      "name": "Embroidered Canvas",
+      "discipline": "craft",
+      "duration_min": 120,
+      "price": null,
+      "cap": 16,
+      "room": "L2 front room",
+      "audience": "adults",
+      "summary": "Stitch a design onto canvas with embroidery thread, step by step, and take it home the same day. No experience needed; all materials included.",
+      "dine_addon": true,
+      "live_from": "2027-01-17"
+    },
+    {
       "id": "kids-slime",
       "name": "Kids Slime",
       "discipline": "craft",
@@ -893,6 +906,31 @@
         "teacher": "Sabrina Hew"
       },
       {
+        "id": "chunky-yarn-bag-2027-01-10-1500",
+        "date": "2027-01-10",
+        "time": "15:00",
+        "end": "17:30",
+        "format": "crochet-bag",
+        "name": "Chunky Yarn",
+        "theme": "Chunky Yarn",
+        "room": "l2-front",
+        "price": 129,
+        "cap": 15,
+        "teacher": "Sabrina Hew"
+      },
+      {
+        "date": "2027-01-10",
+        "time": "15:00",
+        "end": "17:30",
+        "format": "bake-lab",
+        "theme": "Cinnamon Rolls",
+        "room": "l1-kitchen",
+        "room_label": "Savor Restaurant, Level 1, Sri Hartamas",
+        "price": 110,
+        "cap": 20,
+        "teacher": "Sabrina Hew"
+      },
+      {
         "date": "2027-01-13",
         "time": "19:00",
         "end": "21:00",
@@ -915,6 +953,27 @@
         "price": 89,
         "cap": 16,
         "teacher": "Sabrina Hew"
+      },
+      {
+        "date": "2027-01-17",
+        "time": "10:00",
+        "end": "12:00",
+        "format": "embroidered-canvas",
+        "theme": "Embroidered Canvas",
+        "room": "l2-front",
+        "price": 119,
+        "cap": 16
+      },
+      {
+        "date": "2027-01-17",
+        "time": "15:00",
+        "end": "18:00",
+        "format": "bake-lab",
+        "theme": "Bagels",
+        "room": "l1-kitchen",
+        "room_label": "Savor Restaurant, Level 1, Sri Hartamas",
+        "price": 95,
+        "cap": 20
       },
       {
         "date": "2027-01-20",
@@ -962,6 +1021,18 @@
         "cap": 16
       },
       {
+        "date": "2027-01-24",
+        "time": "15:00",
+        "end": "18:00",
+        "format": "bake-lab",
+        "theme": "Pineapple Tart and Peanut Cookies (CNY)",
+        "room": "l1-kitchen",
+        "room_label": "Savor Restaurant, Level 1, Sri Hartamas",
+        "price": 140,
+        "cap": 20,
+        "teacher": "Sabrina Hew"
+      },
+      {
         "date": "2027-01-27",
         "time": "19:00",
         "end": "21:00",
@@ -971,6 +1042,19 @@
         "room": "l2-front",
         "price": 89,
         "cap": 16,
+        "teacher": "Sabrina Hew"
+      },
+      {
+        "id": "chunky-yarn-bag-2027-01-28-1900",
+        "date": "2027-01-28",
+        "time": "19:00",
+        "end": "21:30",
+        "format": "crochet-bag",
+        "name": "Chunky Yarn and Sip",
+        "theme": "Chunky Yarn and Sip",
+        "room": "l2-front",
+        "price": 129,
+        "cap": 15,
         "teacher": "Sabrina Hew"
       }
     ]
