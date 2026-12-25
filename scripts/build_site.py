@@ -3353,10 +3353,106 @@ def build_christmas_evergreen():
          data_attrs=' data-page="christmas-workshops"', wa=CHRISTMAS_EVERGREEN_WA)
 
 
+CHRISTMAS_JANUARY_FROM = dt.date(2026, 12, 25)
+CHRISTMAS_JANUARY_UNTIL = dt.date(2027, 1, 31)
+
+
+def build_christmas_january():
+    """/christmas-workshops-kl/ from 25 Dec 2026 (CD-20261223-03, merged in #184): a thank-you for the December
+    Christmas workshops that looks ahead to January workshops, with calls to action to /workshops/ and WhatsApp.
+    No January dates or prices are listed. A December festive date still to come (Soap Making, Sun 27 Dec) stays
+    listed and bookable until it has run; after that the date section and its FAQ drop off, and the January copy
+    stays. Once January is over, build_christmas_hub() hands back to the evergreen page."""
+    rows = christmas_sessions()
+    title = 'Christmas Workshops KL: Thank You, and January Workshops'
+    desc = ('Thank you for our December Christmas workshops in Desa Sri Hartamas, KL. See what is on now on our '
+            'workshops page, or WhatsApp us about January workshops.')
+    url = SITE['url'] + CHRISTMAS_PATH
+    dinner = next(p for p in WS['groups']['packages'] if p['name'] == 'Team dinner + evening workshop')
+    team_pp, team_min, team_total, team_extra = team_day_pricing()
+    a = SITE['address']
+    wa = {'msg': "Hi, I'd like to know about January workshops. Source: {source}.", 'fmt': 'christmas-workshops'}
+    wa_link = f"https://wa.me/{SITE['whatsapp']}?text={urllib.parse.quote(wa['msg'].replace('{source}', 'site'))}"
+
+    faqs = [
+        ('What happens to this page after Christmas?',
+         'Thank you for joining our Christmas workshops this December at our studio in Desa Sri Hartamas. From 25 Dec, '
+         'this page looks ahead to January workshops. January dates are not listed here yet, so see the workshops page '
+         'for what is on now, or WhatsApp us on +60 10-277 9426 and we will tell you about January workshops.'),
+        ('How do I find out about January workshops in KL?',
+         'January workshop dates will be posted on our workshops page once they are confirmed. Until then, see the '
+         'workshops page for what is on now, or WhatsApp us on +60 10-277 9426 and we will send you the January dates '
+         'as soon as they are set. Beginners are welcome, a drink and all materials are included, and you take your '
+         'work home the same day.'),
+    ]
+    if rows:
+        left = christmas_join([
+            f"{christmas_label(s)} is on {day_date(s['date'])}, {fmt_time(s['time'])} to {fmt_time(s['end'])}"
+            + (f", at {rm(christmas_amount(s))} a person" if christmas_amount(s) else '') for s in rows])
+        faqs.append(('Is there still a December workshop after Christmas?',
+                     f"Yes. {left}, at our studio in Desa Sri Hartamas. It is listed above and opens its own page, "
+                     "where you book your seat. All materials are included, and you take home what you make the same day. "
+                     "Bringing a child? WhatsApp us their age first."))
+    faqs += [
+        ('Where are you, and where do I park?',
+         f"We're upstairs, above Savor, at {a['street']}, {a['postcode']} {a['city']}, a short drive from Mont Kiara. "
+         'Bake Lab dates run in Savor Restaurant on Level 1. For parking, WhatsApp us before you come and '
+         "we'll tell you the easiest place to leave your car."),
+        CHANGE_FAQ,
+    ]
+
+    dates_html = ''
+    if rows:
+        trs = ''.join(
+            f'<tr><td><b>{e(day_date(s["date"]))} · {e(fmt_range(s["time"] + "-" + s["end"]))}</b><br>'
+            f'<a href="{e(session_url(s))}">{e(christmas_label(s))}</a></td>'
+            f'<td class="muted">{e(session_length(s))}</td>'
+            f'<td><b>{one_price_html(s)}</b></td></tr>' for s in rows)
+        dates_html = f'''<section class="sec v-studio" id="dates"><div class="wrap" style="max-width:820px">
+  <div class="sec-head"><span class="eyebrow">One more December date</span><h2>Still to come in <em>December</em></h2></div>
+  <table class="price-table" aria-label="December workshop dates still to come"><thead><tr><th>Date and workshop</th><th>Length</th><th>Price</th></tr></thead><tbody>{trs}</tbody></table><p class="price-note">Prices are per person in MYR and include {e(POL['included'])}. Each date opens its own page, where you book your seat.</p>
+</div></section>
+'''
+
+    body = hero_band('Master Artist Studio Sessions', 'Christmas workshops in KL: <em>thank you, and on to January</em>',
+                     'Thank you for painting, baking and making with us this December at our studio in Desa Sri Hartamas. '
+                     'Our Christmas workshops are wrapping up, and we are looking ahead to January workshops. January dates '
+                     'are not listed here yet. See the <a href="/workshops/">workshops page</a> for what is on now, or '
+                     'WhatsApp us and we will tell you about January.',
+                     '<a class="btn" href="/workshops/">See workshops</a><a class="btn ghost" href="#january">January workshops</a>',
+                     crumbs(('/', 'Home'), ('/workshops/', 'Workshops'), (None, 'Christmas workshops in KL')),
+                     img=('golden-shores-workshop-1.jpg', 'Adults painting at a Sunday workshop'))
+    body += f'''<section class="sec v-studio" id="january"><div class="wrap" style="max-width:820px"><div class="sec-head"><span class="eyebrow">Looking ahead</span><h2>January <em>workshops</em> in KL</h2></div>
+  <div class="prose"><p>Planning something creative for the new year? Our January workshop dates will be posted on the <a href="/workshops/">workshops page</a> once they are confirmed. Until then, see what is on now there, or <a href="{e(wa_link)}">WhatsApp us on +60 10-277 9426</a> and we will tell you about January workshops as soon as dates are set.</p>
+  <p>Beginners are welcome, a drink and all materials are included, and you take your work home the same day. New to painting? Start with our <a href="/workshops/painting/">sip and paint workshops</a>, or see <a href="/prices/">workshop prices</a>. For ongoing learning, see our <a href="/classes/">weekly art classes</a>.</p></div>
+</div></section>
+{dates_html}<section class="sec v-studio" id="kids-christmas"><div class="wrap" style="max-width:820px"><div class="sec-head"><h2>{e(CHRISTMAS_KIDS_H2)}</h2></div>
+  <div class="prose"><p class="lead">Thank you to every family who joined our kids Christmas workshops this December. Planning a party or a creative day out? See <a href="/birthdays/">kids birthday parties</a>, or <a href="/workshops/kids/">kids workshops</a> for more one-off dates.</p></div>
+</div></section>
+<section class="sec v-studio"><div class="wrap"><div class="cta-card"><div><h2>New year <em>team days</em></h2>
+  <p>Art, baking or mixed team days are {rm(team_pp)} a person, minimum {team_min} people ({rm(team_total)}). Each extra person is {rm(team_extra)}. A team dinner and evening workshop is from {rm(dinner['per_person'])} a person including drinks, minimum {dinner['min_pax']} people (from {rm(dinner['per_person'] * dinner['min_pax'])}). Premium menus cost more. The price depends on the workshop chosen.</p></div>
+  <div class="hero-cta"><a class="btn" href="/groups/">Team days</a></div></div></div></section>
+''' + christmas_onward_links() + f'''
+<section class="sec alt v-studio" id="faq"><div class="wrap" style="max-width:820px"><div class="sec-head"><h2>Questions</h2></div>{FaqList(faqs)}</div></section>'''
+    collection = {'@context': 'https://schema.org', '@type': 'CollectionPage',
+                  'name': 'Christmas workshops in KL: thank you, and on to January', 'url': url, 'description': desc}
+    if rows:
+        collection['mainEntity'] = {'@type': 'ItemList', 'numberOfItems': len(rows), 'itemListElement': [
+            {'@type': 'ListItem', 'position': i, 'name': christmas_label(s), 'url': SITE['url'] + session_url(s)}
+            for i, s in enumerate(rows, start=1)]}
+    schema = '\n'.join([ld(breadcrumb_ld([('Home', SITE['url'] + '/'), ('Workshops', SITE['url'] + '/workshops/'), ('Christmas workshops in KL', url)])),
+                        ld(collection), ld(faq_ld(faqs))])
+    page(CHRISTMAS_PATH, title, desc, body, voice='studio', active='/workshops/', extra_head=schema + '\n',
+         data_attrs=' data-page="christmas-workshops"', wa=wa)
+
+
 def build_christmas_hub():
     """/christmas-workshops-kl/: the festive December dates, linked to their session pages.
     Once no festive date is left (KL date), the evergreen page is built instead."""
     rows = christmas_sessions()
+    if CHRISTMAS_JANUARY_FROM <= TODAY <= CHRISTMAS_JANUARY_UNTIL:
+        # 25 Dec 2026 to 31 Jan 2027: the approved January page (#184), even once the last December date has run.
+        return build_christmas_january()
     if not rows:
         return build_christmas_evergreen()
     title, desc = christmas_title(rows), christmas_desc(rows)
