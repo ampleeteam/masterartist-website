@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-25T15:17:27",
+ "generated": "2026-12-25T15:48:00",
  "currency": "MYR",
  "formats": [
   {
@@ -521,36 +521,6 @@
   "days": 42
  },
  "sessions": [
-  {
-   "id": "soap-making-2026-12-27-1500",
-   "format": "soap-making",
-   "name": "Soap Making",
-   "variant": null,
-   "discipline": "craft",
-   "date": "2026-12-27",
-   "day": "Sun",
-   "time": "15:00",
-   "end": "17:00",
-   "label": "Sun 27 Dec · 3pm",
-   "room": "L2 front room",
-   "price": 99,
-   "pair_price": null,
-   "price_set": "launch",
-   "price_unit": null,
-   "cap": 18,
-   "cap_unit": null,
-   "booked": 0,
-   "seats_left": 18,
-   "dine": true,
-   "dine_timing": "after",
-   "theme": "Soap Making",
-   "public_holiday": null,
-   "surcharge_waived": false,
-   "type": "workshop",
-   "confirm": false,
-   "public": true,
-   "next_session": null
-  },
   {
    "id": "baking-course-6wk-2026-12-28-1500",
    "format": "baking-course-6wk",
