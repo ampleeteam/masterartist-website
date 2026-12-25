@@ -21,6 +21,7 @@ Settled naming: `utm_campaign` uses the plan names, the Google campaign number m
 | team-building | TB | `utm_source=google&utm_medium=cpc&utm_campaign=team-building&utm_id={campaignid}&utm_content=TB&ma_creative={creative}&utm_term={keyword}&ma_adgroup={adgroupid}&ma_device={device}&ma_network={network}` |
 | birthdays | BD | `utm_source=google&utm_medium=cpc&utm_campaign=birthdays&utm_id={campaignid}&utm_content=BD&ma_creative={creative}&utm_term={keyword}&ma_adgroup={adgroupid}&ma_device={device}&ma_network={network}` |
 | workshops | WK | `utm_source=google&utm_medium=cpc&utm_campaign=workshops&utm_id={campaignid}&utm_content=WK&ma_creative={creative}&utm_term={keyword}&ma_adgroup={adgroupid}&ma_device={device}&ma_network={network}` |
+| baking (JP-G3) | WK | `utm_source=google&utm_medium=cpc&utm_campaign=workshops&utm_id={campaignid}&utm_content=WK&ma_creative={creative}&utm_term={keyword}&ma_adgroup={adgroupid}&ma_device={device}&ma_network={network}` |
 | mums | MM | `utm_source=google&utm_medium=cpc&utm_campaign=mums&utm_id={campaignid}&utm_content=MM&ma_creative={creative}&utm_term={keyword}&ma_adgroup={adgroupid}&ma_device={device}&ma_network={network}` |
 | kids | KC | `utm_source=google&utm_medium=cpc&utm_campaign=kids&utm_id={campaignid}&utm_content=KC&ma_creative={creative}&utm_term={keyword}&ma_adgroup={adgroupid}&ma_device={device}&ma_network={network}` |
 | evening | EV | `utm_source=google&utm_medium=cpc&utm_campaign=evening&utm_id={campaignid}&utm_content=EV&ma_creative={creative}&utm_term={keyword}&ma_adgroup={adgroupid}&ma_device={device}&ma_network={network}` |
@@ -28,6 +29,7 @@ Settled naming: `utm_campaign` uses the plan names, the Google campaign number m
 
 Notes:
 - Today the account has five campaigns: "MA Search – Workshops KL" and "MA Search – Brand" (enabled), "MA Search - Local Classes" and "MA Search – Maps Near Me" (paused), and "Master Artist Google Ad" (removed). There is no baking campaign. The six plan campaigns do not exist yet, so their suffixes are for when they are created. Which plan name the existing Workshops KL, Local Classes and Maps Near Me campaigns should use is a manager decision.
+- Baking (JP-G3) is the January plan's Baking campaign. It uses the workshops line unchanged, with audience code WK (Claude Duet, CD-20261223-18).
 - Brand is not one of the six plan names and has no audience code, so `utm_campaign=brand` is only a proposal and `utm_content` is left out. Brand visitors still get an audience from the page they land on.
 - Changing a live campaign's suffix needs a manager's approval. Accepted is not approval.
 
