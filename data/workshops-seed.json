@@ -103,7 +103,7 @@
       "name": "Glow-in-the-Dark Canvas",
       "discipline": "art",
       "duration_min": 120,
-      "price": 85,
+      "price": 89,
       "pair_price": 153,
       "cap": 18,
       "room": "L2 front room",
@@ -133,7 +133,7 @@
       "name": "Chunky Crochet",
       "discipline": "craft",
       "duration_min": 120,
-      "price": 120,
+      "price": 129,
       "pair_price": 225,
       "cap": 14,
       "room": "L2 front room",
@@ -903,7 +903,8 @@
         "room": "l2-front",
         "price": 89,
         "cap": 16,
-        "teacher": "Sabrina Hew"
+        "teacher": "Sabrina Hew",
+        "seo_title": "Floral Impasto & Moonlight Lantern · Sun 10 Jan"
       },
       {
         "id": "chunky-yarn-bag-2027-01-10-1500",
@@ -928,6 +929,19 @@
         "room_label": "Savor Restaurant, Level 1, Sri Hartamas",
         "price": 110,
         "cap": 20,
+        "teacher": "Sabrina Hew"
+      },
+      {
+        "id": "textured-canvas-2027-01-10-1900",
+        "date": "2027-01-10",
+        "time": "19:00",
+        "end": "21:00",
+        "format": "textured-canvas",
+        "name": "Moonlight Lantern (Lights on Canvas)",
+        "theme": "Moonlight Lantern (Lights on Canvas)",
+        "room": "l2-front",
+        "price": 110,
+        "cap": 16,
         "teacher": "Sabrina Hew"
       },
       {

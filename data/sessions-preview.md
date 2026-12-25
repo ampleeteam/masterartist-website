@@ -10,6 +10,7 @@ Generated 2026-12-25 — public sessions to 2027-02-05.
 - **10:00–12:00** Textured & Impasto Canvas · Floral Impasto · L2 front room · RM89 · Dine add-on (after) · 16 of 16 seats left
 - **15:00–17:30** Bake Lab · Cinnamon Rolls · Savor Restaurant, Level 1, Sri Hartamas · RM110 · Dine add-on (after) · 20 of 20 seats left
 - **15:00–17:30** Chunky Yarn · Chunky Yarn · L2 front room · RM129 · Dine add-on (after) · 15 of 15 seats left
+- **19:00–21:00** Moonlight Lantern (Lights on Canvas) · Moonlight Lantern (Lights on Canvas) · L2 front room · RM110 · Dine add-on (before) · 16 of 16 seats left
 
 ## Monday 11 January 2027
 - **15:00–17:30** Baking Course (6 weeks) · L1 kitchen (Savor) · RM450 · 20 of 20 seats left
