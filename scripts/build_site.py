@@ -3377,12 +3377,11 @@ def build_christmas_january():
     faqs = [
         ('What happens to this page after Christmas?',
          'Thank you for joining our Christmas workshops this December at our studio in Desa Sri Hartamas. From 25 Dec, '
-         'this page looks ahead to January workshops. January dates are not listed here yet, so see the workshops page '
-         'for what is on now, or WhatsApp us on +60 10-277 9426 and we will tell you about January workshops.'),
+         'this page looks ahead to January workshops. See the workshops page for the January dates, '
+         'or WhatsApp us on +60 10-277 9426 and we will tell you about January workshops.'),
         ('How do I find out about January workshops in KL?',
-         'January workshop dates will be posted on our workshops page once they are confirmed. Until then, see the '
-         'workshops page for what is on now, or WhatsApp us on +60 10-277 9426 and we will send you the January dates '
-         'as soon as they are set. Beginners are welcome, a drink and all materials are included, and you take your '
+         'See the workshops page for the January dates, or WhatsApp us on +60 10-277 9426 and we will tell you about '
+         'January workshops. Beginners are welcome, a drink and all materials are included, and you take your '
          'work home the same day.'),
     ]
     if rows:
@@ -3416,14 +3415,14 @@ def build_christmas_january():
 
     body = hero_band('Master Artist Studio Sessions', 'Christmas workshops in KL: <em>thank you, and on to January</em>',
                      'Thank you for painting, baking and making with us this December at our studio in Desa Sri Hartamas. '
-                     'Our Christmas workshops are wrapping up, and we are looking ahead to January workshops. January dates '
-                     'are not listed here yet. See the <a href="/workshops/">workshops page</a> for what is on now, or '
+                     'Our Christmas workshops are wrapping up, and we are looking ahead to January workshops. See the '
+                     '<a href="/workshops/">workshops page</a> for the January dates, or '
                      'WhatsApp us and we will tell you about January.',
                      '<a class="btn" href="/workshops/">See workshops</a><a class="btn ghost" href="#january">January workshops</a>',
                      crumbs(('/', 'Home'), ('/workshops/', 'Workshops'), (None, 'Christmas workshops in KL')),
                      img=('golden-shores-workshop-1.jpg', 'Adults painting at a Sunday workshop'))
     body += f'''<section class="sec v-studio" id="january"><div class="wrap" style="max-width:820px"><div class="sec-head"><span class="eyebrow">Looking ahead</span><h2>January <em>workshops</em> in KL</h2></div>
-  <div class="prose"><p>Planning something creative for the new year? Our January workshop dates will be posted on the <a href="/workshops/">workshops page</a> once they are confirmed. Until then, see what is on now there, or <a href="{e(wa_link)}">WhatsApp us on +60 10-277 9426</a> and we will tell you about January workshops as soon as dates are set.</p>
+  <div class="prose"><p>Planning something creative for the new year? See the <a href="/workshops/">workshops page</a> for the January dates, or <a href="{e(wa_link)}">WhatsApp us on +60 10-277 9426</a> and we will tell you about January workshops.</p>
   <p>Beginners are welcome, a drink and all materials are included, and you take your work home the same day. New to painting? Start with our <a href="/workshops/painting/">sip and paint workshops</a>, or see <a href="/prices/">workshop prices</a>. For ongoing learning, see our <a href="/classes/">weekly art classes</a>.</p></div>
 </div></section>
 {dates_html}<section class="sec v-studio" id="kids-christmas"><div class="wrap" style="max-width:820px"><div class="sec-head"><h2>{e(CHRISTMAS_KIDS_H2)}</h2></div>
