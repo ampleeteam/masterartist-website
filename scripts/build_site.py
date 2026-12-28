@@ -1750,6 +1750,12 @@ def home_art_guide_line():
             '<a href="/blog/art-workshop-kl/">art workshops in KL guide</a> covers the themes, times and how to book.</p>')
 
 
+def home_sip_paint_line():
+    """Home link to the sip and paint blog post (28 Dec 2026 Semrush review: more internal links to it)."""
+    return ('<p style="margin-top:12px">First time at a sip and paint? Our '
+            '<a href="/blog/sip-and-paint-kl/">sip and paint guide</a> covers what happens in the two hours, the painting formats and how to book.</p>')
+
+
 def home_date_night_line():
     """Home link to /date-night-kl/ (20 Dec 2026 SEO/GEO brief). Prices are the ones the date night page shows."""
     acr = FORMATS['acrylic-canvas']
@@ -1801,6 +1807,7 @@ def build_home():
   {christmas_link_line('See all Christmas workshops', ' style="margin-top:20px"')}
   {home_bake_line()}
   {home_art_guide_line()}
+  {home_sip_paint_line()}
   {home_date_night_line()}
 </div></section>'''
     made = '''<section class="sec"><div class="wrap">
@@ -2445,7 +2452,8 @@ def format_related_links(f):
     if not christmas_sessions():
         xmas = ''
     if f['id'] in ('acrylic-canvas', 'textured-canvas'):
-        xmas += ' A paint night for two? See <a href="/workshops/painting/">sip and paint dates</a>.'
+        xmas += (' A paint night for two? See <a href="/workshops/painting/">sip and paint dates</a>.'
+                 ' New to it? Read our <a href="/blog/sip-and-paint-kl/">sip and paint guide</a>.')
     return f'<p>{lead}{xmas}</p>'
 
 
@@ -2535,6 +2543,9 @@ def build_format(f):
   {more}
 </div></section>'''
     classes_note = ''
+    if f['id'] in ('watercolour-botanicals', 'glow-canvas'):
+        classes_note = ('<p>First time painting? Read our <a href="/blog/sip-and-paint-kl/">sip and paint guide</a>: '
+                        'what happens in the two hours, what is included and how to book.</p>')
     if f['id'] == 'kids':
         body += kids_workshops_answer(f, sessions)
         classes_note = ('<p>These dates are one-off workshops. Weekly art classes, with the same teacher every week, are on '
@@ -2662,6 +2673,20 @@ def event_name_desc(s):
     return name, f['summary']
 
 
+EVENT_IMAGE_FALLBACK = 'golden-shores-workshop-1.jpg'   # real studio photo; also the og:image of /workshops/ pages
+
+
+def event_image(s):
+    """Photo for Event.image. Google lists image for events, and Semrush counts an Event without
+    one as a structured data error (6 on the 15 Dec 2026 crawl). Formats with only a drawn tile or a
+    stock photo (STAND_INS), formats with no photo, and sessions under their own label use the
+    studio photo the page already shares as its og:image."""
+    fmt = s['format']
+    if fmt in PHOTOS and fmt not in STAND_INS and not own_label(s):
+        return PHOTOS[fmt][0]
+    return EVENT_IMAGE_FALLBACK
+
+
 def event_ld(s, url):
     loc = place()
     if s.get('location_name'):
@@ -2671,11 +2696,9 @@ def event_ld(s, url):
     event = {'@context': 'https://schema.org', '@type': 'Event', 'name': name,
              'description': desc, 'startDate': f"{s['date']}T{s['time']}:00+08:00", 'endDate': f"{s['date']}T{s['end']}:00+08:00",
              'eventStatus': 'https://schema.org/EventScheduled', 'eventAttendanceMode': 'https://schema.org/OfflineEventAttendanceMode',
-             'location': loc, 'image': [SITE['url'] + '/' + PHOTOS[s['format']][0]] if s['format'] in PHOTOS and s['format'] not in STAND_INS and not own_label(s) else [],
+             'location': loc, 'image': [SITE['url'] + '/' + event_image(s)],
              'organizer': {'@type': 'Organization', 'name': SITE['name'], 'url': SITE['url']},
              'performer': session_performer(s)}
-    if not event['image']:
-        del event['image']   # an empty image list is not valid; leave the field out
     offers = session_offer_list(s, url)
     if offers:
         event['offers'] = offers_valid_from(offers, s)
@@ -3627,7 +3650,7 @@ def build_date_night():
   <p>Valentine's Day falls on a Sunday in 2027. Our February dates are coming soon. Message us on WhatsApp and we will send them as soon as they open.</p>
 </div></div></section>
 <section class="sec v-studio" id="faq"><div class="wrap" style="max-width:820px"><div class="sec-head"><h2>Questions</h2></div>{FaqList(faqs)}
-  <p>More ideas: <a href="/workshops/painting/">painting workshops</a> and <a href="/workshops/bake-lab/">baking workshops in KL</a>.</p></div></section>'''
+  <p>More ideas: <a href="/workshops/painting/">painting workshops</a> and <a href="/workshops/bake-lab/">baking workshops in KL</a>. First time painting together? Read our <a href="/blog/sip-and-paint-kl/">sip and paint guide</a>.</p></div></section>'''
     schema = '\n'.join([ld(breadcrumb_ld([('Home', SITE['url'] + '/'), ('Workshops', SITE['url'] + '/workshops/'), ('Date night in KL', SITE['url'] + DATE_NIGHT_PATH)])),
                         ld(date_night_offer_ld(ids)),
                         ld(faq_ld([(answer_q, answer_a)] + faqs))])
