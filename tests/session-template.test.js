@@ -69,28 +69,43 @@ test('every built session page has a clean meta description of 155 characters or
 
 const NONE = 'New dates are coming soon';
 
+// Format pages under /workshops/<format>/, redirect stubs skipped. Which formats have dates changes as the
+// schedule rolls, so the checks below follow each page's own dates instead of naming December formats.
+const formatPages = () => fs.readdirSync(path.join(root, 'workshops'), { withFileTypes: true })
+  .filter((d) => d.isDirectory() && fs.existsSync(path.join(root, 'workshops', d.name, 'index.html')))
+  .map((d) => 'workshops/' + d.name + '/index.html')
+  .filter((rel) => !text(rel).includes('http-equiv="refresh"') && !text(rel).includes('name="robots" content="noindex'));
+
 test('the empty-calendar sentence is not in the page text while dates are listed', () => {
-  for (const rel of ['index.html', 'workshops/index.html', 'workshops/candle-making/index.html',
-    'workshops/acrylic-canvas/index.html']) {
-    const html = text(rel);
-    assert.ok(html.includes('data-start='), `${rel} lists dates`);
-    assert.ok(!html.includes(NONE), `${rel} still carries the empty-calendar sentence`);
+  const pages = ['index.html', 'workshops/index.html', ...formatPages()];
+  const listed = pages.filter((rel) => text(rel).includes('data-start='));
+  assert.ok(listed.length >= 2, 'pages listing dates found');
+  for (const rel of listed) {
+    assert.ok(!text(rel).includes(NONE), rel + ' lists dates but still carries the empty-calendar sentence');
   }
-  // A session page is itself a listed date (it may have no other dates to list, e.g. Candle 20 Dec
-  // once 23 Dec left the schedule on 3 Dec), so it never carries the empty-calendar sentence.
+  // A session page is itself a listed date (it may have no other dates to list), so it never carries
+  // the empty-calendar sentence.
   for (const rel of sessionPages()) {
-    assert.ok(!text(rel).includes(NONE), `${rel} still carries the empty-calendar sentence`);
+    assert.ok(!text(rel).includes(NONE), rel + ' still carries the empty-calendar sentence');
   }
 });
 
 test('a format with no dates keeps the sentence in its HTML, and ma.js writes it for passed dates', () => {
-  const none = text('workshops/glow-canvas/index.html');
-  assert.ok(!none.includes('data-start='), 'glow canvas has no dates in this build');
-  assert.ok(none.includes(NONE), 'no dates listed: the sentence stays visible');
+  const formats = formatPages();
+  assert.ok(formats.length > 3, 'format pages found');
+  const empty = formats.filter((rel) => !text(rel).includes('data-start='));
+  for (const rel of empty) {
+    const html = text(rel);
+    assert.ok(html.includes(NONE), rel + ' lists no dates: the sentence stays visible');
+    assert.match(html, /<p data-none-text>[^<]*New dates are coming soon/, rel + ': the sentence sits in the data-none-text paragraph');
+  }
+  for (const rel of formats.filter((r) => text(r).includes('data-start='))) {
+    assert.match(text(rel), /<p data-none-text><\/p>/, rel + ' lists dates: the data-none-text paragraph stays empty');
+  }
   const js = text('assets/ma.js');
   const py = text('scripts/build_site.py');
   const sentence = py.match(/NO_DATES_TEXT = '([^']+)'/)[1];
-  assert.ok(js.includes(`NONE_TEXT = '${sentence}'`), 'ma.js wording matches NO_DATES_TEXT');
+  assert.ok(js.includes("NONE_TEXT = '" + sentence + "'"), 'ma.js wording matches NO_DATES_TEXT');
   assert.ok(js.includes('[data-none-text]'), 'ma.js fills the empty paragraph');
 });
 
@@ -173,18 +188,22 @@ test('a session page shows a price and an Offer together, or neither: never an O
 
 test('every home-page schedule card shows its session price, or "Ask us on WhatsApp" when there is none', () => {
   const home = text('index.html');
+  // Two sessions can start at the same time (e.g. Bake Lab and Chunky Yarn, Sun 10 Jan 3pm), so each card is
+  // matched to its own session by its link (/workshops/<format>/<date>/) and start time, not by start time alone.
   const sessions = py(`
 import sys, json
 sys.path.insert(0, 'scripts')
 import build_site as b
-print(json.dumps([{'date': s['date'], 'time': s['time'], 'confirm': bool(s.get('confirm')), 'price': b.charge_price(b.listed(s)) if not s.get('confirm') else None} for s in b.PUB]))
+print(json.dumps([{'date': s['date'], 'time': s['time'], 'path': f"/workshops/{s['format']}/{s['date']}/", 'confirm': bool(s.get('confirm')), 'price': b.charge_price(b.listed(s)) if not s.get('confirm') else None} for s in b.PUB]))
 `);
   const cards = [...home.matchAll(/<article class="card v-studio" data-start="([^"]+)">(.*?)<\/article>/gs)];
   assert.ok(cards.length > 0, 'home page has schedule cards');
   let checked = 0;
   for (const [, start, body] of cards) {
-    const match = sessions.filter((s) => `${s.date}T${s.time}:00+08:00` === start);
+    const hrefs = [...body.matchAll(/href="(\/workshops\/[a-z0-9-]+\/\d{4}-\d{2}-\d{2}\/)"/g)].map((m) => m[1]);
+    const match = sessions.filter((s) => `${s.date}T${s.time}:00+08:00` === start && hrefs.includes(s.path));
     if (match.length === 0) continue;
+    assert.equal(match.length, 1, `${start} ${hrefs.join(' ')}: card matched to one session`);
     const price = body.match(/<div class="price">(.*?)<\/div>/s)[1];
     for (const s of match) {
       if (s.price) assert.ok(price.includes(`RM${s.price}`), `${start}: card says "${price}", session price is RM${s.price}`);
