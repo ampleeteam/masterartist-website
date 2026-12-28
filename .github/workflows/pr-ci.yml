@@ -31,6 +31,8 @@ jobs:
         run: |
           node --test tests/*.test.js
           node tools/test_attribution.mjs
+      - name: Install Python test dependency (tools/build_blog.py needs bleach)
+        run: pip install bleach
       - name: Python tests
         run: |
           status=0
