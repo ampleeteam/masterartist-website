@@ -478,3 +478,30 @@ details.acc > div p:last-child { margin: 0; }
 
 /* Book on the event page: space between the note and the WhatsApp button */
 .booking .note + .btn { margin-top: 12px; }
+
+/* ---------- Book & pay online (dated workshop pages and format-page Next dates) ---------- */
+.book-online-box { background: var(--surface); border: 1px solid var(--rule); border-radius: var(--radius-card); padding: 16px; margin: 0 0 14px; box-shadow: var(--shadow); }
+.book-online-box .btn.book-online { font-size: 17px; min-height: 52px; }
+.book-online-box .note { font-size: 13.5px; color: var(--muted); margin: 8px 0 0; text-align: center; }
+.next-book { display: flex; flex-direction: column; gap: 8px; flex: 0 0 auto; min-width: 170px; }
+.next-book .btn { width: 100%; justify-content: center; }
+.next-book .btn.ghost { padding: 9px 16px; min-height: 40px; font-size: 14px; }
+
+/* Phone: the sticky header wraps onto two rows (about 121px), taller than the 84px scroll padding, so an
+   anchor jump or scrollIntoView put the booking heading under it. Leave room for the taller header. */
+@media (max-width: 600px) {
+  html { scroll-padding-top: 136px; }
+  .slot, .booking, .booking h2, .book-online-box, .times, [id] { scroll-margin-top: 136px; }
+}
+/* Phone: the floating WhatsApp button sits over the bottom-right corner. Bottom padding lets the end of the
+   page scroll clear of it, and the booking form keeps its lower text clear of that corner. */
+@media (max-width: 860px) {
+  body { padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
+  .wa-float { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
+  html { scroll-padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
+  .slot .booking, .slot .facts, .next-date { scroll-margin-bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
+  /* The facts card keeps room under its last row, so the Room text (e.g. "Savor Restaurant, Level 1, Sri Hartamas")
+     can scroll clear of the floating button instead of ending underneath it. */
+  .slot .facts { padding-bottom: calc(22px + 56px); }
+  .next-book { padding-bottom: 4px; }
+}

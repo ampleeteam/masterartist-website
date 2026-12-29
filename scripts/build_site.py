@@ -663,6 +663,63 @@ def books_on_event_page(s):
             and consent_kind(s) == 'adult')
 
 
+BOOK_ID = re.compile(r'^[a-z0-9][a-z0-9-]{2,100}$')   # same rule as scripts/book_links.py
+
+
+def book_online_open(s):
+    """A dated workshop that is on sale gets a "Book & pay online" button to masterartist.co/book/<session id>/,
+    which opens that session's Book & Dine page (event.masterartist.co/<id>). Not for a date with no price yet,
+    a sold-out date, a past date, a session that already books on the event page (it has its own button),
+    or a discipline not switched on in booking.book_online_categories (baking is never on).
+    The /book/ pages are built from assets/sessions.json, which holds the priced public sessions (PUB)."""
+    if s.get('confirm') or not s.get('price') or s.get('type', 'workshop') != 'workshop':
+        return False
+    if s.get('seats_left') == 0 or books_on_event_page(s):
+        return False
+    if str(s.get('date', '')) < kl_today().isoformat():
+        return False
+    if not book_online_category_on(s):
+        return False
+    return bool(BOOK_ID.match(str(s.get('id', '')))) and any(x['id'] == s['id'] for x in PUB)
+
+
+def book_online_discipline(s):
+    """The session's own discipline, else its format's (art, craft, baking, ...)."""
+    return s.get('discipline') or FORMATS.get(s.get('format'), {}).get('discipline')
+
+
+def book_online_category_on(s):
+    """David Ng, 29 Dec 2026: the Book & pay online button is on for art and craft workshops only.
+
+    booking.book_online_categories in data/site.json lists the disciplines that show it. Baking never shows it,
+    whatever the list says, and neither do kids sessions: both keep the WhatsApp form until the event page
+    collects their consents. This is separate from booking.event_page, which stays off.
+    """
+    allowed = EVENT_BOOKING.get('book_online_categories') or []
+    fmt_disc = FORMATS.get(s.get('format'), {}).get('discipline')
+    if 'baking' in (book_online_discipline(s), fmt_disc) or consent_kind(s) != 'adult':
+        return False
+    return book_online_discipline(s) in allowed
+
+
+def book_online_url(s):
+    return f"/book/{s['id']}/"
+
+
+def BookOnlineButton(s, cls='btn block'):
+    return (f'<a class="{cls} book-online" href="{e(book_online_url(s))}" data-book-online '
+            f'data-book-session="{e(s["id"])}" data-format="{e(s["format"])}">Book &amp; pay online</a>')
+
+
+def BookOnlineBlock(s):
+    """Primary online booking above the WhatsApp form on a dated workshop page; WhatsApp stays below."""
+    if not book_online_open(s):
+        return ''
+    return (f'<div class="book-online-box v-studio">{BookOnlineButton(s)}'
+            '<p class="note">Choose your seats and pay by card or FPX online banking. '
+            'Or book on WhatsApp with the form below.</p></div>')
+
+
 def event_page_url(s):
     base = (EVENT_BOOKING.get('event_url') or 'https://event.masterartist.co/').rstrip('/')
     return f"{base}/{s['id']}?utm_source=masterartist.co&utm_medium=website&utm_campaign={s['format']}"
@@ -2207,6 +2264,10 @@ def UpcomingBlock(sessions, ask, limit=3, show_format=False):
                     f'data-format="{e(s["format"])}">{e("Book & Dine" if s.get("event_page") else "Book your seats")}</a>')
         else:
             book = WhatsAppButton(wa_studio(s), "studio", "Ask us on WhatsApp" if s.get("confirm") or not s.get("price") else "Book on WhatsApp", cls="btn wa", fmt=s["format"], session=s["id"])
+            if book_online_open(s):
+                # Online booking first; the WhatsApp button stays as the secondary option.
+                book = (f'<div class="next-book">{BookOnlineButton(s, cls="btn")}'
+                        + book.replace('class="btn wa"', 'class="btn ghost"', 1) + '</div>')
         items.append(
             f'<li class="next-date" data-start="{s["date"]}T{s["time"]}:00+08:00">'
             f'<div><b>{e(label)}</b><a class="theme" href="{link}">{e(theme)}</a>{fmt_link}'
@@ -2780,7 +2841,7 @@ def build_session_day(slots):
                  ('Room', e(s['room'])), ('Seats', seats_html(s))]
         if s.get('public_holiday'):
             items.append(('Holiday', e(s['public_holiday']) + (' · no surcharge' if s.get('surcharge_waived') else '')))
-        action = SoldOut(s) if s['seats_left'] == 0 else BookingEmbed(s)
+        action = SoldOut(s) if s['seats_left'] == 0 else BookOnlineBlock(s) + BookingEmbed(s)
         # A time whose Event description is not the page's lede (two pieces on one day) shows its own line,
         # so every Event description on the page is text the page shows.
         own = event_name_desc(s)[1]
