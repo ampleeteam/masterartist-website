@@ -76,6 +76,7 @@
   "booking": {
     "event_page": false,
     "event_url": "https://event.masterartist.co/",
-    "note": "event_page true: adult workshop session pages send Book to the event page (seats, a Savor meal per guest, Stripe). Baking, kids and pair-priced sessions keep the WhatsApp form until the event page collects their consents and pair prices. Switch on after a real paid test booking on the event page."
+    "book_online_categories": ["art", "craft"],
+    "note": "book_online_categories: disciplines whose dated workshop pages show the separate Book & pay online button to /book/<session id>/. 29 Dec 2026: David Ng approved it for art and craft classes now (\"ship the Book & pay online button for art and craft classes now, baking stays on WhatsApp\"); baking never shows it, and kids sessions keep the WhatsApp form, until the event page collects their consents. event_page true: adult workshop session pages send Book to the event page (seats, a Savor meal per guest, Stripe). Baking, kids and pair-priced sessions keep the WhatsApp form until the event page collects their consents and pair prices. Switch on after a real paid test booking on the event page."
   }
 }

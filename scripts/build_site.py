@@ -669,7 +669,8 @@ BOOK_ID = re.compile(r'^[a-z0-9][a-z0-9-]{2,100}$')   # same rule as scripts/boo
 def book_online_open(s):
     """A dated workshop that is on sale gets a "Book & pay online" button to masterartist.co/book/<session id>/,
     which opens that session's Book & Dine page (event.masterartist.co/<id>). Not for a date with no price yet,
-    a sold-out date, a past date, or a session that already books on the event page (it has its own button).
+    a sold-out date, a past date, a session that already books on the event page (it has its own button),
+    or a discipline not switched on in booking.book_online_categories (baking is never on).
     The /book/ pages are built from assets/sessions.json, which holds the priced public sessions (PUB)."""
     if s.get('confirm') or not s.get('price') or s.get('type', 'workshop') != 'workshop':
         return False
@@ -677,7 +678,28 @@ def book_online_open(s):
         return False
     if str(s.get('date', '')) < kl_today().isoformat():
         return False
+    if not book_online_category_on(s):
+        return False
     return bool(BOOK_ID.match(str(s.get('id', '')))) and any(x['id'] == s['id'] for x in PUB)
+
+
+def book_online_discipline(s):
+    """The session's own discipline, else its format's (art, craft, baking, ...)."""
+    return s.get('discipline') or FORMATS.get(s.get('format'), {}).get('discipline')
+
+
+def book_online_category_on(s):
+    """David Ng, 29 Dec 2026: the Book & pay online button is on for art and craft workshops only.
+
+    booking.book_online_categories in data/site.json lists the disciplines that show it. Baking never shows it,
+    whatever the list says, and neither do kids sessions: both keep the WhatsApp form until the event page
+    collects their consents. This is separate from booking.event_page, which stays off.
+    """
+    allowed = EVENT_BOOKING.get('book_online_categories') or []
+    fmt_disc = FORMATS.get(s.get('format'), {}).get('discipline')
+    if 'baking' in (book_online_discipline(s), fmt_disc) or consent_kind(s) != 'adult':
+        return False
+    return book_online_discipline(s) in allowed
 
 
 def book_online_url(s):
