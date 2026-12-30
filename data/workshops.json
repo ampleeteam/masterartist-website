@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-30T10:36:53",
+ "generated": "2026-12-31T06:26:39",
  "currency": "MYR",
  "formats": [
   {
@@ -517,7 +517,7 @@
   }
  },
  "window": {
-  "from": "2026-12-30",
+  "from": "2026-12-31",
   "days": 42
  },
  "sessions": [
