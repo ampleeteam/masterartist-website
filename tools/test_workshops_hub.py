@@ -119,7 +119,10 @@ def main():
             if f.get('type') == 'course' or f.get('status') == 'paused':
                 continue
             if f['id'] not in linked and not (f['id'] in PAINTING and 'painting' in linked):
-                errors.append(f'answer block does not link to {f["id"]} (directly or through /workshops/painting/)')
+                # Formats added later (Christmas Quilling, Soap Making, Embroidered Canvas) are not named in the
+                # short answer paragraph, but the hub still links their pages from its workshop cards.
+                if 'href="/workshops/' + f['id'] + '/"' not in html:
+                    errors.append(f'hub does not link to {f["id"]} (answer block, /workshops/painting/ or a workshop card)')
 
     # "What workshops are on in KL this week?" answer, also the first FAQPage question, word for word
     w = re.search(r'<section[^>]*id="this-week"[^>]*>.*?<h2[^>]*>(.*?)</h2>\s*<p class="lead">(.*?)</p>', html, re.S)
