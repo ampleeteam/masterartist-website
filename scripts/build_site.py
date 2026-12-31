@@ -663,6 +663,63 @@ def books_on_event_page(s):
             and consent_kind(s) == 'adult')
 
 
+BOOK_ID = re.compile(r'^[a-z0-9][a-z0-9-]{2,100}$')   # same rule as scripts/book_links.py
+
+
+def book_online_open(s):
+    """A dated workshop that is on sale gets a "Book & pay online" button to masterartist.co/book/<session id>/,
+    which opens that session's Book & Dine page (event.masterartist.co/<id>). Not for a date with no price yet,
+    a sold-out date, a past date, a session that already books on the event page (it has its own button),
+    or a discipline not switched on in booking.book_online_categories (baking is never on).
+    The /book/ pages are built from assets/sessions.json, which holds the priced public sessions (PUB)."""
+    if s.get('confirm') or not s.get('price') or s.get('type', 'workshop') != 'workshop':
+        return False
+    if s.get('seats_left') == 0 or books_on_event_page(s):
+        return False
+    if str(s.get('date', '')) < kl_today().isoformat():
+        return False
+    if not book_online_category_on(s):
+        return False
+    return bool(BOOK_ID.match(str(s.get('id', '')))) and any(x['id'] == s['id'] for x in PUB)
+
+
+def book_online_discipline(s):
+    """The session's own discipline, else its format's (art, craft, baking, ...)."""
+    return s.get('discipline') or FORMATS.get(s.get('format'), {}).get('discipline')
+
+
+def book_online_category_on(s):
+    """David Ng, 29 Dec 2026: the Book & pay online button is on for art and craft workshops only.
+
+    booking.book_online_categories in data/site.json lists the disciplines that show it. Baking never shows it,
+    whatever the list says, and neither do kids sessions: both keep the WhatsApp form until the event page
+    collects their consents. This is separate from booking.event_page, which stays off.
+    """
+    allowed = EVENT_BOOKING.get('book_online_categories') or []
+    fmt_disc = FORMATS.get(s.get('format'), {}).get('discipline')
+    if 'baking' in (book_online_discipline(s), fmt_disc) or consent_kind(s) != 'adult':
+        return False
+    return book_online_discipline(s) in allowed
+
+
+def book_online_url(s):
+    return f"/book/{s['id']}/"
+
+
+def BookOnlineButton(s, cls='btn block'):
+    return (f'<a class="{cls} book-online" href="{e(book_online_url(s))}" data-book-online '
+            f'data-book-session="{e(s["id"])}" data-format="{e(s["format"])}">Book &amp; pay online</a>')
+
+
+def BookOnlineBlock(s):
+    """Primary online booking above the WhatsApp form on a dated workshop page; WhatsApp stays below."""
+    if not book_online_open(s):
+        return ''
+    return (f'<div class="book-online-box v-studio">{BookOnlineButton(s)}'
+            '<p class="note">Choose your seats and pay by card or FPX online banking. '
+            'Or book on WhatsApp with the form below.</p></div>')
+
+
 def event_page_url(s):
     base = (EVENT_BOOKING.get('event_url') or 'https://event.masterartist.co/').rstrip('/')
     return f"{base}/{s['id']}?utm_source=masterartist.co&utm_medium=website&utm_campaign={s['format']}"
@@ -1750,6 +1807,12 @@ def home_art_guide_line():
             '<a href="/blog/art-workshop-kl/">art workshops in KL guide</a> covers the themes, times and how to book.</p>')
 
 
+def home_sip_paint_line():
+    """Home link to the sip and paint blog post (28 Dec 2026 Semrush review: more internal links to it)."""
+    return ('<p style="margin-top:12px">First time at a sip and paint? Our '
+            '<a href="/blog/sip-and-paint-kl/">sip and paint guide</a> covers what happens in the two hours, the painting formats and how to book.</p>')
+
+
 def home_date_night_line():
     """Home link to /date-night-kl/ (20 Dec 2026 SEO/GEO brief). Prices are the ones the date night page shows."""
     acr = FORMATS['acrylic-canvas']
@@ -1801,6 +1864,7 @@ def build_home():
   {christmas_link_line('See all Christmas workshops', ' style="margin-top:20px"')}
   {home_bake_line()}
   {home_art_guide_line()}
+  {home_sip_paint_line()}
   {home_date_night_line()}
 </div></section>'''
     made = '''<section class="sec"><div class="wrap">
@@ -2200,6 +2264,10 @@ def UpcomingBlock(sessions, ask, limit=3, show_format=False):
                     f'data-format="{e(s["format"])}">{e("Book & Dine" if s.get("event_page") else "Book your seats")}</a>')
         else:
             book = WhatsAppButton(wa_studio(s), "studio", "Ask us on WhatsApp" if s.get("confirm") or not s.get("price") else "Book on WhatsApp", cls="btn wa", fmt=s["format"], session=s["id"])
+            if book_online_open(s):
+                # Online booking first; the WhatsApp button stays as the secondary option.
+                book = (f'<div class="next-book">{BookOnlineButton(s, cls="btn")}'
+                        + book.replace('class="btn wa"', 'class="btn ghost"', 1) + '</div>')
         items.append(
             f'<li class="next-date" data-start="{s["date"]}T{s["time"]}:00+08:00">'
             f'<div><b>{e(label)}</b><a class="theme" href="{link}">{e(theme)}</a>{fmt_link}'
@@ -2445,7 +2513,8 @@ def format_related_links(f):
     if not christmas_sessions():
         xmas = ''
     if f['id'] in ('acrylic-canvas', 'textured-canvas'):
-        xmas += ' A paint night for two? See <a href="/workshops/painting/">sip and paint dates</a>.'
+        xmas += (' A paint night for two? See <a href="/workshops/painting/">sip and paint dates</a>.'
+                 ' New to it? Read our <a href="/blog/sip-and-paint-kl/">sip and paint guide</a>.')
     return f'<p>{lead}{xmas}</p>'
 
 
@@ -2535,6 +2604,9 @@ def build_format(f):
   {more}
 </div></section>'''
     classes_note = ''
+    if f['id'] in ('watercolour-botanicals', 'glow-canvas'):
+        classes_note = ('<p>First time painting? Read our <a href="/blog/sip-and-paint-kl/">sip and paint guide</a>: '
+                        'what happens in the two hours, what is included and how to book.</p>')
     if f['id'] == 'kids':
         body += kids_workshops_answer(f, sessions)
         classes_note = ('<p>These dates are one-off workshops. Weekly art classes, with the same teacher every week, are on '
@@ -2662,6 +2734,20 @@ def event_name_desc(s):
     return name, f['summary']
 
 
+EVENT_IMAGE_FALLBACK = 'golden-shores-workshop-1.jpg'   # real studio photo; also the og:image of /workshops/ pages
+
+
+def event_image(s):
+    """Photo for Event.image. Google lists image for events, and Semrush counts an Event without
+    one as a structured data error (6 on the 15 Dec 2026 crawl). Formats with only a drawn tile or a
+    stock photo (STAND_INS), formats with no photo, and sessions under their own label use the
+    studio photo the page already shares as its og:image."""
+    fmt = s['format']
+    if fmt in PHOTOS and fmt not in STAND_INS and not own_label(s):
+        return PHOTOS[fmt][0]
+    return EVENT_IMAGE_FALLBACK
+
+
 def event_ld(s, url):
     loc = place()
     if s.get('location_name'):
@@ -2671,11 +2757,9 @@ def event_ld(s, url):
     event = {'@context': 'https://schema.org', '@type': 'Event', 'name': name,
              'description': desc, 'startDate': f"{s['date']}T{s['time']}:00+08:00", 'endDate': f"{s['date']}T{s['end']}:00+08:00",
              'eventStatus': 'https://schema.org/EventScheduled', 'eventAttendanceMode': 'https://schema.org/OfflineEventAttendanceMode',
-             'location': loc, 'image': [SITE['url'] + '/' + PHOTOS[s['format']][0]] if s['format'] in PHOTOS and s['format'] not in STAND_INS and not own_label(s) else [],
+             'location': loc, 'image': [SITE['url'] + '/' + event_image(s)],
              'organizer': {'@type': 'Organization', 'name': SITE['name'], 'url': SITE['url']},
              'performer': session_performer(s)}
-    if not event['image']:
-        del event['image']   # an empty image list is not valid; leave the field out
     offers = session_offer_list(s, url)
     if offers:
         event['offers'] = offers_valid_from(offers, s)
@@ -2757,7 +2841,7 @@ def build_session_day(slots):
                  ('Room', e(s['room'])), ('Seats', seats_html(s))]
         if s.get('public_holiday'):
             items.append(('Holiday', e(s['public_holiday']) + (' · no surcharge' if s.get('surcharge_waived') else '')))
-        action = SoldOut(s) if s['seats_left'] == 0 else BookingEmbed(s)
+        action = SoldOut(s) if s['seats_left'] == 0 else BookOnlineBlock(s) + BookingEmbed(s)
         # A time whose Event description is not the page's lede (two pieces on one day) shows its own line,
         # so every Event description on the page is text the page shows.
         own = event_name_desc(s)[1]
@@ -3353,10 +3437,106 @@ def build_christmas_evergreen():
          data_attrs=' data-page="christmas-workshops"', wa=CHRISTMAS_EVERGREEN_WA)
 
 
+CHRISTMAS_JANUARY_FROM = dt.date(2026, 12, 25)
+CHRISTMAS_JANUARY_UNTIL = dt.date(2027, 1, 31)
+
+
+def build_christmas_january():
+    """/christmas-workshops-kl/ from 25 Dec 2026 (CD-20261223-03, merged in #184): a thank-you for the December
+    Christmas workshops that looks ahead to January workshops, with calls to action to /workshops/ and WhatsApp.
+    No January dates or prices are listed. A December festive date still to come (Soap Making, Sun 27 Dec) stays
+    listed and bookable until it has run; after that the date section and its FAQ drop off, and the January copy
+    stays. Once January is over, build_christmas_hub() hands back to the evergreen page."""
+    rows = christmas_sessions()
+    title = 'Christmas Workshops KL: Thank You, and January Workshops'
+    desc = ('Thank you for our December Christmas workshops in Desa Sri Hartamas, KL. See what is on now on our '
+            'workshops page, or WhatsApp us about January workshops.')
+    url = SITE['url'] + CHRISTMAS_PATH
+    dinner = next(p for p in WS['groups']['packages'] if p['name'] == 'Team dinner + evening workshop')
+    team_pp, team_min, team_total, team_extra = team_day_pricing()
+    a = SITE['address']
+    wa = {'msg': "Hi, I'd like to know about January workshops. Source: {source}.", 'fmt': 'christmas-workshops'}
+    wa_link = f"https://wa.me/{SITE['whatsapp']}?text={urllib.parse.quote(wa['msg'].replace('{source}', 'site'))}"
+
+    faqs = [
+        ('What happens to this page after Christmas?',
+         'Thank you for joining our Christmas workshops this December at our studio in Desa Sri Hartamas. From 25 Dec, '
+         'this page looks ahead to January workshops. January dates are not listed here yet, so see the workshops page '
+         'for what is on now, or WhatsApp us on +60 10-277 9426 and we will tell you about January workshops.'),
+        ('How do I find out about January workshops in KL?',
+         'January workshop dates will be posted on our workshops page once they are confirmed. Until then, see the '
+         'workshops page for what is on now, or WhatsApp us on +60 10-277 9426 and we will send you the January dates '
+         'as soon as they are set. Beginners are welcome, a drink and all materials are included, and you take your '
+         'work home the same day.'),
+    ]
+    if rows:
+        left = christmas_join([
+            f"{christmas_label(s)} is on {day_date(s['date'])}, {fmt_time(s['time'])} to {fmt_time(s['end'])}"
+            + (f", at {rm(christmas_amount(s))} a person" if christmas_amount(s) else '') for s in rows])
+        faqs.append(('Is there still a December workshop after Christmas?',
+                     f"Yes. {left}, at our studio in Desa Sri Hartamas. It is listed above and opens its own page, "
+                     "where you book your seat. All materials are included, and you take home what you make the same day. "
+                     "Bringing a child? WhatsApp us their age first."))
+    faqs += [
+        ('Where are you, and where do I park?',
+         f"We're upstairs, above Savor, at {a['street']}, {a['postcode']} {a['city']}, a short drive from Mont Kiara. "
+         'Bake Lab dates run in Savor Restaurant on Level 1. For parking, WhatsApp us before you come and '
+         "we'll tell you the easiest place to leave your car."),
+        CHANGE_FAQ,
+    ]
+
+    dates_html = ''
+    if rows:
+        trs = ''.join(
+            f'<tr><td><b>{e(day_date(s["date"]))} · {e(fmt_range(s["time"] + "-" + s["end"]))}</b><br>'
+            f'<a href="{e(session_url(s))}">{e(christmas_label(s))}</a></td>'
+            f'<td class="muted">{e(session_length(s))}</td>'
+            f'<td><b>{one_price_html(s)}</b></td></tr>' for s in rows)
+        dates_html = f'''<section class="sec v-studio" id="dates"><div class="wrap" style="max-width:820px">
+  <div class="sec-head"><span class="eyebrow">One more December date</span><h2>Still to come in <em>December</em></h2></div>
+  <table class="price-table" aria-label="December workshop dates still to come"><thead><tr><th>Date and workshop</th><th>Length</th><th>Price</th></tr></thead><tbody>{trs}</tbody></table><p class="price-note">Prices are per person in MYR and include {e(POL['included'])}. Each date opens its own page, where you book your seat.</p>
+</div></section>
+'''
+
+    body = hero_band('Master Artist Studio Sessions', 'Christmas workshops in KL: <em>thank you, and on to January</em>',
+                     'Thank you for painting, baking and making with us this December at our studio in Desa Sri Hartamas. '
+                     'Our Christmas workshops are wrapping up, and we are looking ahead to January workshops. January dates '
+                     'are not listed here yet. See the <a href="/workshops/">workshops page</a> for what is on now, or '
+                     'WhatsApp us and we will tell you about January.',
+                     '<a class="btn" href="/workshops/">See workshops</a><a class="btn ghost" href="#january">January workshops</a>',
+                     crumbs(('/', 'Home'), ('/workshops/', 'Workshops'), (None, 'Christmas workshops in KL')),
+                     img=('golden-shores-workshop-1.jpg', 'Adults painting at a Sunday workshop'))
+    body += f'''<section class="sec v-studio" id="january"><div class="wrap" style="max-width:820px"><div class="sec-head"><span class="eyebrow">Looking ahead</span><h2>January <em>workshops</em> in KL</h2></div>
+  <div class="prose"><p>Planning something creative for the new year? Our January workshop dates will be posted on the <a href="/workshops/">workshops page</a> once they are confirmed. Until then, see what is on now there, or <a href="{e(wa_link)}">WhatsApp us on +60 10-277 9426</a> and we will tell you about January workshops as soon as dates are set.</p>
+  <p>Beginners are welcome, a drink and all materials are included, and you take your work home the same day. New to painting? Start with our <a href="/workshops/painting/">sip and paint workshops</a>, or see <a href="/prices/">workshop prices</a>. For ongoing learning, see our <a href="/classes/">weekly art classes</a>.</p></div>
+</div></section>
+{dates_html}<section class="sec v-studio" id="kids-christmas"><div class="wrap" style="max-width:820px"><div class="sec-head"><h2>{e(CHRISTMAS_KIDS_H2)}</h2></div>
+  <div class="prose"><p class="lead">Thank you to every family who joined our kids Christmas workshops this December. Planning a party or a creative day out? See <a href="/birthdays/">kids birthday parties</a>, or <a href="/workshops/kids/">kids workshops</a> for more one-off dates.</p></div>
+</div></section>
+<section class="sec v-studio"><div class="wrap"><div class="cta-card"><div><h2>New year <em>team days</em></h2>
+  <p>Art, baking or mixed team days are {rm(team_pp)} a person, minimum {team_min} people ({rm(team_total)}). Each extra person is {rm(team_extra)}. A team dinner and evening workshop is from {rm(dinner['per_person'])} a person including drinks, minimum {dinner['min_pax']} people (from {rm(dinner['per_person'] * dinner['min_pax'])}). Premium menus cost more. The price depends on the workshop chosen.</p></div>
+  <div class="hero-cta"><a class="btn" href="/groups/">Team days</a></div></div></div></section>
+''' + christmas_onward_links() + f'''
+<section class="sec alt v-studio" id="faq"><div class="wrap" style="max-width:820px"><div class="sec-head"><h2>Questions</h2></div>{FaqList(faqs)}</div></section>'''
+    collection = {'@context': 'https://schema.org', '@type': 'CollectionPage',
+                  'name': 'Christmas workshops in KL: thank you, and on to January', 'url': url, 'description': desc}
+    if rows:
+        collection['mainEntity'] = {'@type': 'ItemList', 'numberOfItems': len(rows), 'itemListElement': [
+            {'@type': 'ListItem', 'position': i, 'name': christmas_label(s), 'url': SITE['url'] + session_url(s)}
+            for i, s in enumerate(rows, start=1)]}
+    schema = '\n'.join([ld(breadcrumb_ld([('Home', SITE['url'] + '/'), ('Workshops', SITE['url'] + '/workshops/'), ('Christmas workshops in KL', url)])),
+                        ld(collection), ld(faq_ld(faqs))])
+    page(CHRISTMAS_PATH, title, desc, body, voice='studio', active='/workshops/', extra_head=schema + '\n',
+         data_attrs=' data-page="christmas-workshops"', wa=wa)
+
+
 def build_christmas_hub():
     """/christmas-workshops-kl/: the festive December dates, linked to their session pages.
     Once no festive date is left (KL date), the evergreen page is built instead."""
     rows = christmas_sessions()
+    if CHRISTMAS_JANUARY_FROM <= TODAY <= CHRISTMAS_JANUARY_UNTIL:
+        # 25 Dec 2026 to 31 Jan 2027: the approved January page (#184), even once the last December date has run.
+        return build_christmas_january()
     if not rows:
         return build_christmas_evergreen()
     title, desc = christmas_title(rows), christmas_desc(rows)
@@ -3531,7 +3711,7 @@ def build_date_night():
   <p>Valentine's Day falls on a Sunday in 2027. Our February dates are coming soon. Message us on WhatsApp and we will send them as soon as they open.</p>
 </div></div></section>
 <section class="sec v-studio" id="faq"><div class="wrap" style="max-width:820px"><div class="sec-head"><h2>Questions</h2></div>{FaqList(faqs)}
-  <p>More ideas: <a href="/workshops/painting/">painting workshops</a> and <a href="/workshops/bake-lab/">baking workshops in KL</a>.</p></div></section>'''
+  <p>More ideas: <a href="/workshops/painting/">painting workshops</a> and <a href="/workshops/bake-lab/">baking workshops in KL</a>. First time painting together? Read our <a href="/blog/sip-and-paint-kl/">sip and paint guide</a>.</p></div></section>'''
     schema = '\n'.join([ld(breadcrumb_ld([('Home', SITE['url'] + '/'), ('Workshops', SITE['url'] + '/workshops/'), ('Date night in KL', SITE['url'] + DATE_NIGHT_PATH)])),
                         ld(date_night_offer_ld(ids)),
                         ld(faq_ld([(answer_q, answer_a)] + faqs))])
@@ -3641,7 +3821,7 @@ PAINTING_FAQS = [
      'No. Beginners are welcome, and a teacher takes you through it step by step from a guided theme. You do not need your own materials. '
      'Acrylic Canvas, 30x40cm, is the easiest format for a first visit. Please arrive 15 minutes early. You take your finished canvas home the same day.'),
     ('How much is a sip and paint in KL?',
-     'Painting workshops start at RM80 a person for watercolour, RM85 for glow-in-the-dark canvas and RM89 for acrylic or textured canvas. '
+     'Painting workshops start at RM80 a person for watercolour, and RM89 for glow-in-the-dark canvas, acrylic or textured canvas. '
      'Two of you get 10% off. Themed dates can be priced differently, so the price on each date is the one that applies. '
      'Seats are prepaid, and you book on WhatsApp.'),
     ('Is this the same as art jamming?',
@@ -4416,10 +4596,10 @@ def build_groups():
     seat = {
         'acrylic-canvas': (89, 160, 18),
         'textured-canvas': (89, 160, 18),
-        'glow-canvas': (85, 153, 18),
+        'glow-canvas': (89, 153, 18),
         'watercolour-botanicals': (80, 144, 16),
         'candle-making': (89, 160, 16),
-        'crochet-bag': (120, 225, 14),
+        'crochet-bag': (129, 225, 14),
     }
     for fid, (price, pair, cap) in seat.items():
         f = FORMATS[fid]
