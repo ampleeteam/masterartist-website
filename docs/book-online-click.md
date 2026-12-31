@@ -13,4 +13,6 @@ One delegated capture-phase click listener in `assets/ma.js` matches only `a[dat
 
 Until this fix is deployed, published pages send the previous parameters from PR #201.
 
-GA4 can still batch a beacon event. Immediately after tracking a booking click, the listener dispatches a synthetic `pagehide` event to flush queued GA4 events while the page is still active. Navigation continues normally.
+GA4 can still batch a beacon event. After the click has bubbled to `window`, a second listener dispatches a synthetic `pagehide` event to flush queued GA4 events, but only for a plain left-click that will navigate in the same tab. It does nothing if the click was cancelled, used Ctrl, Cmd, Shift or Alt, used another button, has a `download` attribute, or targets another browsing context (including through `<base target>`). Every tracked click still sends the beacon event with the same parameters. Navigation continues normally.
+
+If navigation fails after a plain click, GA4 and Ryze timing still end early. This is an accepted edge case.
