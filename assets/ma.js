@@ -8,6 +8,7 @@ import {
 import { seatsLeftFrom, seatsFewText } from '../seats-left.mjs';
 import { earlyFrom, earlySeatsText, formTotal, offersFor, priceLineHtml } from '../early-seats.mjs';
 import { NEXT_DATE_MSG, PASSED_HTML, dayPassed, sessionDateFromPath, slotPassed } from '../session-passed.mjs';
+import { captureAudience, resolveAudience } from './audience.mjs';
 
 (function () {
   'use strict';
@@ -30,6 +31,8 @@ import { NEXT_DATE_MSG, PASSED_HTML, dayPassed, sessionDateFromPath, slotPassed 
     } catch (e) { return out; }
   }
   var utm = readUtm();
+  /* audience=<code> or utm_content=<code> on the URL is kept for the visit (sessionStorage ma_audience) */
+  try { captureAudience({ search: location.search, storage: sessionStorage }); } catch (e) { /* private mode */ }
   var source = utm.utm_source ? utm.utm_source + (utm.utm_campaign ? '/' + utm.utm_campaign : '') : (utm.fbclid ? 'facebook' : utm.gclid ? 'google' : 'site');
 
   /* 30-day first and last touch for the Google CRM ref. Session UTMs above are unchanged. */
@@ -94,6 +97,21 @@ import { NEXT_DATE_MSG, PASSED_HTML, dayPassed, sessionDateFromPath, slotPassed 
     if (sessionId) p.session_id = sessionId;
     ga4(name, p);
   }
+  /* whatsapp_click only: audience (audience.mjs) and the visit's utm_*, never overwriting a param already set */
+  function waClickParams(params, el) {
+    var store = null;
+    try { store = sessionStorage; } catch (e) {}
+    var extra = utmParams();
+    extra.audience = resolveAudience({
+      elementAudience: el && el.closest && el.closest('[data-audience]') ? el.closest('[data-audience]').getAttribute('data-audience') : '',
+      bodyAudience: document.body ? document.body.getAttribute('data-audience') : '',
+      format: el && el.getAttribute ? el.getAttribute('data-format') : '',
+      search: location.search, storage: store, pathname: location.pathname
+    });
+    var out = Object.assign({}, params);
+    Object.keys(extra).forEach(function (k) { if (!(k in out)) out[k] = extra[k]; });
+    return out;
+  }
   // The server owns Purchase (the CRM sends it when a booking turns paid), so the browser never relays it to meta-capi.
   var SERVER_OWNED = { booking_paid: true };
   function track(name, params, opts) {
@@ -101,10 +119,12 @@ import { NEXT_DATE_MSG, PASSED_HTML, dayPassed, sessionDateFromPath, slotPassed 
     // Purchase uses purchase.<booking_id>, the id the CRM puts on its server event, so Meta dedups the pair.
     var eventId = (opts && opts.eventId) || name + '.' + Date.now().toString(36) + '.' + Math.random().toString(36).slice(2, 8);
     params = Object.assign({ source: source }, params || {});
-    window.dataLayer.push(Object.assign({ event: name, event_id: eventId, meta_event: META_NAMES[name] || '' }, params));
+    // GA4 / dataLayer copy; the Meta pixel and meta-capi keep the unchanged params
+    var gaParams = name === 'whatsapp_click' ? waClickParams(params, opts && opts.el) : params;
+    window.dataLayer.push(Object.assign({ event: name, event_id: eventId, meta_event: META_NAMES[name] || '' }, gaParams));
     var html = document.documentElement;
     if (html.getAttribute('data-direct-tags') === '1') {
-      ga4(name, params);
+      ga4(name, gaParams);
       try { window.fbq && fbq('trackCustom', name, params); if (META_NAMES[name]) fbq('track', META_NAMES[name], params, { eventID: eventId }); } catch (e) {}
     }
     if (html.getAttribute('data-direct-tags') === '1' && name === 'whatsapp_click') adsConversion('whatsapp');
@@ -161,7 +181,7 @@ import { NEXT_DATE_MSG, PASSED_HTML, dayPassed, sessionDateFromPath, slotPassed 
       format: a.getAttribute('data-format') || document.body.getAttribute('data-format') || '',
       programme: a.getAttribute('data-programme') || '',
       session_id: a.getAttribute('data-session') || ''
-    });
+    }, { el: a });
   }, true);
   document.addEventListener('auxclick', function (e) {
     var a = e.target.closest && e.target.closest('a[href*="wa.me/"], a[href*="api.whatsapp.com/"]');
@@ -422,7 +442,7 @@ import { NEXT_DATE_MSG, PASSED_HTML, dayPassed, sessionDateFromPath, slotPassed 
         return;
       }
 
-      track('whatsapp_click', { voice: 'studio', format: d.format, session_id: d.session, value: t.sum, currency: 'MYR' });
+      track('whatsapp_click', { voice: 'studio', format: d.format, session_id: d.session, value: t.sum, currency: 'MYR' }, { el: form });
       openWhatsApp(lines.join('\n'));
       form.classList.add('sent');
       // Save the booking for the admin portal, the CRM and Sabrina's report. WhatsApp opens first (a popup opened
@@ -552,7 +572,7 @@ import { NEXT_DATE_MSG, PASSED_HTML, dayPassed, sessionDateFromPath, slotPassed 
         if (k === 'notes') return v ? ' Note: ' + v : '';
         return v;
       });
-      track('whatsapp_click', { voice: form.getAttribute('data-voice') || 'studio', format: form.getAttribute('data-format') || '' });
+      track('whatsapp_click', { voice: form.getAttribute('data-voice') || 'studio', format: form.getAttribute('data-format') || '' }, { el: form });
       openWhatsApp(msg);
       form.classList.add('sent');
       var done = form.querySelector('.done');
