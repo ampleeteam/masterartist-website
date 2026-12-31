@@ -2218,7 +2218,7 @@ def build_workshops_index():
   {WeekStrip(PUB) if PUB else NoDatesBlock()}
 </div></section>
 <section class="sec alt v-studio" id="formats"><div class="wrap">
-  <div class="sec-head"><span class="eyebrow">Choose a workshop</span><h2>An art workshop, candle, crochet or <em>baking</em></h2><p>Pick one to see its next dates, then book a seat. Every painting date is also on <a href="/workshops/painting/">painting workshops</a>. First time painting? Read <a href="/blog/sip-and-paint-kl/">what to expect at a sip and paint</a>. Candle dates are on <a href="/workshops/candle-making/">candle making workshops in KL</a>, and every bake is on <a href="/workshops/bake-lab/">baking workshops in KL</a>. One-off sessions for children are on <a href="/workshops/kids/">kids workshops</a>.</p></div>
+  <div class="sec-head"><span class="eyebrow">Choose a workshop</span><h2>An art workshop, candle, crochet or <em>baking</em></h2><p>Pick one to see its next dates, then book a seat. Every painting date is also on <a href="/workshops/painting/">painting workshops</a>. First time painting? Read <a href="/blog/sip-and-paint-kl/">what to expect at a sip and paint</a>. Candle dates are on <a href="/workshops/candle-making/">candle making workshops in KL</a>, and every bake is on <a href="/workshops/bake-lab/">baking workshops in KL</a>. One-off sessions for children are on <a href="/workshops/kids/">kids workshops</a>. For an evening with others, see <a href="/after-work-art-social/">After Work Art Social</a>.</p></div>
   <div class="grid-cards">{''.join(FormatCard(f) for f in WORKSHOP_FORMATS)}</div>
 </div></section>
 <section class="sec v-studio"><div class="wrap"><div class="cta-card"><div><h2>Bringing a <em>team?</em></h2><p>Art, baking or mixed team days, with rooms running side by side. <a href="/groups/">team building activities in KL</a>.</p></div>
@@ -4769,7 +4769,8 @@ def build_groups():
     <h2>Team building in <em>Malaysia</em></h2>
     <p>Team building in Malaysia, for a team that wants to stay in the city, is a day at this studio, or an onsite workshop at your office or premises. Searching for team building near me? We are upstairs above Savor, at {e(SITE['address']['street'])}, {e(SITE['address']['postcode'])} {e(SITE['address']['city'])}. Hartamas is a short drive from Mont Kiara.</p>
     <p>Up to {len(g['rooms_in_parallel'])} rooms can run side by side: the {e(rooms)}. Friday team days finish by {friday}. Saturday is closed.</p>
-    <p>Planning a corporate team day? Read our guide to <a href="/blog/team-building-activities-kl/">team building activities in KL</a>.</p></div>
+    <p>Planning a corporate team day? Read our guide to <a href="/blog/team-building-activities-kl/">team building activities in KL</a>.</p>
+    <p>See our <a href="/team-building/">team building workshops</a> to plan a baking, art or mixed team day.</p></div>
 </div></section>
 <section class="sec v-studio" id="new-year"><div class="wrap">
   <div class="sec-head"><span class="eyebrow">New year &amp; Chinese New Year</span><h2>Corporate workshops in KL for the <em>new year</em></h2>
@@ -5700,12 +5701,17 @@ def after_work_price(n, s):
 
 
 def after_work_booking_link(n, s):
-    """Book link to the dated session page, or to the event.masterartist.co booking page if there is none."""
+    """Book link to the dated session page. If there is none, use the event page only when booking.event_page
+    is on and the session may book there; otherwise book on WhatsApp, as the other pages do."""
     dated = f"/workshops/{s['format']}/{s['date']}/"
     if (ROOT / dated.strip('/') / 'index.html').is_file() and not is_redirect_stub(dated):
         href = dated
-    else:
+    elif EVENT_BOOKING.get('event_page') and books_on_event_page(s):
         href = event_page_url(s)
+    else:
+        book = WhatsAppButton(wa_studio(s), "studio", "Ask us on WhatsApp" if s.get("confirm") or not s.get("price") else "Book on WhatsApp",
+                              cls="btn wa", fmt=s["format"], session=s["id"])
+        return f'\n  <div class="actions">{book}</div>'
     return (f'\n  <div class="actions"><a class="btn" href="{e(href)}" data-session="{e(s["id"])}" '
             f'data-format="{e(s["format"])}">Book {e(n["label"])}</a></div>')
 
@@ -5739,13 +5745,12 @@ def build_team_building():
     body = (JANUARY_PAGES / 'team-building.body.html').read_text().rstrip('\n')
     title = 'Team Building in KL: Bake, Paint or Both · From RM120'
     desc = ('Team building in Desa Sri Hartamas, KL, or at your office: bake, paint or both. RM120 a person, '
-            'minimum 6. Same-day quote on WhatsApp.')
+            'minimum 6.')
     faqs = [
         ('How much does a team building session cost?', 'Art, baking and mixed team days are RM120 a person, minimum 6 people (RM720 minimum). A team dinner and evening workshop with Savor is from RM165 a person including drinks, minimum 10 people (from RM1,650). Materials, a drink and a teacher are included.'),
-        ('How many people can you take?', 'Up to 25 in the L1 kitchen, and up to 28 across the two L2 rooms. Up to 4 rooms can run side by side for a bigger team. Message us with your numbers and we will check which rooms are free.'),
+        ('How many people can you take?', 'Up to 24 people in the L1 kitchen. Art team days can run across the two L2 rooms. Up to 4 rooms can run side by side for a bigger team. Message us with your numbers and we will check which rooms are free.'),
         ('Can you run the session at our office?', 'Yes. We can run the team building session at your office or premises as well as at our studio in Desa Sri Hartamas. Send your team size, date and address on WhatsApp and we will plan it with you.'),
-        ('When can we book a team day?', 'Monday to Thursday at 10am or 3pm, and evenings. Friday team days finish by 12:30pm. Closed Saturdays. Each session runs 2 to 2.5 hours.'),
-        ('Do you run Chinese New Year team sessions?', 'Yes. For an office get-together around Chinese New Year (6 to 7 Feb 2027), pick pineapple tarts or a CNY canvas. We do not list fixed CNY dates, so ask on WhatsApp with your team size and a preferred date.'),
+        ('When can we book a team day?', 'Message us to check dates. Friday team days finish by 12:30pm. Closed Saturdays. Each session runs 2 to 2.5 hours.'),
     ]
     service = {'@context': 'https://schema.org', '@type': 'Service', 'name': 'Team building workshops',
                'serviceType': 'Team building workshop',
