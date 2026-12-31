@@ -63,12 +63,27 @@ SCRUB_RULES = [
 ]
 
 
+
+# Pair-price promises are no longer offered (CD-20261231-02). Stored blog posts in Supabase may still
+# contain them; rewrite the published HTML only. Sibling discounts and holiday surcharges stay.
+PAIR_SEAT_TEXT = "Each person books their own seat at the price shown on that date."
+PAIR_SCRUB_RULES = [
+    (re.compile(r'Book a pair seat and you both get 10% off\.'), PAIR_SEAT_TEXT),
+    (re.compile(r'Two of you get 10% off(?:, for example RM[\d,]+ for two on acrylic)?\.'), PAIR_SEAT_TEXT),
+    # Inline price lists: drop only the pair amount and keep the existing price for one person.
+    (re.compile(r'(RM[\d,]+ a person), (?:or )?RM[\d,]+ for two\.'), r'\1.'),
+    (re.compile(r'( is RM[\d,]+), or RM[\d,]+ for (?:a pair|two)\.'), r'\1 a person.'),
+    (re.compile(r'(RM[\d,]+), or RM[\d,]+ for 2 pax'), r'\1'),
+    (re.compile(r' \(RM[\d,]+ for 2 pax\)'), ''),
+]
+
+
 def scrub(value):
     """Drop the banned baking wording. Does not write anything back to Supabase."""
     if not isinstance(value, str) or not value:
         return value
     text = value
-    for pattern, repl in SCRUB_RULES:
+    for pattern, repl in PAIR_SCRUB_RULES + SCRUB_RULES:
         text = pattern.sub(repl, text)
     # Only runs that follow a character, so a whole-file pass does not flatten line indents.
     text = re.sub(r'(?<=\S) {2,}', ' ', text)

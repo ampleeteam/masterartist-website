@@ -916,14 +916,14 @@ def PriceTable(voice):
             price, extra = rm(f['bundle']['price']), f"Family Sunday: {f['bundle']['includes']} · extra child {rm(f['bundle']['extra_child'])}"
         else:
             price = (rm(f['price']) + (f" {f['price_unit']}" if f.get('price_unit') else '')) if f.get('price') else 'Ask us on WhatsApp'
-            extra = ' · '.join(x for x in [f"pair {rm(f['pair_price'])}" if f.get('pair_price') else '',
+            extra = ' · '.join(x for x in ['',
                                             f"{f['duration_min'] // 60}h{f['duration_min'] % 60:02d}".replace('h00', 'h')] if x)
             facts = dated_price_facts(f['id'])
             if facts:
                 # A format with listed dates shows what those dates show (check_prices_match_sessions).
                 mins = facts['mins']
                 price = from_rm(facts['prices']) or 'Ask us on WhatsApp'
-                extra = ' · '.join(x for x in [f"pair {from_rm(facts['pairs'])}" if facts['pairs'] else '',
+                extra = ' · '.join(x for x in ['',
                                                 '–'.join(short_minutes(n) for n in dict.fromkeys((mins[0], mins[-1])))] if x)
         rows.append(f'<tr><td><a href="/workshops/{f["id"]}/">{e(f["name"])}</a></td><td class="muted">{e(extra)}</td><td class="num">{e(price)}</td></tr>')
     pw = WS['policies']['pricing_window']
@@ -1264,7 +1264,7 @@ def build_styleguide():
 <section class="sg-section"><h2>WeekStrip</h2>{WeekStrip(week)}</section>
 
 <section class="sg-section"><h2>FactsBlock</h2><div class="sg-pair">
-  {FactsBlock([('Date', day_date(sample['date'])), ('Time', fmt_time(sample['time']) + '–' + fmt_time(sample['end'])), ('Room', e(sample['room'])), ('Seats', seats_html(sample))], f"{rm(sample['price'])} <span class='small muted'>· pair {rm(sample['pair_price'])}</span>", 'studio')}
+  {FactsBlock([('Date', day_date(sample['date'])), ('Time', fmt_time(sample['time']) + '–' + fmt_time(sample['end'])), ('Room', e(sample['room'])), ('Seats', seats_html(sample))], rm(sample['price']), 'studio')}
   {FactsBlock([('Ages', '5–9'), ('Class size', f"max {kids['cap']}"), ('Days', 'Mon–Fri'), ('Room', e(kids['room'])), ('Teacher', e(teacher_for(kids['id'])))], f"{rm(kids['price_month'])}/month <span class='small muted'>· {per_class(kids)}</span>", 'academy')}</div></section>
 
 <section class="sg-section"><h2>BookingEmbed + ConsentFields</h2><div class="sg-pair">
@@ -1467,7 +1467,7 @@ def dated_price_facts(fid):
     return {
         'sessions': sessions,
         'prices': sorted({p for s in priced for p in (s['price'], s.get('early_price')) if p}),
-        'pairs': sorted({p for s in priced for p in (s.get('pair_price'), s.get('early_pair_price')) if p}),
+        'pairs': [],
         'mins': sorted({session_minutes(s) for s in sessions}),
     }
 
@@ -1816,8 +1816,7 @@ def home_sip_paint_line():
 def home_date_night_line():
     """Home link to /date-night-kl/ (20 Dec 2026 SEO/GEO brief). Prices are the ones the date night page shows."""
     acr = FORMATS['acrylic-canvas']
-    return ('<p style="margin-top:12px">Planning a date night? Paint side by side or bake together, with a price for two: '
-            f"{rm(acr['pair_price'])} for two on acrylic or textured canvas. See "
+    return ('<p style="margin-top:12px">Planning a date night? Paint side by side or bake together. Each person books their own seat at the price shown on that date. See '
             '<a href="/date-night-kl/">date night ideas in KL</a>.</p>')
 
 
@@ -1914,7 +1913,7 @@ WORKSHOP_HUB_FAQS = [
     ('Where is the studio?',
      'We are at 38-2, Jalan 28/70A, Desa Sri Hartamas, 50480 Kuala Lumpur, upstairs above Savor. Painting and crochet run in the L2 front room. Bake Lab is in the L1 kitchen and candle making is in the L1 front room. Seats are prepaid, and we confirm your booking and payment details on WhatsApp.'),
     ('Can I come with a friend or bring a group?',
-     'Yes. Book two seats together and you both get 10% off, shown as the pair price on each date. Each workshop shows its own seat limit, and each session needs at least 6 people to run. For a team or private group, our team days run art, baking or a mix, with rooms side by side, from 6 people.'),
+     'Yes. Each person books their own seat at the price shown on that date. Each workshop shows its own seat limit, and each session needs at least 6 people to run. For a team or private group, our team days run art, baking or a mix, with rooms side by side, from 6 people.'),
     CHANGE_FAQ,
 ]
 
@@ -2160,8 +2159,6 @@ def hub_workshops_in_kl_html(rows):
 
     if amounts:
         price = f'Upcoming dates are {span(amounts)} a person'
-        if pairs:
-            price += ', and ' + ', '.join(f'{k} for 2 people is {span(v)}' for k, v in pairs.items())
         price += '. Each date shows its own price.'
     else:
         price = 'Each date shows its own price. New dates are on the way, so WhatsApp us for the next one.'
@@ -2223,7 +2220,7 @@ def build_workshops_index():
 </div></section>
 <section class="sec v-studio"><div class="wrap"><div class="cta-card"><div><h2>Bringing a <em>team?</em></h2><p>Art, baking or mixed team days, with rooms running side by side. <a href="/groups/">team building activities in KL</a>.</p></div>
   <div class="hero-cta"><a class="btn" href="/groups/">Group packages</a></div></div></div></section>
-<section class="sec v-studio"><div class="wrap"><div class="cta-card"><div><h2>Planning a <em>date night?</em></h2><p>Paint side by side or bake together, with a price for two. See <a href="/date-night-kl/">date night ideas in KL</a>.</p></div>
+<section class="sec v-studio"><div class="wrap"><div class="cta-card"><div><h2>Planning a <em>date night?</em></h2><p>Paint side by side or bake together. Each person books their own seat at the price shown on that date. See <a href="/date-night-kl/">date night ideas in KL</a>.</p></div>
   <div class="hero-cta"><a class="btn" href="/date-night-kl/">Date night for two</a></div></div></div></section>
 <section class="sec tight v-studio"><div class="wrap" style="max-width:820px"><div class="sec-head"><h2>Good to <em>know</em></h2></div>{Accordion(policy_items())}</div></section>
 <section class="sec alt v-studio" id="faq"><div class="wrap" style="max-width:820px"><div class="sec-head"><h2>Questions</h2></div>{FaqList(WORKSHOP_HUB_FAQS)}</div></section>'''
@@ -2588,7 +2585,6 @@ def build_format(f):
                 + ''.join(SessionCard(s) for s in rest) + '</div></div></details>')
     make = [('clock', f"{e(shown_length)} · {e(f['room'])}"),
              ('palette', f"{e(POL['included'].capitalize())} included"),
-             ('users', f"Two of you get {int(POL['pair_discount'] * 100)}% off" if any(s.get('pair_price') for s in sessions) else ''),
              ('star', 'Beginners welcome: a teacher takes you through it step by step'),
              ('bag', 'Take it home the same day')]
     if f.get('dine_addon'):
@@ -3113,7 +3109,7 @@ def christmas_fit_faq(q, a, rows):
     pair_bits = []
     for s in rows:
         amount = christmas_amount(s)
-        pair = charge_pair_price(listed(s))
+        pair = None
         if amount and pair:
             pair_bits.append(f'{christmas_kid_theme(s)} on {day_date(s["date"])} ({rm(amount)} a person, {rm(pair)} for 2)')
     extras = {
@@ -3342,7 +3338,7 @@ def christmas_kids_faq(rows):
         s = craft[0]
         s_l = listed(s)
         price = '' if s_l.get('confirm') or not s_l.get('price') else f", {rm(charge_price(s_l))} a person"
-        pair = charge_pair_price(s_l)
+        pair = None
         if price and pair:
             price += f' or {rm(pair)} for 2'
         a = (f"There is one festive craft date: {christmas_craft_phrase(s, article=True)} on {day_date(s['date'])}, "
@@ -3621,9 +3617,9 @@ def date_night_offer_ld(ids):
             continue
         if i == 'bake-lab':
             offers.append(_unit_offer(f['name'], f['price'], 'person', from_price=True,
-                                      description='For two: shown on each date'))
+                                      description='Each person books their own seat at the price shown on that date.'))
         else:
-            desc = f"{rm(f['pair_price'])} for two" if f.get('pair_price') else None
+            desc = 'Each person books their own seat at the price shown on that date.'
             offers.append(_unit_offer(f['name'], f['price'], 'person', description=desc))
     return {'@context': 'https://schema.org', '@type': 'Service', 'name': 'Date night in KL',
             'serviceType': 'Date night workshop for two',
@@ -3640,23 +3636,22 @@ def build_date_night():
     February dates. Add them here (and to the workshops data) once Sabrina puts them on the sheet."""
     ids = [i for i in DATE_NIGHT_PAINT + DATE_NIGHT_OTHER if FORMATS.get(i) and FORMATS[i].get('status') != 'paused']
     acr, tex, bake = FORMATS['acrylic-canvas'], FORMATS['textured-canvas'], FORMATS['bake-lab']
-    if (acr['price'], acr['pair_price'], tex['price'], tex['pair_price']) != (89, 160, 89, 160):
-        raise SystemExit('date night: canvas price or pair price drifted, check the copy')
+    if (acr['price'], tex['price']) != (89, 89):
+        raise SystemExit('date night: canvas price drifted, check the copy')
     dine = WS['addons']['dine']
     inc = POL['included']
-    pct = int(POL['pair_discount'] * 100)
     answer_q = 'Where can we go for a creative date night in KL?'
     answer_a = (f"At Master Artist in Desa Sri Hartamas, KL. Paint side by side at a two-hour sip and paint on weeknight evenings, "
-                f"or bake together at Bake Lab. Painting is {rm(acr['pair_price'])} for two on acrylic or textured canvas. "
+                f"or bake together at Bake Lab. Each person books their own seat at the price shown on that date. "
                 f"{inc.capitalize()} are included, a teacher guides every step, and you both take your work home.")
     faqs = [
         ('Is a sip and paint a good date night in KL?',
          f"Yes. Each of you paints your own canvas while a teacher guides every step, and a drink is included. "
-         f"Book a pair seat and you both get {pct}% off: {rm(acr['pair_price'])} for two on acrylic or textured canvas. "
+         f"Each person books their own seat at the price shown on that date. "
          f"It runs two hours in Desa Sri Hartamas, in a shared session of up to {acr['cap']} seats."),
         ('Can couples do a baking workshop together?',
-         f"Yes. Bake Lab is one bake, made in the L1 kitchen and boxed to take home. It is from {rm(bake['price'])} a person, "
-         f"and many dates have a price for two. Each date shows its own bake, time and price. "
+         f"Yes. Bake Lab is one bake, made in the L1 kitchen and boxed to take home. It is from {rm(bake['price'])} a person. "
+         f"Each person books their own seat at the price shown on that date. Each date shows its own bake, time and price. "
          f"{inc.capitalize()} are included, and beginners are welcome."),
         ("Do you have Valentine's Day workshops?",
          f"Our Valentine's dates for February 2027 are not out yet. When they open, they will be listed on the workshops page with their prices. "
@@ -3678,22 +3673,19 @@ def build_date_night():
 
     def row(f):
         per = (f"from {rm(f['price'])}" if f['id'] == 'bake-lab' else rm(f['price'])) if f.get('price') else 'Ask us on WhatsApp'
-        two = 'Shown on each date' if f['id'] == 'bake-lab' else (rm(f['pair_price']) if f.get('pair_price') else 'Ask us on WhatsApp')
         return (f'<tr><td><a href="/workshops/{f["id"]}/">{e(f["name"])}</a></td><td class="muted">{e(length(f))}</td>'
-                f'<td class="num">{per}</td><td class="num">{two}</td></tr>')
-    table = (f'<table class="price-table" aria-label="Date night workshops and prices for two"><thead><tr><th>Workshop</th><th>Length</th>'
-             f'<th>A person</th><th>For two</th></tr></thead><tbody>{"".join(row(FORMATS[i]) for i in ids)}</tbody></table>'
-             f'<p class="price-note">Prices in MYR, {e(inc)} included. Themed dates can be priced differently, so each date shows the price that applies, '
-             f'and a price for two where offered.</p>')
+                f'<td class="num">{per}</td></tr>')
+    table = (f'<table class="price-table" aria-label="Date night workshops"><thead><tr><th>Workshop</th><th>Length</th>'
+             f'<th>A person</th></tr></thead><tbody>{"".join(row(FORMATS[i]) for i in ids)}</tbody></table>'
+             f'<p class="price-note">Prices in MYR, {e(inc)} included. Themed dates can be priced differently, so each date shows the price that applies.</p>')
     title = 'Date Night in KL: Sip and Paint or Baking for Two'
-    desc = (f'Date night in Desa Sri Hartamas, KL: paint side by side or bake together. {inc.capitalize()} included, '
-            f'{rm(acr["pair_price"])} for two on canvas.')
+    desc = (f'Date night in Desa Sri Hartamas, KL: paint side by side or bake together. {inc.capitalize()} included.')
     if len(title) > 60 or len(desc) > 155:
         raise SystemExit(f'date night title {len(title)} or description {len(desc)} too long')
     msg = "Hi, we'd like to book a date night workshop for two. Which dates are next? Source: {source}."
     body = hero_band('Master Artist Studio Sessions', 'Date night in KL: <em>paint or bake for two</em>',
                      'Paint side by side or bake together in Desa Sri Hartamas. A teacher guides every step, and you both take your work home.',
-                     '<a class="btn" href="#for-two">See prices for two</a><a class="btn ghost" href="/workshops/">All dates</a>',
+                     '<a class="btn" href="#for-two">See prices</a><a class="btn ghost" href="/workshops/">All dates</a>',
                      crumbs(('/', 'Home'), ('/workshops/', 'Workshops'), (None, 'Date night in KL')),
                      img=('golden-shores-workshop-5.jpg', 'A guest with her finished canvas'))
     body += f'''<section class="sec tight v-studio" id="answer"><div class="wrap" style="max-width:820px"><div class="prose">
@@ -3701,7 +3693,7 @@ def build_date_night():
   <p class="lead">{e(answer_a)}</p>
 </div></div></section>
 <section class="sec v-studio" id="for-two"><div class="wrap">
-  <div class="sec-head"><span class="eyebrow">For two</span><h2>Pick your <em>date night</em></h2><p>Book two seats together and you both get {pct}% off, shown as the price for two. Painting runs 7 to 9pm on weeknights, and there are Sunday sessions too. We are closed on Saturdays.</p></div>
+  <div class="sec-head"><h2>Pick your <em>date night</em></h2><p>Each person books their own seat at the price shown on that date. Painting runs 7 to 9pm on weeknights, and there are Sunday sessions too. We are closed on Saturdays.</p></div>
   {strip(('golden-shores-workshop-1.jpg', 'Adults painting at a workshop'), ('golden-shores-workshop-5.jpg', 'A guest with her finished canvas'), ('focaccia-workshop-2.jpg', 'A full baking workshop in the L1 kitchen'))}
   {table}
   <p style="margin-top:24px"><a class="btn" href="/workshops/">See the next dates</a></p>
@@ -3815,14 +3807,14 @@ PAINTING_FAQS = [
      'There is a new theme every week. A drink and all materials are included, and you take your painting home the same day.'),
     ('Is a paint night a good date night?',
      'Yes, it suits two. Each of you paints your own canvas while a teacher guides every step, and a drink is included. '
-     'Book a pair seat and you both get 10% off: RM160 for two on acrylic or textured canvas, or RM144 on watercolour. '
+     'Each person books their own seat at the price shown on that date. '
      'It is a shared session of up to 18 seats, not a private table.'),
     ('Do I need experience to join a sip and paint?',
      'No. Beginners are welcome, and a teacher takes you through it step by step from a guided theme. You do not need your own materials. '
      'Acrylic Canvas, 30x40cm, is the easiest format for a first visit. Please arrive 15 minutes early. You take your finished canvas home the same day.'),
     ('How much is a sip and paint in KL?',
      'Painting workshops start at RM80 a person for watercolour, and RM89 for glow-in-the-dark canvas, acrylic or textured canvas. '
-     'Two of you get 10% off. Themed dates can be priced differently, so the price on each date is the one that applies. '
+     'Each person books their own seat at the price shown on that date. Themed dates can be priced differently, so the price on each date is the one that applies. '
      'Seats are prepaid, and you book on WhatsApp.'),
     ('Is this the same as art jamming?',
      'Yes. Our sip and paint is guided art jamming. Each of you paints your own canvas in a shared session while a teacher guides you step by step, '
@@ -3843,7 +3835,7 @@ def build_painting():
     links = ''.join(f'<a class="btn ghost" href="/workshops/{f["id"]}/">{e(f["name"])}</a>' for f in formats)
     title = 'Sip and Paint in KL · Weeknights & Sundays · Master Artist'
     desc = ('Sip and paint in Desa Sri Hartamas, KL: weeknight evenings and Sundays, a drink included, from RM80. '
-            'A pair price for date night. Take your canvas home.')
+            'Take your canvas home.')
     if len(title) > 60:
         raise SystemExit(f'painting title is {len(title)} characters: {title}')
     if len(desc) > 155:
@@ -4603,7 +4595,7 @@ def build_groups():
     }
     for fid, (price, pair, cap) in seat.items():
         f = FORMATS[fid]
-        if f.get('status') == 'paused' or (f.get('price'), f.get('pair_price'), f.get('cap')) != (price, pair, cap):
+        if f.get('status') == 'paused' or (f.get('price'), f.get('cap')) != (price, cap):
             raise SystemExit(f'workshop facts drifted for {fid}')
     if FORMATS['bake-lab'].get('price_specialty') != 85 or FORMATS['bake-lab'].get('cap_specialty') != 20:
         raise SystemExit('bake lab specialty facts drifted')
@@ -4618,7 +4610,7 @@ def build_groups():
         raise SystemExit(f'Bake Lab dates seat more than the format cap {bake_fmt["cap"]}: {over}')
     def activity_line(fid, name_room):
         f = FORMATS[fid]
-        bits = [f'{rm(f["price"])} a person', f'pair {rm(f["pair_price"])}']
+        bits = [f'{rm(f["price"])} a person']
         cap = f'Up to {f["cap"]} seats'
         if f.get('cap_specialty'):
             cap += f' ({f["cap_specialty"]} for a specialty bake)'
@@ -4864,7 +4856,7 @@ def build_prices():
     lo, hi = min(shown), max(shown)
     price_q = 'How much is a workshop in KL?'
     price_a = (f"A one-off workshop at Master Artist in Desa Sri Hartamas, KL, is {rm(lo)} to {rm(hi)} a person. "
-               "Most workshops have a pair price when two of you come together. "
+               "Each person books their own seat at the price shown on that date. "
                f"{POL['included'].capitalize()} are included, a teacher guides every step, and you take your piece home. "
                "Each date shows its own price. Book your seat on WhatsApp.")
     n_words = len(re.findall(r"[A-Za-z0-9’']+", price_a))
@@ -4882,7 +4874,7 @@ def build_prices():
   <p class="lead">{e(price_a)}</p>
 </div></div></section>
 <section class="sec v-studio" id="studio"><div class="wrap">
-  <div class="sec-head"><span class="eyebrow">{e(SITE['labels']['studio'])}</span><h2>One-off <em>workshops</em></h2><p>Per seat, with pair prices where two of you come together.</p></div>
+  <div class="sec-head"><span class="eyebrow">{e(SITE['labels']['studio'])}</span><h2>One-off <em>workshops</em></h2><p>Each person books their own seat at the price shown on that date.</p></div>
   {strip(('golden-shores-workshop-5.jpg', 'A guest with her finished canvas'), ('focaccia-workshop-2.jpg', 'A full baking workshop in the L1 kitchen'), ('golden-shores-workshop-1.jpg', 'Adults painting at a workshop'))}
   {studio_table}{more_table}
   <p style="margin-top:24px"><a class="btn" href="/workshops/">See all workshops</a></p>
