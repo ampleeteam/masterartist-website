@@ -1247,7 +1247,7 @@ def build_styleguide():
 
 <section class="sg-section"><h2>Type</h2>
   <h1>Heading 1 · Plus Jakarta Sans <em>with a Fraunces accent</em></h1><h2>Heading 2 <em>accent</em></h2><h3>Heading 3</h3>
-  <p>Body · Plus Jakarta Sans 16/1.6. Taught by our teachers · you'll actually get better · the room with the view.</p><p class="small muted">Small · 14</p></section>
+  <p>Body · Plus Jakarta Sans 16/1.6. Taught by our teachers · you'll actually get better · the L2 front room.</p><p class="small muted">Small · 14</p></section>
 
 <section class="sg-section"><h2>Buttons</h2><div class="sg-pair">
   <div class="v-academy"><div class="sg-label">Academy</div><a class="btn" href="#">Book a {rm(CL['trial']['price'])} trial</a> <a class="btn ghost" href="#">More</a></div>
@@ -1691,7 +1691,7 @@ def workshops_hub_lede():
     evening = bool(dated) and all(s['time'] >= '18:00' for s in dated)
     kind = 'a sip and paint evening' if evening else 'a sip and paint session'
     # The paint-night angle sits here, under the H1 (14 Dec SEO brief).
-    return (f'A paint night in the room with the view: {kind}, or another painting workshop. Two hours, a drink included, and you take the piece home. '
+    return (f'A paint night in the L2 front room: {kind}, or another painting workshop. Two hours, a drink included, and you take the piece home. '
             'Candle making, chunky crochet and baking are on this page too, with a new theme every week. '
             'New to painting? Our <a href="/blog/art-workshop-kl/">art workshops in KL guide</a> covers the themes, times and how to book.')
 
@@ -1768,7 +1768,7 @@ def home_faqs():
     return [
         ('Where is the studio?',
          f"The studio is at {a['street']}, {a['postcode']} {a['city']}, {a['note']}, near Mont Kiara. "
-         "Painting and crochet run in the L2 front room, the room with the view. "
+         "Painting and crochet run in the L2 front room. "
          "Bake Lab is in the L1 kitchen and candle making is in the L1 front room. "
          "Message us on WhatsApp if you need directions."),
         ('What workshops do you run?',
@@ -1823,7 +1823,7 @@ def home_date_night_line():
 
 def build_home():
     min_ws = min(f['price'] for f in WORKSHOP_FORMATS if f.get('price') and not f.get('price_unit') and f.get('type') != 'class')
-    min_cl = min(p['price_month'] for p in PROGS if p.get('price_month'))
+    min_cl = art_class_month_price()  # weekly art RM320; RM300 is only for Teen Photo & Video
     art_month = art_class_month_price()
     team_pp = team_day_pricing()[0]
     msg = "Hi, I have a question about Master Artist. Source: {source}."
@@ -1831,8 +1831,8 @@ def build_home():
     body = hero_split(
         'Desa Sri Hartamas · Kuala Lumpur',
         'Workshops and classes, <em>taught by our teachers</em>',
-        'Our studio is in Desa Sri Hartamas, near Mont Kiara. Come up to the room with the view for themed workshops in painting, candles, crochet and baking, or join weekly classes for kids, teens and adults.',
-        f'<span>Workshops from <b>{rm(min_ws)}</b></span><span>Classes from <b>{rm(art_month)}</b>/month</span><span><b>{rm(TRIAL["price"])}</b> trial class</span>',
+        'Our studio is in Desa Sri Hartamas, near Mont Kiara. Come up to the L2 front room for themed workshops in painting, candles, crochet and baking, or join weekly classes for kids, teens and adults.',
+        f'<span>Workshops from <b>{rm(min_ws)}</b></span><span>Weekly art <b>{rm(art_month)}</b>/month</span><span><b>{rm(TRIAL["price"])}</b> trial class</span>',
         f'<a class="btn" href="/workshops/">See all workshops</a><a class="btn ghost" href="/trial/">Book a {rm(TRIAL["price"])} trial</a>',
         '<img src="/hero-1.jpg" alt="A painting class at Master Artist" width="1200" height="1000" fetchpriority="high">')
     body += f'''<section class="sec v-studio" id="about-studio"><div class="wrap" style="max-width:820px">
@@ -1852,7 +1852,7 @@ def build_home():
     <a class="door v-studio" href="/workshops/">{photo('bake-lab')}<span class="label">{e(SITE['labels']['studio'])}</span><h3>Workshops</h3>
       <p>A weeknight or a Sunday: paint a canvas, pour a candle, crochet a bag. A new theme every week, from {rm(min_ws)}, and you take it home.</p><span class="more">Upcoming workshops</span></a>
     <a class="door v-academy" href="/classes/">{photo('kids-art-older')}<span class="label">Classes</span><h3>Weekly art classes</h3>
-      <p>Weekly art, photo, video and baking, with the same teacher every week. From {rm(min_cl)} a month. Music lessons are one to one, at {hour_band(next(p for p in PROGS if p['id'] == 'voice'))} an hour. The {rm(TRIAL['price'])} trial is for weekly art classes.</p><span class="more">Classes and the trial</span></a>
+      <p>Weekly art, photo, video and baking, with the same teacher every week. Weekly art {rm(min_cl)} a month. Music lessons are one to one, at {hour_band(next(p for p in PROGS if p['id'] == 'voice'))} an hour. The {rm(TRIAL['price'])} trial is for weekly art classes.</p><span class="more">Classes and the trial</span></a>
     <a class="door v-studio" href="/groups/"><img src="/golden-shores-workshop-1.jpg" alt="A group workshop at Master Artist" loading="lazy" width="800" height="600"><span class="label">Groups</span><h3>Birthdays, team days and groups</h3>
       <p>Art, clay and baking birthday parties, and team days with rooms running side by side. Team days from {rm(team_pp)} a person.</p><span class="more">Groups and birthdays</span></a>
   </div></div></section>'''
@@ -1880,7 +1880,7 @@ def build_home():
     a = SITE['address']
     visit = f'''<section class="sec" id="visit"><div class="wrap visit-grid">
   <div><span class="eyebrow">Visit</span><h2>Two floors in <em>Desa Sri Hartamas</em></h2>
-    <p class="muted">{e(a['street'])}, {e(a['postcode'])} {e(a['city'])}, {e(a['note'])}. Classes and workshops run in the L2 front room (the room with the view), the L2 back room, the L2 recording studio and the L1 kitchen.</p>
+    <p class="muted">{e(a['street'])}, {e(a['postcode'])} {e(a['city'])}, {e(a['note'])}. Classes and workshops run in the L2 front room, the L2 back room, the L2 recording studio and the L1 kitchen.</p>
     <div class="hero-cta"><a class="btn ghost" href="{e(SITE['google']['maps_url'])}" target="_blank" rel="noopener">Open in Google Maps</a>{WhatsAppButton(msg, 'both')}</div></div>
   <div>{HoursBlock()}</div>
 </div></section>'''
@@ -1889,7 +1889,7 @@ def build_home():
   <div class="sec-head"><h2>Questions</h2></div>{FaqList(faqs, html_answers=True)}
 </div></section>'''
     page('/', HOME_TITLE,
-         f'Art and baking workshops and weekly classes in Desa Sri Hartamas, near Mont Kiara, KL, taught by our teachers. Classes from {rm(art_month)}/month; {rm(TRIAL["price"])} trial.',
+         f'Art and baking workshops and weekly classes in Desa Sri Hartamas, near Mont Kiara, KL, taught by our teachers. Weekly art {rm(art_month)}/month; {rm(TRIAL["price"])} trial.',
          body + open_day + doors + this_week + made + reviews + visit + questions,
          extra_head=ld(faq_ld(faqs)), data_attrs=' data-page="home"')
 
@@ -2218,7 +2218,7 @@ def build_workshops_index():
   {WeekStrip(PUB) if PUB else NoDatesBlock()}
 </div></section>
 <section class="sec alt v-studio" id="formats"><div class="wrap">
-  <div class="sec-head"><span class="eyebrow">Choose a workshop</span><h2>An art workshop, candle, crochet or <em>baking</em></h2><p>Pick one to see its next dates, then book a seat. Every painting date is also on <a href="/workshops/painting/">painting workshops</a>. First time painting? Read <a href="/blog/sip-and-paint-kl/">what to expect at a sip and paint</a>. Candle dates are on <a href="/workshops/candle-making/">candle making workshops in KL</a>, and every bake is on <a href="/workshops/bake-lab/">baking workshops in KL</a>. One-off sessions for children are on <a href="/workshops/kids/">kids workshops</a>.</p></div>
+  <div class="sec-head"><span class="eyebrow">Choose a workshop</span><h2>An art workshop, candle, crochet or <em>baking</em></h2><p>Pick one to see its next dates, then book a seat. Every painting date is also on <a href="/workshops/painting/">painting workshops</a>. First time painting? Read <a href="/blog/sip-and-paint-kl/">what to expect at a sip and paint</a>. Candle dates are on <a href="/workshops/candle-making/">candle making workshops in KL</a>, and every bake is on <a href="/workshops/bake-lab/">baking workshops in KL</a>. One-off sessions for children are on <a href="/workshops/kids/">kids workshops</a>. For an evening with others, see <a href="/after-work-art-social/">After Work Art Social</a>.</p></div>
   <div class="grid-cards">{''.join(FormatCard(f) for f in WORKSHOP_FORMATS)}</div>
 </div></section>
 <section class="sec v-studio"><div class="wrap"><div class="cta-card"><div><h2>Bringing a <em>team?</em></h2><p>Art, baking or mixed team days, with rooms running side by side. <a href="/groups/">team building activities in KL</a>.</p></div>
@@ -4067,10 +4067,10 @@ def classes_short_answer():
 
 
 def build_classes_index():
-    min_cl = min(p['price_month'] for p in PROGS if p.get('price_month'))
+    min_cl = art_class_month_price()  # weekly art RM320; RM300 is only for Teen Photo & Video
     music = hour_band(next(p for p in PROGS if p['id'] == 'voice'))
     body = hero_band('Classes', 'Weekly art classes in <em>Sri Hartamas, KL</em>',
-                     f"Weekly art, photo, video and baking in Desa Sri Hartamas, in small groups with the same teacher every week. These are ongoing classes, not a one-off workshop. From {rm(min_cl)} a month. Music and voice lessons are one to one, at {music} per hour. Looking for kids singing lessons? See <a href=\"/classes/voice/\">one-to-one voice lessons</a> with Sabrina.",
+                     f"Weekly art, photo, video and baking in Desa Sri Hartamas, in small groups with the same teacher every week. These are ongoing classes, not a one-off workshop. Weekly art {rm(min_cl)} a month. Music and voice lessons are one to one, at {music} per hour. Looking for kids singing lessons? See <a href=\"/classes/voice/\">one-to-one voice lessons</a> with Sabrina.",
                      f'<a class="btn" href="/trial/">Book a {rm(TRIAL["price"])} trial</a><a class="btn ghost" href="/holiday-camps/">Holiday camps</a>',
                      crumbs(('/', 'Home'), (None, 'Classes')), img=('art-photo-1.jpg', 'Young students holding up their paintings'))
     _, short_html = classes_short_answer()
@@ -4769,7 +4769,8 @@ def build_groups():
     <h2>Team building in <em>Malaysia</em></h2>
     <p>Team building in Malaysia, for a team that wants to stay in the city, is a day at this studio, or an onsite workshop at your office or premises. Searching for team building near me? We are upstairs above Savor, at {e(SITE['address']['street'])}, {e(SITE['address']['postcode'])} {e(SITE['address']['city'])}. Hartamas is a short drive from Mont Kiara.</p>
     <p>Up to {len(g['rooms_in_parallel'])} rooms can run side by side: the {e(rooms)}. Friday team days finish by {friday}. Saturday is closed.</p>
-    <p>Planning a corporate team day? Read our guide to <a href="/blog/team-building-activities-kl/">team building activities in KL</a>.</p></div>
+    <p>Planning a corporate team day? Read our guide to <a href="/blog/team-building-activities-kl/">team building activities in KL</a>.</p>
+    <p>See our <a href="/team-building/">team building workshops</a> to plan a baking, art or mixed team day.</p></div>
 </div></section>
 <section class="sec v-studio" id="new-year"><div class="wrap">
   <div class="sec-head"><span class="eyebrow">New year &amp; Chinese New Year</span><h2>Corporate workshops in KL for the <em>new year</em></h2>
@@ -5030,7 +5031,7 @@ def build_about():
         ('Taught by our teachers', 'Every class is led by someone who still performs, paints, photographs, films or bakes, not just an instructor.'),
         ('Small, personal classes', 'Art classes of eight at most, so every student is seen and you\'ll actually get better.'),
         ('Parents welcome to watch', 'Sit in on a class any time. Nothing happens behind a closed door.'),
-        ('Real rooms, real equipment', 'A recording studio, a working kitchen, and the room with the view on the second floor.'),
+        ('Real rooms, real equipment', 'A recording studio, a working kitchen, and the L2 front room on the second floor.'),
         (f'Try a class for {rm(TRIAL["price"])}', f'The trial is {TRIAL["note"]}. All materials included.'),
         ('A showcase every term', 'Students exhibit and perform what they have made for family and friends.'),
     ]
@@ -5051,7 +5052,7 @@ def build_about():
 <section class="sec alt" id="visit"><div class="wrap visit-grid">
   <div><span class="eyebrow">Visit</span><h2>Two floors in <em>Desa Sri Hartamas</em></h2>
     <p class="muted">{e(a['street'])}, {e(a['postcode'])} {e(a['city'])}, {e(a['note'])}.</p>
-    <p class="muted">Upstairs: the L2 front room (the room with the view), the L2 back room and the L2 recording studio. Downstairs, at Savor: the L1 kitchen and the L1 front room, with the same view.</p>
+    <p class="muted">Upstairs: the L2 front room, the L2 back room and the L2 recording studio. Downstairs, at Savor: the L1 kitchen and the L1 front room, with the same view.</p>
     <div class="hero-cta"><a class="btn ghost" href="{e(SITE['google']['maps_url'])}" target="_blank" rel="noopener">Open in Google Maps</a></div></div>
   <div>{HoursBlock()}</div></div></section>'''
     page('/about/', clip_title([
@@ -5637,6 +5638,189 @@ def build_sitemap():
     return len(rows), len(blog)
 
 
+
+# --- January 2027 landing pages (CD-20261223-17): /team-building/ and /after-work-art-social/ -------------
+# Built here on every run, so the nightly roll cannot undo them. Bodies live in data/january-pages/.
+JANUARY_PAGES = ROOT / 'data' / 'january-pages'
+TEAM_BUILDING_WA = {'msg': "Hi, I'd like a quote for a team building session [TB]. Source: {source}.", 'fmt': 'team-building'}
+AFTER_WORK_WA = {'msg': "Hi, I'd like to ask about After Work Art Social on Wednesday and Thursday at 7pm [EV]. Source: {source}.",
+                 'fmt': 'sip-and-paint'}
+AFTER_WORK_SIP_DATE = '2027-01-21'
+
+# The January After Work Art Social evenings (Sabrina's January workshop schedule). A night's card shows only
+# while that night is in the site's session data: a public 7pm session on the same date in data/workshops.json.
+# Thu 28 Jan (Chunky Yarn and Sip) is left off for now, and Cinnamon Rolls, Pineapple Tarts and Chunky Yarn
+# are not listed on these pages.
+AFTER_WORK_NIGHTS = [
+    {'date': '2027-01-13', 'label': 'Wed 13 Jan', 'day': 'Wednesday, 7pm to 9pm', 'title': 'Glow in the Dark Galaxy',
+     'price': 89, 'who': 'Sabrina Hew', 'where': 'L2 front room, Level 2 above Savor.',
+     'img': 'painting-3', 'full': 'painting-3.jpg', 'alt': 'A painting in progress'},
+    {'date': '2027-01-14', 'label': 'Thu 14 Jan', 'day': 'Thursday, 7pm to 9pm', 'title': 'Impasto Floral Textured Art',
+     'price': 89, 'who': 'Sabrina Hew', 'where': 'L2 front room, Level 2 above Savor.',
+     'img': 'golden-shores-workshop-1', 'full': 'golden-shores-workshop-1.jpg', 'alt': 'Adults painting together at a workshop'},
+    {'date': '2027-01-20', 'label': 'Wed 20 Jan', 'day': 'Wednesday, 7pm to 9pm', 'title': 'Textured Autumn',
+     'price': 99, 'who': 'Sabrina Hew', 'where': 'L2 front room, Level 2 above Savor.',
+     'img': 'golden-shores-workshop-4', 'full': 'golden-shores-workshop-4.jpg', 'alt': 'A finished textured seascape'},
+    {'date': '2027-01-21', 'label': 'Thu 21 Jan', 'day': 'Thursday, 7pm to 9pm', 'title': 'Sip and Paint',
+     'price': 99, 'who': 'Sabrina Hew', 'where': 'alcohol-free, drinks included.',
+     'img': 'painting-2', 'full': 'painting-2.jpg', 'alt': 'An adult art session'},
+    {'date': '2027-01-27', 'label': 'Wed 27 Jan', 'day': 'Wednesday, 7pm to 9pm', 'title': 'Glow in the Dark',
+     'price': 89, 'who': 'Sabrina Hew', 'where': 'L2 front room, Level 2 above Savor.',
+     'img': 'painting-4', 'full': 'painting-4.jpg', 'alt': 'A painting on an easel'},
+]
+AFTER_WORK_EXCLUDED_WORDS = ('chunky yarn', 'cinnamon roll', 'pineapple tart')
+
+
+def after_work_session(night):
+    """The public 7pm session for this night in data/workshops.json, or None if the night is not listed there."""
+    for s in WS['sessions']:
+        if (s.get('date') == night['date'] and s.get('public') and str(s.get('time', '')).startswith('19:')
+                and s.get('type', 'workshop') == 'workshop'):
+            text = ' '.join(str(s.get(k) or '') for k in ('theme', 'name', 'title')).lower()
+            if any(w in text for w in AFTER_WORK_EXCLUDED_WORDS):
+                return None
+            return s
+    return None
+
+
+def after_work_shown_nights():
+    """(night, session) for each night whose card is shown: listed in the session data and not yet passed."""
+    shown = []
+    for n in AFTER_WORK_NIGHTS:
+        if n['date'] < TODAY.isoformat():
+            continue   # a past evening drops off, like the dated session pages
+        s = after_work_session(n)
+        if s:
+            shown.append((n, s))
+    return shown
+
+
+def after_work_price(n, s):
+    p = s.get('price')
+    return int(p) if isinstance(p, (int, float)) and p else n['price']
+
+
+def after_work_booking_link(n, s):
+    """Book link to the dated session page. If there is none, use the event page only when booking.event_page
+    is on and the session may book there; otherwise book on WhatsApp, as the other pages do."""
+    dated = f"/workshops/{s['format']}/{s['date']}/"
+    if (ROOT / dated.strip('/') / 'index.html').is_file() and not is_redirect_stub(dated):
+        href = dated
+    elif EVENT_BOOKING.get('event_page') and books_on_event_page(s):
+        href = event_page_url(s)
+    else:
+        book = WhatsAppButton(wa_studio(s), "studio", "Ask us on WhatsApp" if s.get("confirm") or not s.get("price") else "Book on WhatsApp",
+                              cls="btn wa", fmt=s["format"], session=s["id"])
+        return f'\n  <div class="actions">{book}</div>'
+    return (f'\n  <div class="actions"><a class="btn" href="{e(href)}" data-session="{e(s["id"])}" '
+            f'data-format="{e(s["format"])}">Book {e(n["label"])}</a></div>')
+
+
+def after_work_cards(shown):
+    cards = []
+    for n, s in shown:
+        cards.append(
+            f'<article class="card v-studio"><img src="/assets/img/{n["img"]}-640.jpg" srcset="/assets/img/{n["img"]}-640.jpg 640w, '
+            f'/{n["full"]} 1100w" sizes="(max-width: 700px) 92vw, 560px" alt="{e(n["alt"])}" loading="lazy" width="600" height="600">'
+            f'<div class="body"><h3>{e(n["label"])} · {e(n["title"])}</h3><div class="price">RM{after_work_price(n, s)} <small>a person</small></div>\n'
+            f'  <p class="note">{e(n["day"])} · {e(n["who"])} · {e(n["where"])}</p>{after_work_booking_link(n, s)}</div></article>')
+    if not cards:
+        return '<p>The next After Work Art Social evenings will be listed here. Ask on WhatsApp for the next date.</p>'
+    return '<div class="grid-cards">' + ''.join(cards) + '</div>'
+
+
+def after_work_price_range(shown):
+    """'RM89 to RM99' from the prices on the cards shown; one price if they are all the same; '' if no card."""
+    prices = sorted({after_work_price(n, s) for n, s in shown})
+    if not prices:
+        return ''
+    if len(prices) == 1:
+        return f'RM{prices[0]}'
+    return f'RM{prices[0]} to RM{prices[-1]}'
+
+
+def build_team_building():
+    """/team-building/ (JP-W1): the team building page accepted in PR #181, published without the draft banner
+    or noindex, with the standard tracking tags, canonical and sitemap entry."""
+    body = (JANUARY_PAGES / 'team-building.body.html').read_text().rstrip('\n')
+    title = 'Team Building in KL: Bake, Paint or Both · From RM120'
+    desc = ('Team building in Desa Sri Hartamas, KL, or at your office: bake, paint or both. RM120 a person, '
+            'minimum 6.')
+    faqs = [
+        ('How much does a team building session cost?', 'Art, baking and mixed team days are RM120 a person, minimum 6 people (RM720 minimum). A team dinner and evening workshop with Savor is from RM165 a person including drinks, minimum 10 people (from RM1,650). Materials, a drink and a teacher are included.'),
+        ('How many people can you take?', 'Up to 24 people in the L1 kitchen. Art team days can run across the two L2 rooms. Up to 4 rooms can run side by side for a bigger team. Message us with your numbers and we will check which rooms are free.'),
+        ('Can you run the session at our office?', 'Yes. We can run the team building session at your office or premises as well as at our studio in Desa Sri Hartamas. Send your team size, date and address on WhatsApp and we will plan it with you.'),
+        ('When can we book a team day?', 'Message us to check dates. Friday team days finish by 12:30pm. Closed Saturdays. Each session runs 2 to 2.5 hours.'),
+    ]
+    service = {'@context': 'https://schema.org', '@type': 'Service', 'name': 'Team building workshops',
+               'serviceType': 'Team building workshop',
+               'description': 'Team building in KL: bake, paint or both, at the Master Artist studio in Desa Sri Hartamas or at your office.',
+               'url': SITE['url'] + '/team-building/', 'provider': {'@id': SITE['url'] + '/#business'},
+               'offers': groups_offer_ld()['offers']}
+    crumbs = breadcrumb_ld([('Home', SITE['url'] + '/'), ('Team building', SITE['url'] + '/team-building/')])
+    head = '\n'.join([ld(service), ld(faq_ld(faqs)), ld(crumbs)]) + '\n' + social_tags(title, desc, SITE['url'] + '/team-building/', 'focaccia-workshop-3.jpg')
+    page('/team-building/', title, desc, body, voice='studio', active='/groups/',
+         data_attrs=' data-page="team-building" data-audience="TB"', extra_head=head, wa=TEAM_BUILDING_WA)
+
+
+def build_after_work_art_social():
+    """/after-work-art-social/ (JP-W2): After Work Art Social, for working adults to meet new people, shared
+    tables, an alcohol-free drink, easy to come alone. Published without the draft banner or noindex.
+    A night's card shows only while that night is in data/workshops.json; the price answer comes from the
+    cards shown; the Sip and Paint (Thu 21 Jan) lines drop off after that night, as its card does."""
+    shown = after_work_shown_nights()
+    sip = next(((n, s) for n, s in shown if n['date'] == AFTER_WORK_SIP_DATE), None)
+    sip_price = after_work_price(*sip) if sip else None
+    body = (JANUARY_PAGES / 'after-work-art-social.body.html').read_text().rstrip('\n')
+    body = body.replace('{{AFTER_WORK_CARDS}}', after_work_cards(shown))
+    if sip:
+        sip_text = (f'Sip and Paint is on Thursday 21 Jan, 7pm to 9pm, with {sip[0]["who"]}, at RM{sip_price} a person. '
+                    'It is alcohol-free, and drinks are included.')
+        body = body.replace('{{SIP_HEADING}}', 'Sip and Paint, <em>Thu 21 Jan</em>')
+        body = body.replace('{{SIP_INTRO}}', f'  <p>{sip_text}</p>\n')
+        body = body.replace('{{SIP_FAQ}}', f'<h3>When is Sip and Paint?</h3><p>{sip_text}</p>')
+        ask_line = 'Wednesday and Thursday 7pm places, Sip and Paint on Thu 21 Jan and private evenings, all on WhatsApp.'
+    else:
+        body = body.replace('{{SIP_HEADING}}', 'Sip and Paint, <em>private evenings</em>')
+        body = body.replace('{{SIP_INTRO}}', '')
+        body = body.replace('{{SIP_FAQ}}', '')
+        ask_line = 'Wednesday and Thursday 7pm places and private evenings, all on WhatsApp.'
+    body = body.replace('{{ASK_LINE}}', ask_line)
+    rng = after_work_price_range(shown)
+    if not rng:
+        price_answer = 'Ask on WhatsApp for the price of the next After Work Art Social evening.'
+    elif ' to ' in rng:
+        price_answer = f'In January, the After Work Art Social evenings are {rng} a person, depending on the night.'
+    else:
+        price_answer = f'In January, the After Work Art Social evenings are {rng} a person.'
+    if sip:
+        price_answer += f' Sip and Paint on Thu 21 Jan is RM{sip_price} a person.'
+    body = body.replace('{{PRICE_ANSWER}}', price_answer)
+    title = 'After Work Art Social in KL · Wednesdays and Thursdays 7pm'
+    desc = ('After Work Art Social in Desa Sri Hartamas, KL: Wednesday and Thursday 7pm evenings for working adults '
+            'to meet new people. Shared tables, an alcohol-free drink, easy to come alone.')
+    faqs = [
+        ('What is After Work Art Social?', 'After Work Art Social is our Wednesday and Thursday 7pm evening for working adults to meet new people, in the L2 front room on Level 2 above Savor. You sit at shared tables, an alcohol-free drink is included, and it is easy to come alone. Closed Saturdays.'),
+    ]
+    if sip:
+        faqs.append(('When is Sip and Paint?', sip_text))
+    faqs += [
+        ('Can I come alone?', 'Yes. It is easy to come alone: everyone sits at shared tables, and our teachers guide the evening step by step.'),
+        ('Is the sip and paint alcohol-free?', 'Yes. Our sip and paint is alcohol-free. Drinks are included.'),
+        ('Can we book a private sip and paint?', 'Yes. Private sip and paint evenings run Monday to Thursday for friend groups, birthdays and team socials. For a team dinner and evening workshop, see the team days page: from RM165 a person including drinks, minimum 10 people.'),
+        ('How much is After Work Art Social?', price_answer),
+    ]
+    crumbs = breadcrumb_ld([('Home', SITE['url'] + '/'), ('After Work Art Social', SITE['url'] + '/after-work-art-social/')])
+    head = '\n'.join([ld(faq_ld(faqs)), ld(crumbs)]) + '\n' + social_tags(title, desc, SITE['url'] + '/after-work-art-social/', 'painting-2.jpg')
+    page('/after-work-art-social/', title, desc, body, voice='studio', active='',
+         data_attrs=' data-page="after-work-art-social" data-audience="EV"', extra_head=head, wa=AFTER_WORK_WA)
+
+
+def build_january_pages():
+    build_team_building()
+    build_after_work_art_social()
+
+
 if __name__ == '__main__':
     import sys as _sys
     _sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -5650,6 +5834,7 @@ if __name__ == '__main__':
     build_christmas_hub()
     build_date_night()
     build_cny_hub()
+    build_january_pages()
     build_static()
     build_redirects()
     build_book_links()   # /book/<id>/ pages from assets/sessions.json (scripts/book_links.py)
