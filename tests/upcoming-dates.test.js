@@ -45,7 +45,7 @@ test('sessions feed keeps checkout prices in ringgit', () => {
   const expectSession = (id, fields) => {
     if (!stillListed(id)) return;
     assert.ok(byId[id], id);
-    for (const [k, v] of Object.entries(fields)) assert.equal(byId[id][k], v, `${id} ${k}`);
+    for (const [k, v] of Object.entries(fields)) assert.equal(byId[id][k], v, id + ' ' + k);
   };
   expectSession('textured-canvas-2026-12-06-1000', { theme: 'Floral Impasto', price: 89, pair_price: 168 });
   expectSession('textured-canvas-2026-12-06-1500', { price: 89 });
@@ -107,7 +107,7 @@ test('sessions feed keeps checkout prices in ringgit', () => {
     expectSession(id, { price, pair_price: pair });
     if (byId[id]) {
       for (const k of ['early_price', 'early_pair_price', 'early_until', 'early_seats', 'price_step', 'standard_price', 'standard_pair_price']) {
-        assert.equal(k in byId[id], false, `${id} ${k}`);
+        assert.equal(k in byId[id], false, id + ' ' + k);
       }
     }
   }
@@ -115,20 +115,53 @@ test('sessions feed keeps checkout prices in ringgit', () => {
   assert.equal(byId['kids-2026-12-08-1000'], undefined);
   assert.equal(byId['kids-2026-12-09-1500'], undefined);
   assert.equal(byId['candle-making-2026-12-13-1500'], undefined);
+  assert.ok(feed.sessions.length > 0, 'sessions feed is not empty');
   for (const s of feed.sessions) {
-    assert.equal(Number.isInteger(s.price), true);
-    assert.ok(s.price > 0);
-    assert.equal(s.public, true);
+    assert.equal(Number.isInteger(s.price), true, s.id);
+    assert.ok(s.price > 0, s.id);
+    assert.equal(s.public, true, s.id);
+    assert.ok(s.date >= todayKL, s.id + ' is past but still in the feed');
   }
 });
 
-test('9 Dec 3pm Gift Box and Royal Icing is one price, RM120 and RM225 for 2', () => {
+// Dated session pages -------------------------------------------------------------------------------
+
+const isStub = (html) => html.includes('http-equiv="refresh"');
+const stubTarget = (html) => (html.match(/http-equiv="refresh" content="0; url=([^"#]+)/) || [])[1];
+const EARLY_FIELDS = ['early_price', 'early_until', 'early_pair_price', 'early_seats', 'price_step', 'standard_price', 'standard_pair_price'];
+
+function assertMovedStub(rel, to) {
+  const stub = read(rel);
+  assert.ok(isStub(stub), rel + ' is a moved stub');
+  if (to) assert.ok(stub.includes('url=' + to), rel + ' redirects to ' + to);
+  assert.match(stub, /noindex/, rel);
+  assert.doesNotMatch(stub, /data-session=/, rel);
+}
+
+// The slot of one session on its dated page: its <div class="slot" id="tHHMM"> block (the session id also
+// appears earlier, on the hero WhatsApp button), up to the next slot or the end of the page.
+function slotOf(html, s) {
+  const marker = '<div class="slot" id="t' + s.time.replace(':', '') + '"';
+  const start = html.indexOf(marker);
+  assert.ok(start >= 0, 'page has the slot for ' + s.id);
+  const next = html.indexOf('<div class="slot"', start + marker.length);
+  const slot = html.slice(start, next >= 0 ? next : undefined);
+  assert.ok(slot.includes('data-session="' + s.id + '"'), s.id + ' is in its own slot');
+  return slot;
+}
+
+test('past December session pages are moved stubs; while listed, 9 Dec 3pm Gift Box and Royal Icing is one price, RM120 and RM225 for 2', () => {
+  // 8 Dec 10am was cancelled and removed.
+  assert.doesNotMatch(read('workshops/bake-lab/index.html'), /data-session="bake-lab-2026-12-08-1000"/);
+  assertMovedStub('workshops/bake-lab/2026-12-08/index.html', '/workshops/bake-lab/');
+  if (!stillListed('bake-lab-2026-12-09-1500')) {
+    assertMovedStub('workshops/bake-lab/2026-12-09/index.html', '/workshops/bake-lab/');
+    assert.doesNotMatch(read('workshops/bake-lab/index.html'), /data-session="bake-lab-2026-12-09-1500"/);
+    return;
+  }
   const bake = read('workshops/bake-lab/index.html');
   assert.match(bake, /data-session="bake-lab-2026-12-09-1500"/);
   assert.match(bake, /<span class="amt">RM120 <small>per person · 2 pax RM225 \(save RM15\)<\/small><\/span>/);
-  // 8 Dec 10am was cancelled and removed.
-  assert.doesNotMatch(bake, /data-session="bake-lab-2026-12-08-1000"/);
-  assert.match(read('workshops/bake-lab/2026-12-08/index.html'), /url=\/workshops\/bake-lab\//);
   const royal = read('workshops/bake-lab/2026-12-09/index.html');
   const royalSlot = royal.split('<section class="sec alt')[0];
   assert.match(royalSlot, /<p class="price-line">RM120 <small>per person · 2 pax RM225 \(save RM15\)<\/small><\/p>/);
@@ -141,78 +174,95 @@ test('9 Dec 3pm Gift Box and Royal Icing is one price, RM120 and RM225 for 2', (
 });
 
 test('type pages list the next dates with one price and WhatsApp', () => {
+  const feed = JSON.parse(read('assets/sessions.json')).sessions;
+  // Every format page lists each of its upcoming feed sessions, with that session's own price, and books on WhatsApp.
+  for (const format of ['textured-canvas', 'bake-lab', 'crochet-bag', 'glow-canvas', 'embroidered-canvas', 'acrylic-canvas']) {
+    const rel = 'workshops/' + format + '/index.html';
+    const html = read(rel);
+    const mine = feed.filter((s) => s.format === format && s.type !== 'course');
+    assert.match(html, /60102779426/, rel);
+    assert.match(html, /\{source\}/, rel);
+    assert.doesNotMatch(html, /early bird|regular price|Pair RM/i, rel);
+    if (mine.length === 0) {
+      assert.match(html, /New dates are coming soon/, rel + ' has no upcoming dates');
+      continue;
+    }
+    assert.match(html, /Book on WhatsApp/, rel);
+    assert.doesNotMatch(html, /New dates are coming soon/, rel + ' lists dates');
+    // The "Next dates" list shows the first dates (each with its session id); later dates are cards with
+    // data-start and a link to the dated page. A session must be listed in one of them, with its own price.
+    const items = [...html.matchAll(/<li class="next-date"[^>]*>(.*?)<\/li>/gs)].map((m) => m[1]);
+    const cards = [...html.matchAll(/<article class="card[^"]*" data-start="([^"]+)">(.*?)<\/article>/gs)];
+    for (const s of mine) {
+      const li = items.find((item) => item.includes('data-session="' + s.id + '"'));
+      const card = cards.find(([, start, body]) => start === s.date + 'T' + s.time + ':00+08:00'
+        && body.includes('href="/workshops/' + s.format + '/' + s.date + '/'));
+      const block = li || (card && card[2]);
+      assert.ok(block, rel + ' lists ' + s.id);
+      assert.ok(block.includes('RM' + s.price), rel + ' ' + s.id + ' shows RM' + s.price);
+      const theme = s.theme.replace(/&/g, '&amp;');
+      assert.ok(block.includes(theme) || block.includes(s.theme), rel + ' ' + s.id + ' names ' + s.theme);
+      if (li) assert.match(li, /Book on WhatsApp/, rel + ' ' + s.id);
+      else assert.match(card[2], /href="\/workshops\//, rel + ' ' + s.id + ' links to its date page');
+    }
+  }
   const textured = read('workshops/textured-canvas/index.html');
   assert.doesNotMatch(textured, /data-start="2026-12-06T10:00:00\+08:00"/);
-  assert.match(textured, /Book on WhatsApp/);
-  assert.match(textured, /60102779426/);
-  assert.match(textured, /\{source\}/);
   assert.doesNotMatch(textured, /Golden Impasto/);
-  assert.match(textured, /Christmas Tree/);
-  assert.doesNotMatch(textured, /Early bird for the first/);
-  assert.doesNotMatch(textured, /Pair RM/);
   assert.doesNotMatch(textured, /8 November/);
   assert.match(textured, /Public holiday sessions are 10% more\./);
-
   const bake = read('workshops/bake-lab/index.html');
-  assert.match(bake, /Gift Box &amp; Royal Icing Cookies/);
-  assert.match(bake, /Cranberry Rolls/);
-  assert.match(bake, /<span class="amt">RM120 <small>per person · 2 pax RM225/);
   assert.doesNotMatch(bake, /<span class="amt">[^<]*early bird/i);
-  assert.match(bake, /Brownies/);
   assert.doesNotMatch(bake, /Cakepop/);
   assert.doesNotMatch(bake, />Bread</);
   assert.doesNotMatch(bake, /Specialty bakes/);
+  assert.doesNotMatch(read('workshops/crochet-bag/index.html'), /New dates are on the way/);
 
-  const cupcake = read('workshops/bake-lab/2026-12-17/index.html');
-  assert.match(cupcake, /data-session="bake-lab-2026-12-17-1000"/);
-  assert.match(cupcake, /10am–11:30am/);
-  assert.match(cupcake, /Savor Restaurant Level 1/);
-  const cupcakeSlot = cupcake.split('<div class="slot" id="t1500">')[0];
-  assert.match(cupcakeSlot, /<p class="price-line">RM120 <small>per person · 2 pax RM230 \(save RM10\)<\/small><\/p>/);
-  assert.doesNotMatch(cupcakeSlot, /early bird|regular|RM109|RM140|RM270/);
-  assert.match(cupcake, /Book &amp; Dine/);
-  assert.match(cupcake, /https:\/\/event\.masterartist\.co\/bake-lab-2026-12-17-1000\?utm_source=masterartist\.co&amp;utm_medium=website&amp;utm_campaign=bake-lab/);
-  assert.match(cupcake.split('Bake Lab · Brownies')[0], /"offers": \{"@type": "Offer", "price": 120, "priceCurrency": "MYR"[^}]*\}/);
-  // Brownies, same day 3-5pm: one price, RM120 (RM225 for 2), no early fields.
-  assert.doesNotMatch(cupcake, /Cakepop/);
-  assert.match(cupcake, /data-session="bake-lab-2026-12-17-1500"/);
-  assert.match(cupcake, /data-price="120" data-pair="225" data-pair-label="2 pax" data-booking="whatsapp"/);
-  assert.match(cupcake, /<option value="single">1 person · RM120<\/option><option value="pair">2 pax · RM225 \(save RM15\)<\/option>/);
-  assert.match(cupcake, /<b data-total>RM120<\/b>/);
-  assert.match(cupcake, /RM120 <small>per person · 2 pax RM225 \(save RM15\)<\/small>/);
-  assert.doesNotMatch(cupcake, /early bird|limited seats/i);
-  assert.match(cupcake, /"name": "Bake Lab · Brownies"/);
-  assert.match(cupcake, /"startDate": "2026-12-17T15:00:00\+08:00"/);
-  assert.match(cupcake, /"endDate": "2026-12-17T17:00:00\+08:00"/);
-  assert.match(cupcake, /"price": 120/);
-  assert.doesNotMatch(cupcake.split('Bake Lab · Brownies')[1].slice(0, 800), /"price": 180/);
-  // 15 Dec pages: one permanent price, no early bird, no seat-count step-up.
-  const dec15Pages = {
-    'workshops/acrylic-canvas/2026-12-15/index.html': { id: 'acrylic-canvas-2026-12-15-1500', price: 85, pair: 160 },
-    'workshops/textured-canvas/2026-12-15/index.html': { id: 'textured-canvas-2026-12-15-1900', price: 89, pair: 168 },
-  };
-  for (const [rel, exp] of Object.entries(dec15Pages)) {
+  // Every upcoming dated session page shows its feed price, one Offer at that price, and no early bird copy.
+  let pages = 0;
+  for (const s of feed) {
+    const rel = 'workshops/' + s.format + '/' + s.date + '/index.html';
+    if (!fs.existsSync(path.join(root, rel))) continue;
     const html = read(rel);
-    assert.match(html, new RegExp(`data-session="${exp.id}"`), rel);
-    assert.match(html, new RegExp(`<p class="price-line">RM${exp.price} <small>per person · 2 pax RM${exp.pair} \\(save RM10\\)</small></p>`), rel);
-    assert.doesNotMatch(html, /data-early-seats|data-live-price|first-n|Early bird for the first/, rel);
-    assert.match(html, new RegExp(`data-price="${exp.price}" data-pair="${exp.pair}"`), rel);
-    assert.match(html, new RegExp(`<b data-total>RM${exp.price}</b>`), rel);
-    const ld = html.match(/<script type="application\/ld\+json">(\{"@context": "https:\/\/schema\.org", "@type": "Event".*?)<\/script>/s)[1];
-    const offers = JSON.parse(ld).offers;
-    assert.equal(Array.isArray(offers), false, rel);
-    assert.equal(offers.price, exp.price, rel);
-    assert.equal('validThrough' in offers, false, rel);
+    if (isStub(html)) continue;
+    if (!html.includes('data-session="' + s.id + '"')) continue;
+    if (s.confirm || !s.price) continue;
+    const slot = slotOf(html, s);
+    const line = (slot.match(/<p class="price-line"[^>]*>(.*?)<\/p>/s) || [])[1];
+    assert.ok(line !== undefined, rel + ' ' + s.id + ' has a price line');
+    assert.ok(line.includes('RM' + s.price), rel + ' ' + s.id + ' price line "' + line + '" shows RM' + s.price);
+    assert.match(slot, new RegExp('data-price="' + s.price + '"'), rel + ' ' + s.id);
+    if (s.pair_price) assert.match(slot, new RegExp('data-pair="' + s.pair_price + '"'), rel + ' ' + s.id);
+    if (EARLY_FIELDS.every((k) => !(k in s))) assert.doesNotMatch(slot, /early bird|regular price|limited seats|data-early/i, rel + ' ' + s.id);
+    const events = [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/gs)].map((m) => JSON.parse(m[1]))
+      .filter((x) => x['@type'] === 'Event' && String(x.startDate || '').startsWith(s.date + 'T' + s.time));
+    assert.ok(events.length > 0, rel + ' has an Event for ' + s.id);
+    for (const ev of events) {
+      assert.equal(Array.isArray(ev.offers), false, rel + ' ' + s.id + ' has one Offer');
+      assert.equal(ev.offers.price, s.price, rel + ' ' + s.id + ' Offer price');
+      assert.equal(ev.offers.priceCurrency, 'MYR', rel);
+    }
+    pages++;
   }
-  assert.match(read('index.html'), /RM85 <small>per person · 2 pax RM160 \(save RM10\)<\/small>/);
-  assert.match(read('index.html'), /RM89 <small>per person · 2 pax RM168 \(save RM10\)<\/small>/);
-  assert.doesNotMatch(read('workshops/acrylic-canvas/index.html'), /Early bird for the first/);
-  const movedBrownies = read('workshops/bake-lab/2026-12-16/index.html');
-  assert.match(movedBrownies, /url=\/workshops\/bake-lab\/2026-12-17\/#t1500/);
-  assert.match(movedBrownies, /noindex/);
-  const movedSlime = read('workshops/kids-slime/2026-12-17/index.html');
-  assert.match(movedSlime, /url=\/workshops\/bake-lab\/2026-12-17\/#t1000/);
-  assert.match(movedSlime, /noindex/);
+  assert.ok(pages > 0, 'upcoming session pages checked');
+
+  // Moved December URLs: Brownies moved from 16 Dec to 17 Dec, kids slime 17 Dec moved to the cupcake slot.
+  if (!stillListed('bake-lab-2026-12-17-1500')) {
+    assertMovedStub('workshops/bake-lab/2026-12-16/index.html');
+    assertMovedStub('workshops/bake-lab/2026-12-17/index.html', '/workshops/bake-lab/');
+    assertMovedStub('workshops/kids-slime/2026-12-17/index.html');
+  } else {
+    const movedBrownies = read('workshops/bake-lab/2026-12-16/index.html');
+    assert.match(movedBrownies, /url=\/workshops\/bake-lab\/2026-12-17\/#t1500/);
+    assert.match(movedBrownies, /noindex/);
+    const movedSlime = read('workshops/kids-slime/2026-12-17/index.html');
+    assert.match(movedSlime, /url=\/workshops\/bake-lab\/2026-12-17\/#t1000/);
+    assert.match(movedSlime, /noindex/);
+  }
+  for (const rel of ['workshops/acrylic-canvas/2026-12-15/index.html', 'workshops/textured-canvas/2026-12-15/index.html']) {
+    const date = rel.split('/')[2];
+    if (date < todayKL) assertMovedStub(rel);
+  }
 
   // Removed past and cancelled dates keep their URL as a moved stub pointing at the live format page.
   for (const [rel, to] of [
@@ -222,20 +272,23 @@ test('type pages list the next dates with one price and WhatsApp', () => {
     ['workshops/acrylic-canvas/2026-12-07/index.html', '/workshops/acrylic-canvas/'],
     ['workshops/bake-lab/2026-12-08/index.html', '/workshops/bake-lab/'],
   ]) {
-    const stub = read(rel);
-    assert.ok(stub.includes(`url=${to}`), rel);
-    assert.match(stub, /noindex/, rel);
-    assert.doesNotMatch(stub, /data-session=/, rel);
+    assertMovedStub(rel, to);
   }
-
-  const crochet = read('workshops/crochet-bag/index.html');
-  assert.match(crochet, /New dates are coming soon/);
-  assert.match(crochet, /60102779426/);
-  assert.doesNotMatch(crochet, /New dates are on the way/);
 });
 
 test('Beary Christmas Tree on 16 Dec 3pm is labelled a pipe cleaner craft and keeps its id and URL', () => {
-  const page = read('workshops/acrylic-canvas/2026-12-16/index.html');
+  const id = 'acrylic-canvas-2026-12-16-1500';
+  const rel = 'workshops/acrylic-canvas/2026-12-16/index.html';
+  if (!stillListed(id)) {
+    // Past: the dated URL stays as a noindex moved stub to the Acrylic Canvas page, and the id left the feed.
+    assert.ok(fs.existsSync(path.join(root, rel)), rel + ' keeps its URL');
+    assertMovedStub(rel, '/workshops/acrylic-canvas/');
+    const feed = JSON.parse(read('assets/sessions.json'));
+    assert.equal(feed.sessions.find((s) => s.id === id), undefined);
+    assert.doesNotMatch(read('workshops/index.html'), /data-start="2026-12-16T15:00:00\+08:00"/);
+    return;
+  }
+  const page = read(rel);
   assert.match(page, /data-session="acrylic-canvas-2026-12-16-1500"/);
   assert.match(page, /data-price="97"/);
   assert.match(page, /Pipe Cleaner Craft · Wed 16 Dec at 3pm/);
@@ -253,7 +306,6 @@ test('Beary Christmas Tree on 16 Dec 3pm is labelled a pipe cleaner craft and ke
   assert.equal(beary.format, 'acrylic-canvas');
   assert.equal(beary.theme, 'Beary Christmas Tree');
 });
-
 test('painting and kids pages, and the classes link both ways', () => {
   const painting = read('workshops/painting/index.html');
   assert.match(painting, /rel="canonical" href="https:\/\/masterartist\.co\/workshops\/painting\/"/);

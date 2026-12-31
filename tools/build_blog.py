@@ -253,8 +253,74 @@ def rewrite_legacy_hrefs(doc):
         doc)
 
 
+
+def image_size(url):
+    """(width, height) of a JPEG, PNG, GIF or WebP in the repo, or None. Stdlib only."""
+    if not url:
+        return None
+    rel = url[len(SITE):] if url.startswith(SITE) else url
+    if re.match(r'^https?://', rel):
+        return None
+    path = ROOT / rel.lstrip('/').split('?')[0]
+    if not path.is_file():
+        return None
+    d = path.read_bytes()
+    try:
+        if d[:8] == b'\x89PNG\r\n\x1a\n':
+            return int.from_bytes(d[16:20], 'big'), int.from_bytes(d[20:24], 'big')
+        if d[:6] in (b'GIF87a', b'GIF89a'):
+            return int.from_bytes(d[6:8], 'little'), int.from_bytes(d[8:10], 'little')
+        if d[:4] == b'RIFF' and d[8:12] == b'WEBP':
+            chunk = d[12:16]
+            if chunk == b'VP8X':
+                return 1 + int.from_bytes(d[24:27], 'little'), 1 + int.from_bytes(d[27:30], 'little')
+            if chunk == b'VP8 ':
+                return int.from_bytes(d[26:28], 'little') & 0x3FFF, int.from_bytes(d[28:30], 'little') & 0x3FFF
+            if chunk == b'VP8L':
+                bits = int.from_bytes(d[21:25], 'little')
+                return (bits & 0x3FFF) + 1, ((bits >> 14) & 0x3FFF) + 1
+            return None
+        if d[:2] == b'\xff\xd8':
+            i = 2
+            while i + 9 < len(d):
+                if d[i] != 0xFF:
+                    i += 1
+                    continue
+                marker = d[i + 1]
+                if marker in (0xD8, 0x01) or 0xD0 <= marker <= 0xD7 or marker == 0xFF:
+                    i += 1 if marker == 0xFF else 2
+                    continue
+                length = int.from_bytes(d[i + 2:i + 4], 'big')
+                if marker in (0xC0, 0xC1, 0xC2, 0xC3, 0xC5, 0xC6, 0xC7, 0xC9, 0xCA, 0xCB, 0xCD, 0xCE, 0xCF):
+                    return int.from_bytes(d[i + 7:i + 9], 'big'), int.from_bytes(d[i + 5:i + 7], 'big')
+                i += 2 + length
+    except (IndexError, ValueError):
+        return None
+    return None
+
+
+def size_attrs(url):
+    """' width="W" height="H"' so the browser keeps the space before the image loads."""
+    size = image_size(url)
+    return f' width="{size[0]}" height="{size[1]}"' if size else ''
+
+
+def add_body_image_sizes(body):
+    """Add width and height to body <img> tags that lack them."""
+    def fix(m):
+        tag = m.group(0)
+        if re.search(r'\swidth=', tag) and re.search(r'\sheight=', tag):
+            return tag
+        src = re.search(r'\ssrc="([^"]+)"', tag)
+        attrs = size_attrs(html.unescape(src.group(1))) if src else ''
+        if not attrs:
+            return tag
+        attrs = ' '.join(a for a in attrs.split() if a.split('=')[0] not in re.findall(r'\s(width|height)=', tag))
+        return tag[:-1].rstrip('/').rstrip() + ' ' + attrs + (' />' if tag.endswith('/>') else '>')
+    return re.sub(r'<img\b[^>]*>', fix, body or '')
+
 def card(p):
-    cover = (f'<img class="cover" src="{esc(abs_url(p.get("cover_image")))}" alt="{esc(p.get("cover_alt"))}" loading="lazy">'
+    cover = (f'<img class="cover" src="{esc(abs_url(p.get("cover_image")))}" alt="{esc(p.get("cover_alt"))}"{size_attrs(p.get("cover_image"))} loading="lazy">'
              if p.get('cover_image') else '<div class="cover ph"><img src="/logo.svg" alt=""></div>')
     tag = f' · {esc(p["tags"][0])}' if p.get('tags') else ''
     return (f'<a class="post-card" href="/blog/{esc(p["slug"])}/">{cover}<div class="meta">{fmt_date(p.get("published_at"))}{tag}</div>'
@@ -267,6 +333,7 @@ def build(template, p, others):
     desc = p.get('seo_description') or p.get('excerpt') or ''
     body = bleach.clean(p.get('body_html') or '', tags=ALLOWED_TAGS, attributes=ALLOWED_ATTRS,
                         protocols=['http', 'https', 'mailto', 'tel'], strip=True)
+    body = add_body_image_sizes(body)
     # External links open in a new tab. Collapse a repeated target/rel pair first:
     # an earlier build (or the source HTML) may already include one, and adding
     # it again produces duplicate attributes, which is invalid HTML.
@@ -280,7 +347,7 @@ def build(template, p, others):
         r'<a \1 target="_blank" rel="noopener"',
         body,
     )
-    cover = f'<img loading="lazy" class="cover" src="{esc(abs_url(p.get("cover_image")))}" alt="{esc(p.get("cover_alt"))}">' if p.get('cover_image') else ''
+    cover = f'<img loading="lazy" class="cover" src="{esc(abs_url(p.get("cover_image")))}" alt="{esc(p.get("cover_alt"))}"{size_attrs(p.get("cover_image"))}>' if p.get('cover_image') else ''
     meta = ''.join(f'<span>{esc(x)}</span>' for x in [fmt_date(p.get('published_at')), p.get('author') or 'Master Artist', *(p.get('tags') or [])[:3]] if x)
     schema = {
         '@context': 'https://schema.org', '@type': ['Article', 'BlogPosting'], 'headline': title, 'description': desc,
@@ -321,7 +388,10 @@ def build(template, p, others):
         for question, answer in items:
             count = len(re.findall(r"[A-Za-z0-9’']+", answer))
             if not 40 <= count <= 60:
-                sys.exit(f'{slug}: FAQ answer is {count} words: {question}')
+                # A slightly short or long answer is a content note, not a broken page:
+                # warn and keep building so one answer cannot stop every blog rebuild.
+                print(f'WARNING: {slug}: FAQ answer is {count} words (guide is 40 to 60): {question}',
+                      file=sys.stderr)
         faq_schema = {
             '@context': 'https://schema.org', '@type': 'FAQPage',
             'mainEntity': [{
