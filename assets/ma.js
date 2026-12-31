@@ -124,7 +124,12 @@ import { captureAudience, resolveAudience } from './audience.mjs';
     window.dataLayer.push(Object.assign({ event: name, event_id: eventId, meta_event: META_NAMES[name] || '' }, gaParams));
     var html = document.documentElement;
     if (html.getAttribute('data-direct-tags') === '1') {
-      ga4(name, gaParams);
+      if (name === 'book_online_click') {
+        // The click navigates away immediately, so use a beacon that survives unloading.
+        ga4(name, Object.assign({}, gaParams, { transport_type: 'beacon' }));
+      } else {
+        ga4(name, gaParams);
+      }
       try { window.fbq && fbq('trackCustom', name, params); if (META_NAMES[name]) fbq('track', META_NAMES[name], params, { eventID: eventId }); } catch (e) {}
     }
     if (html.getAttribute('data-direct-tags') === '1' && name === 'whatsapp_click') adsConversion('whatsapp');
@@ -184,15 +189,42 @@ import { captureAudience, resolveAudience } from './audience.mjs';
     }, { el: a });
   }, true);
   /* ---------- Book & pay online: one delegated listener for every booking link ---------- */
+  var pendingBookingClick = null;
   document.addEventListener('click', function (e) {
     var a = e.target.closest && e.target.closest('a[data-book-online]');
     if (!a) return;
     track('book_online_click', {
       format: a.getAttribute('data-format') || '',
-      session_id: a.getAttribute('data-book-session') || '',
-      page_path: location.pathname
+      // GA4 reserves session_id and handles page_* itself; these names are kept as custom parameters.
+      booking_session: a.getAttribute('data-book-session') || '',
+      booking_path: location.pathname.split(/[?#]/)[0]
     });
+    // Decide only after the click has bubbled through the page's other handlers.
+    pendingBookingClick = null;
+    if (!LOCAL_HOST && document.documentElement.getAttribute('data-direct-tags') === '1') {
+      pendingBookingClick = { event: e, link: a };
+    }
   }, true);
+  window.addEventListener('click', function (e) {
+    var pending = pendingBookingClick;
+    if (!pending || pending.event !== e) return;
+    pendingBookingClick = null;
+    if (e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    var a = pending.link;
+    if (a.hasAttribute('download')) return;
+    var target = a.getAttribute('target');
+    if (target === null) {
+      var base = document.querySelector('base[target]');
+      if (base) target = base.getAttribute('target');
+    }
+    target = String(target || '').toLowerCase();
+    if (target !== '' && target !== '_self') return;
+    // GA4 batches events and may drop this one on navigation. Flush only when this tab will navigate,
+    // so clicks that leave the page open preserve engagement time.
+    if (!LOCAL_HOST && document.documentElement.getAttribute('data-direct-tags') === '1') {
+      try { window.dispatchEvent(new Event('pagehide')); } catch (err) {}
+    }
+  }, false);
   document.addEventListener('auxclick', function (e) {
     var a = e.target.closest && e.target.closest('a[href*="wa.me/"], a[href*="api.whatsapp.com/"]');
     if (!a || e.button !== 1) return;
