@@ -183,6 +183,16 @@ import { captureAudience, resolveAudience } from './audience.mjs';
       session_id: a.getAttribute('data-session') || ''
     }, { el: a });
   }, true);
+  /* ---------- Book & pay online: one delegated listener for every booking link ---------- */
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[data-book-online]');
+    if (!a) return;
+    track('book_online_click', {
+      format: a.getAttribute('data-format') || '',
+      session_id: a.getAttribute('data-book-session') || '',
+      page_path: location.pathname
+    });
+  }, true);
   document.addEventListener('auxclick', function (e) {
     var a = e.target.closest && e.target.closest('a[href*="wa.me/"], a[href*="api.whatsapp.com/"]');
     if (!a || e.button !== 1) return;
