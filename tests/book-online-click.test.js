@@ -15,24 +15,28 @@ function section(start, end) {
 }
 
 function setup() {
-  const listeners = [], gtagCalls = [];
+  const listeners = [], gtagCalls = [], fbqCalls = [], dispatched = [];
   const document = {
     addEventListener(type, fn, capture) { listeners.push({ type, fn, capture }); },
     documentElement: { getAttribute(name) { return name === 'data-direct-tags' ? '1' : null; } },
   };
-  const window = { dataLayer: [], gtag(...args) { gtagCalls.push(args); } };
+  const window = { dataLayer: [], gtag(...args) { gtagCalls.push(args); }, fbq(...args) { fbqCalls.push(args); }, dispatchEvent(e) { dispatched.push(e.type); } };
   const location = {
     pathname: '/workshops/textured-canvas/2027-01-10/',
     search: '?email=visitor%40example.com&name=Visitor',
+    hash: '#visitor',
   };
   const code = section('  function ga4(', '  function utmParams()') +
     section('  var SERVER_OWNED =', '  window.maTrack = track;') +
     section('  /* ---------- Book & pay online:', '  document.addEventListener(\'auxclick\'');
-  vm.runInNewContext(code, { document, window, location, source: 'site', gtag: window.gtag, META_NAMES: {}, LOCAL_HOST: false });
+  vm.runInNewContext(code, { document, window, fbq: window.fbq, location, source: 'site', gtag: window.gtag, META_NAMES: {}, LOCAL_HOST: false, Event });
   function click(target) {
-    for (const l of listeners) if (l.type === 'click') l.fn({ target });
+    let prevented = false;
+    const event = { target, preventDefault() { prevented = true; }, stopPropagation() { assert.fail('navigation stopped'); } };
+    for (const l of listeners) if (l.type === 'click') l.fn(event);
+    assert.equal(prevented, false, 'tracking does not prevent navigation');
   }
-  return { listeners, gtagCalls, window, click };
+  return { listeners, gtagCalls, fbqCalls, dispatched, window, click };
 }
 
 function bookingTarget(session, format) {
@@ -55,16 +59,42 @@ test('one delegated capture listener tracks Book & pay online without personal d
 
   assert.equal(t.gtagCalls.length, 2);
   const expected = [
-    { source: 'site', format: 'textured-canvas', session_id: 'textured-canvas-2027-01-10-1000', page_path: '/workshops/textured-canvas/2027-01-10/' },
-    { source: 'site', format: 'glow-canvas', session_id: 'glow-canvas-2027-01-13-1900', page_path: '/workshops/textured-canvas/2027-01-10/' },
+    { source: 'site', format: 'textured-canvas', booking_session: 'textured-canvas-2027-01-10-1000', booking_path: '/workshops/textured-canvas/2027-01-10/' },
+    { source: 'site', format: 'glow-canvas', booking_session: 'glow-canvas-2027-01-13-1900', booking_path: '/workshops/textured-canvas/2027-01-10/' },
   ];
   t.gtagCalls.forEach((c, i) => {
     assert.equal(c[0], 'event');
     assert.equal(c[1], 'book_online_click');
-    assert.deepEqual(JSON.parse(JSON.stringify(c[2])), expected[i]);
-    assert.equal(t.window.dataLayer[i].event, 'book_online_click');
+    const sent = JSON.parse(JSON.stringify(c[2]));
+    assert.deepEqual(sent, Object.assign({}, expected[i], { transport_type: 'beacon' }));
+    const { event, event_id, meta_event, ...data } = t.window.dataLayer[i];
+    assert.equal(event, 'book_online_click');
+    assert.deepEqual(data, expected[i]);
+    assert.deepEqual(JSON.parse(JSON.stringify(t.fbqCalls[i])), ['trackCustom', 'book_online_click', expected[i]]);
+    for (const key of ['session_id', 'sessionid', 'sid', 'ga_session_id', 'page_path', 'page_location', 'page_title', 'page_referrer']) {
+      assert.equal(Object.hasOwn(sent, key), false, key + ' is not a custom parameter');
+    }
+    assert.doesNotMatch(JSON.stringify(sent), /visitor|Visitor|email|example\.com|[?#]/);
   });
   assert.equal(t.window.dataLayer.length, 2);
+  assert.equal(t.fbqCalls.length, 2);
+  assert.deepEqual(t.dispatched, ['pagehide', 'pagehide']);
+});
+
+test('the booking listener ignores WhatsApp links and only matches marked booking links', function () {
+  const t = setup();
+  const selectors = [];
+  t.click({ href: 'https://wa.me/60100000000', closest(sel) { selectors.push(sel); return null; } });
+  assert.deepEqual(selectors, ['a[data-book-online]']);
+  assert.equal(t.gtagCalls.length, 0);
+  assert.equal(t.fbqCalls.length, 0);
+  assert.equal(t.window.dataLayer.length, 0);
+  assert.deepEqual(t.dispatched, []);
+
+  t.click(bookingTarget('', ''));
+  assert.deepEqual(JSON.parse(JSON.stringify(t.gtagCalls[0][2])), {
+    source: 'site', format: '', booking_session: '', booking_path: '/workshops/textured-canvas/2027-01-10/', transport_type: 'beacon',
+  });
 });
 
 test('built booking links carry the tracked attributes and every page loads the current script', function () {
