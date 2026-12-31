@@ -97,7 +97,7 @@ def prices(s):
     """(price, pair price) as the workshop pages show them; (None, None) when the sheet has no price."""
     b = _site()
     shown = b.listed(s)
-    price, pair = b.charge_price(shown), b.charge_pair_price(shown)
+    price, pair = b.charge_price(shown), None
     if s.get('confirm') or not price:
         return None, None
     return price, pair
@@ -248,8 +248,8 @@ def faq_price(ss, start, end):
     if words(out) > 60:
         priced = sorted({p for _, p, _ in groups if p})
         rng = f'RM{priced[0]:,}' if len(priced) == 1 else f'RM{priced[0]:,} to RM{priced[-1]:,}'
-        core = (f"This week, seats are {rng} a person. The table on this page shows each date's price, "
-                'including the price for 2 pax.')
+        core = (f"This week, seats are {rng} a person. The table on this page shows each date's price."
+                '')
         if ask:
             core += ' ' + join(ask) + ': ask us on WhatsApp for the price.'
         out = core + ' ' + dur + ' A drink and all materials are included.'

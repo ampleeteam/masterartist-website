@@ -75,7 +75,7 @@ rows.append(([], 'blank'))
 # Workshops
 rows.append((['Studio Sessions · workshops'], 'section'))
 rows.append((['Workshop', 'Status (Nov 2026)', 'Length', 'Room', 'Max seats', f'Price now (to {until:%d %b %Y})',
-              '2 people (10% off)', 'Meal add-on', 'From 1 May 2027', 'Why this price'], 'head'))
+              '2 people', 'Meal add-on', 'From 1 May 2027', 'Why this price'], 'head'))
 dine = ws_seed['addons']['dine']
 for f in ws_seed['formats']:
     if f.get('type') == 'course':
