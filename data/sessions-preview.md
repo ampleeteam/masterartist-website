@@ -1,6 +1,6 @@
 # Sessions preview
 
-Generated 2027-01-01 — public sessions to 2027-02-12.
+Generated 2027-01-02 — public sessions to 2027-02-13.
 
 
 ## Sunday 10 January 2027
